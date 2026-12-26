@@ -3,7 +3,7 @@ build/
 tests/**/*.import
 tests/*.import
 
-# Contenu réservé à la version locale
+# Local version only
 assets/music/move.ogg*
 assets/music/tube*
 assets/data/mapper_data.json
