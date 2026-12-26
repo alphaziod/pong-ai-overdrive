@@ -23,6 +23,8 @@ const SPECS: Dictionary = {
 	"doubao": {"a": "#08061a", "b": "#1b0f3e", "l": "#8a6bff", "g": ["#36e2c0", "#4a5cff", "#b06bff"], "cli": ["POUR TOI   VIDEO 4 812", "> {N}, ENCORE UNE"]},
 	"hunyuan": {"a": "#04142e", "b": "#0a3570", "l": "#4aa3ff", "g": ["#ffd34d", "#3a9bff", "#0b56c4"], "cli": ["BOUTIQUE   GEMMES : 0", "> {N}, PREMIER TIRAGE OFFERT"]},
 	"nova": {"a": "#0c0816", "b": "#2e1a3e", "l": "#c77dff", "g": ["#ff9a3d", "#e0489a", "#7b3cff"], "cli": ["ENTREPOT 7   DRONES : 212", "> {N}, SIGNEZ ICI"]},
+	"mapper": {"a": "#12040e", "b": "#3a0c2c", "l": "#ff66ab", "g": ["#ffd1e6", "#ff66ab", "#7a1f5a"], "cli": ["MAPPERATORINATOR   5.2 ETOILES", "> {N}, MAP GENEREE EN 4 S"]},
+	"suno": {"a": "#0b0906", "b": "#3a1a08", "l": "#ff8a3d", "g": ["#ffe0c2", "#ff8a3d", "#8a3410"], "cli": ["SUNO   PISTE 12 SUR 12", "> {N}, TON TUBE EST PRET"]},
 	"rwkv": {"a": "#070416", "b": "#241448", "l": "#6a5acd", "g": ["#c9beff", "#6d54ff", "#2a1a78"], "cli": ["RWKV   MEMOIRE : EN BOUCLE", "> CROA, {N}"]},
 }
 
@@ -342,6 +344,21 @@ func _paint_boss(ai_id: String, R: ArcadeGfx.LayerPainter) -> void:
 					x += w + 3
 			for x in range(0, int(ArcadeGfx.W), 66):
 				R.put(float(x), 46.0, 3.0, 200.0, "#4a2e66", 0.9)
+		"mapper":
+			for mx in range(24, int(ArcadeGfx.W), 22):
+				R.put(float(mx), 58.0, 1.0, 160.0, "#ff66ab", 0.1)
+			for my in range(58, 220, 20):
+				R.put(24.0, float(my), 352.0, 1.0, "#ff66ab", 0.1)
+			R.put(24.0, 222.0, 352.0, 1.0, "#ffd1e6", 0.5)
+			for i in range(89):
+				var major: bool = i % 4 == 0
+				R.put(24.0 + float(i * 4), 222.0 - (6.0 if major else 2.0), 1.0, 6.0 if major else 2.0, "#ffffff" if major else "#4fc3ff", 0.45)
+			_dots(R, 30, "#ffd1e6")
+		"suno":
+			for r_i in range(12):
+				var py: float = roundf(64.0 + 14.7 * (11.0 - float(r_i)) - 7.35)
+				var is_black: bool = r_i in [1, 4, 6, 9, 11]
+				R.put(0.0, py, ArcadeGfx.W, 14.0, "#0b080d" if is_black else "#1c1219", 0.75)
 		"rwkv":
 			_dots(R, 70, "#ffffff", 0.6)
 			for a in range(-34, 35):
@@ -495,6 +512,22 @@ func _live_boss(ai_id: String, now: float, beat: float, fight: OverdriveFight) -
 				gfx.rect(x - 2.0, y + 1.0, 5.0, 2.0, "#8ea0c8")
 				gfx.rect(x - 3.0, y + 4.0, 7.0, 5.0, "#c08a4e")
 				gfx.rect(x, y + 1.0, 1.0, 1.0, "#ff4f5e" if fposmod(now * 5.0, 2.0) < 1.0 else "#3dffb0")
+		"mapper":
+			var bg_tex: Texture2D = gfx.get_img("bg-mapper")
+			if bg_tex != null and bg_tex.get_width() > 0:
+				g.save()
+				g.image_smoothing = true
+				g.global_alpha = 0.62
+				g.draw_image_region(bg_tex, 0.0, float(bg_tex.get_height()) * 0.0614, float(bg_tex.get_width()), float(bg_tex.get_height()) * 0.8772, -ArcadeGfx.SIDE, 46.0, ArcadeGfx.WW, 200.0)
+				g.restore()
+				g.global_alpha = 0.5
+				for my in range(50, 246, 12):
+					gfx.rect(199.0, float(my), 2.0, 6.0, "#ff66ab")
+			var sx: float = 24.0 + fposmod(now * 44.0, 352.0)
+			g.global_alpha = 0.7
+			gfx.rect(sx, 212.0, 1.0, 14.0, "#ffc53d")
+		"suno":
+			_live_suno(fight)
 		"rwkv":
 			for i in range(7):
 				var u: float = fposmod(now * 0.12 + float(i) / 7.0, 1.0)
@@ -563,6 +596,8 @@ func draw_room(ai_id: String, now: float, rage: bool, playing: bool, beat: float
 	g.global_alpha = 1.0
 	if lit: # the floor is already there (scripts/arenes): only the frame and the lines
 		_draw_lines(q)
+		if ai_id == "suno":
+			_live_suno(fight)
 		g.global_alpha = 1.0
 		return
 	var tex: Texture2D = gfx.layer("salle-" + ai_id, func(painter: ArcadeGfx.LayerPainter) -> void:
@@ -621,3 +656,60 @@ func draw_room(ai_id: String, now: float, rage: bool, playing: bool, beat: float
 		)
 	g.global_alpha = 1.0
 
+func _live_suno(fight: OverdriveFight) -> void:
+	if fight == null or not fight.cheats.has("suno"):
+		return
+	var sc: SunoCheat = fight.cheats["suno"] as SunoCheat
+	if sc == null or sc.daw.is_empty():
+		return
+	var d: Dictionary = sc.daw
+	var c: float = sc.clock_time(fight)
+	var v: float = 92.0
+	var key_idx: int = maxi(0, MusicBank.SUNO_TUBES.find(str(d["key"])))
+	var tint: String = gfx.ramp(ArcadeGfx.RAINBOW, fposmod(float(key_idx) / 10.0, 1.0))
+	for r_i in range(12):
+		g.global_alpha = 0.8
+		var is_black: bool = r_i in [1, 4, 6, 9, 11]
+		gfx.rect(0.0, SunoCheat.row_y(r_i) - 7.0, 8.0, 13.0, "#0a0b10" if is_black else "#aeb3c4")
+	var G_val: float = float(d["G"])
+	var B_val: float = float(d["B"])
+	var k_beat: int = int(ceil((c - G_val) / B_val - 200.0 / v / B_val))
+	while true:
+		var bx: float = 200.0 + (G_val + float(k_beat) * B_val - c) * v
+		if bx > ArcadeGfx.W:
+			break
+		g.global_alpha = 0.2 if k_beat % 4 == 0 else 0.07
+		gfx.rect(bx, 46.0, 1.0, 200.0, tint)
+		k_beat += 1
+	var bg: Array = d["bg"]
+	for i in range(bg.size()):
+		var n: Dictionary = bg[i]
+		var nT: float = float(n["T"])
+		var nxt_T: float = float(bg[i + 1]["T"]) if (i + 1 < bg.size()) else (nT + 0.3)
+		var nlen: float = minf(0.45, nxt_T - nT)
+		var x: float = 200.0 + (nT - c) * v
+		var w: float = maxf(4.0, nlen * v - 2.0)
+		if x > ArcadeGfx.W or x + w < 9.0:
+			continue
+		var e: float = c - nT
+		var y: float = SunoCheat.row_y(int(n["row"]))
+		var fcol: String = gfx.ramp(ArcadeGfx.RAINBOW, float(int(n["row"])) / 12.0)
+		var k_lit: float = 0.0 if e < 0.0 else clampf(1.0 - (e - nlen) / 0.5, 0.0, 1.0) * clampf(e / 0.04, 0.0, 1.0)
+		g.global_alpha = (0.26 if e < 0.0 else 0.14) + 0.5 * k_lit
+		g.set_fill(fcol)
+		g.begin_path()
+		g.round_rect(x, y - 5.0, w, 10.0, 2.0)
+		g.fill()
+		if k_lit > 0.0:
+			gfx.light(func() -> void:
+				g.global_alpha = 0.14 * k_lit
+				g.set_fill(fcol)
+				g.begin_path()
+				g.round_rect(x - 4.0, y - 9.0, w + 8.0, 18.0, 5.0)
+				g.fill()
+			)
+			g.global_alpha = 0.9 * k_lit
+			gfx.rect(0.0, y - 7.0, 8.0, 13.0, fcol)
+	g.global_alpha = 0.35
+	gfx.rect(200.0, 46.0, 1.0, 200.0, "#ffffff")
+	g.global_alpha = 1.0

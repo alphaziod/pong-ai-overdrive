@@ -32,6 +32,16 @@ var big: Array[float] = [0.0, 0.0]
 var strike: float = 0.0
 var cool: float = 0.0
 var lag: float = 0.0
+# ERREUR 429 (owner): it slows the AI down, and it freezes the player's paddle, enough to annoy him.
+# He sees the ball and moves his mouse all along; he is let go when it is about to arrive, with just the time to slide there.
+const STUN_FOR: float = 1.4
+const STUN_FREE: float = 0.25 # seconds before the ball is there
+const STUN_CATCH: float = 700.0 # px per second towards the mouse, once free
+var stun: float = 0.0
+var stunned: bool = false
+var catching: float = 0.0
+var aim: float = 146.0
+var _stun_y: float = 146.0
 var row: int = 0
 var speed: float = 0.0
 var rally: int = 0
@@ -58,17 +68,49 @@ func serve(direction: int) -> void:
 	balls.append(ball)
 	hold = 0.75
 	eye = null
+	end_stun()
 
 func swing() -> void:
-	if cool > 0.0:
+	if cool > 0.0 or stunned:
 		return
 	strike = 0.17
 	cool = 0.42
 	_event("swing")
 
+func end_stun() -> void:
+	stun = 0.0
+	stunned = false
+	catching = 0.0
+
+func _stun_step(dt: float) -> void:
+	var left: float = INF
+	for b in balls:
+		if b.vx < 0.0 and b.x > 20.0:
+			left = minf(left, (b.x - 22.0) / -b.vx)
+	if stun > 0.0 and left > STUN_FREE:
+		if not stunned:
+			stunned = true
+			catching = 0.0
+			_stun_y = me
+		me = _stun_y
+		stun -= dt
+		if stun <= 0.0:
+			stunned = false
+			catching = 0.35
+	elif stunned: # the ball is there: free. A stun that was too short starts again after the return
+		stunned = false
+		catching = 0.35
+		if STUN_FOR - stun > 0.45:
+			stun = 0.0
+	if not stunned and catching > 0.0:
+		me = move_toward(me, aim, STUN_CATCH * dt)
+		catching = 0.0 if me == aim else catching - dt
+
 func mouse(y: float) -> void:
 	if not auto:
-		me = clampf(y, 64.0, 226.0)
+		aim = clampf(y, 64.0, 226.0)
+		if not stunned and catching <= 0.0:
+			me = aim
 
 func key(key_name: String) -> void:
 	if key_name == " " or key_name == "Enter":
@@ -178,6 +220,9 @@ func bonus(pickup: Dictionary, side: int, ball: PongBall) -> void:
 		ball.clear_miss()
 	else:
 		lag = 0.0 if side == 1 else 2.6
+		if side == 1 and not auto:
+			stun = STUN_FOR
+			aim = me
 	_event("bonus", {"kind": kind, "side": side, "x": ball.x, "y": ball.y})
 
 func can_take(_ball: PongBall) -> bool:
@@ -185,6 +230,8 @@ func can_take(_ball: PongBall) -> bool:
 
 func spawn_gift() -> void:
 	var kinds: Array[String] = ["fork", "sudo", "over", "lag"]
+	if boss and ai_id == "mapper":
+		kinds = ["sudo", "lag"]
 	gift = {
 		"kind": kinds[rng.next_int(kinds.size())],
 		"x": 150 + rng.next_int(100),
@@ -207,6 +254,8 @@ func step(dt: float = 1.0 / 260.0) -> void:
 		me += clampf(target - me, -230.0 * dt, 230.0 * dt)
 		if ball != null and ball.x < 40.0 and rng.next() < 0.02:
 			swing()
+	if stun > 0.0 or catching > 0.0:
+		_stun_step(dt)
 	me = clampf(me, TOP + half(0), BOTTOM - half(0))
 	if over:
 		return

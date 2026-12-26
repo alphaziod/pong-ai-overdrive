@@ -12,6 +12,7 @@ var fight: OverdriveFight
 var canvas: Canvas2D
 var main_canvas: Canvas2D
 var hud_canvas: Canvas2D
+var pure_canvas: Canvas2D
 var gfx: ArcadeGfx
 var main_gfx: ArcadeGfx
 var hud_gfx: ArcadeGfx
@@ -41,12 +42,57 @@ var menu_total_wins: int = Trophies.ACH.size()
 var menu_seen_overdrive: bool = true
 var menu_won_overdrive: bool = false
 var menu_pro_won: bool = false
+var menu_been: bool = false
+var show_no_chat: bool = false # the box OVERDRIVE of PRESENTATION: straight to the scene
+var menu_show_modal: bool = false
+
+# Intentional (owner, 2026-12-26): in the debug app only, PRESENTATION has its button under the tokens, left of the title. One click, one boss, and it plays:
+# the chat, then the OVERDRIVE scene, then that boss.
+const SHOW_BOX := Rect2(12.0, 23.0, 106.0, 56.0)
+
+const GET_BOX := Rect2(12.0, 23.0, 106.0, 30.0)
+
+func show_boxes() -> Dictionary:
+	var out: Dictionary = {}
+	for i in range(ArcadeGfx.AIS.size()):
+		out["show-" + str(ArcadeGfx.AIS[i]["id"])] = ArcadeGfx.cell(i % 6, 6, 58.0 + float(i / 6) * 40.0, 36.0, 1, 4.0, 20.0, 380.0)
+	out["no-chat"] = ArcadeGfx.cell(4, 6, 178.0, 36.0, 2, 4.0, 20.0, 380.0) # the two free places after the 22 bosses
+	return out
+var menu_map_modal: bool = false # how to bring the map of Mapperatorinator
 var menu_info_modal: bool = false
 var menu_name_modal: bool = false
 var menu_name_draft: String = ""
 var menu_name_first: bool = false # first start: no way out without a name
-const NAME_OK := Rect2(150.0, 132.0, 100.0, 24.0)
-const NAME_LANG := Rect2(160.0, 184.0, 80.0, 16.0)
+const MAP_GET := Rect2(72.0, 154.0, 126.0, 20.0)
+const MAP_PICK := Rect2(202.0, 154.0, 126.0, 20.0)
+const NAME_OK := Rect2(110.0, 126.0, 180.0, 24.0)
+const NAME_LANG := Rect2(110.0, 176.0, 180.0, 16.0)
+
+# Every box of the main menu, on three equal columns. The drawing and the clicks both read it.
+func menu_boxes() -> Dictionary:
+	var out: Dictionary = {"wins": ArcadeGfx.cell(2, 3, 4.0, 13.0), "play": ArcadeGfx.cell(0, 1, 170.0, 20.0)}
+	for i in range(ArcadeGfx.LEVELS.size()):
+		out["level%d" % i] = ArcadeGfx.cell(i, 5, 90.0, 14.0, 1, 2.0, 16.0, 384.0)
+	# Intentional (owner, 2026-12-26): in the normal game, whoever has beaten level 5 can TEST Mapperatorinator for free, and gets his maps from here.
+	# Not in the debug app, where PRESENTATION does it for any boss.
+	var debug: bool = game != null and game.debug_mode
+	var tests: bool = not debug and (menu_seen_overdrive or menu_won_overdrive or menu_been)
+	if menu_won_overdrive:
+		out["over"] = ArcadeGfx.cell(0, 3 if tests else 2, 194.0, 15.0)
+		out["pro"] = ArcadeGfx.cell(1, 3 if tests else 2, 194.0, 15.0)
+	elif menu_seen_overdrive or not menu_been:
+		out["over" if menu_seen_overdrive else "locked"] = ArcadeGfx.cell(0, 3, 194.0, 15.0, 2 if tests else 3)
+	if debug:
+		out["show"] = SHOW_BOX
+	if tests:
+		out["test"] = ArcadeGfx.cell(2, 3, 194.0, 15.0)
+		out["getmap"] = GET_BOX
+	var row: Array[String] = ["shop", "album", "settings"]
+	for i in range(3):
+		out[row[i]] = ArcadeGfx.cell(i, 3, 213.0, 15.0)
+	if game != null and game.updater != null and game.updater.visible():
+		out["update"] = ArcadeGfx.cell(1, 3, 4.0, 13.0)
+	return out
 var player_name: String = "USER"
 var pause_open: bool = false
 var pause_at: int = 0
@@ -89,6 +135,14 @@ var show_mute_prompt: bool = false
 func _init() -> void:
 	for _i in range(90):
 		menu_stars.append([fx_rng.next() * ArcadeGfx.W, fx_rng.next() * ArcadeGfx.H, 1 + fx_rng.next_int(3)])
+
+# Intentional (owner): the cursor of his skin keeps its own colours, so it is drawn over the light effects.
+# Under a menu, or when a trick hides the picture, it goes back under them.
+func skin_canvas() -> Canvas2D:
+	var p: EclatPipeline = game.eclat if game != null else null
+	if pure_canvas == null or p == null or pause_open or game.settings.open or game.shop.open or p.night_rect.visible or p.pixelate_rect.visible or p.phone_rect.visible or p.glitch_rect.visible:
+		return canvas
+	return pure_canvas
 
 func attach_canvas(c: Canvas2D, hud_c: Canvas2D = null) -> void:
 	main_canvas = c
@@ -278,7 +332,7 @@ func bang(x: float, y: float, col: String, p: int = 1) -> void:
 	if p > 1:
 		burst(x, y, "#ffffff", p * 4, 60.0 + float(p) * 45.0)
 
-# How much of the frame the game really plays (arcade.js main loop).
+# How much of the frame the game really plays (arcade.js main loop). Mapper and Suno follow the song: never slowed.
 func game_delta(delta: float) -> float:
 	if fight.on_beat():
 		j_stop = 0.0
@@ -314,6 +368,14 @@ func step_visuals(dt: float) -> void:
 		if float(st[0]) < 0.0:
 			st[0] = ArcadeGfx.W
 	var net: bool = _is_rallying()
+	if fight != null and fight.boss:
+		var sc: SunoCheat = fight.cheats.get("suno", null) as SunoCheat
+		if sc != null and sc.has_daw():
+			cracks.clear()
+			j_glitch = minf(j_glitch, 0.08)
+		var mc: MapperCheat = fight.cheats.get("mapper", null) as MapperCheat
+		if mc != null and mc.is_rx_active():
+			cracks.clear()
 	for i in range(particles.size() - 1, -1, -1):
 		var p: Dictionary = particles[i]
 		p["x"] = float(p["x"]) + float(p["vx"]) * dt
@@ -361,10 +423,14 @@ func _process(dt: float) -> void:
 # arcade.js frame(): the whole cabinet takes the hits. x, y = push in game pixels, z = zoom, w = turn.
 func box_move() -> Vector4:
 	var boss: bool = fight != null and fight.boss
+	var mc: MapperCheat = fight.cheats.get("mapper", null) as MapperCheat if fight != null else null
+	if mc != null and mc.is_rx_active(): # nothing moves under the cursor while aiming
+		return Vector4(0.0, 0.0, 1.0, 0.0)
 	var m: float = minf(1.0, (fight.shake if fight != null else 0.0) * 4.0) * (13.0 if boss else 10.0) / 4.43 # 4.43 CSS px per game pixel in full screen
 	# Intentional (owner): the picture never moves with the bass on the menu, the shop and the pages. It made him sick.
-	var zoom: float = j_beat * (0.013 if boss else 0.005) if backdrop.is_empty() else 0.0
-	return Vector4((randf() - 0.5) * m, (randf() - 0.5) * m, 1.0 + j_punch * 0.05 + zoom, deg_to_rad(j_tilt * 1.3))
+	var zoom: float = j_beat * (0.013 if boss else 0.005) if backdrop.is_empty() and (game == null or game.save.fx_pulse) else 0.0
+	var k: float = float(game.save.fx_shake) / 100.0 if game != null else 1.0
+	return Vector4((randf() - 0.5) * m * k, (randf() - 0.5) * m * k, 1.0 + j_punch * 0.05 * k + zoom, deg_to_rad(j_tilt * 1.3) * k)
 
 func event(ev: Dictionary) -> void:
 	var kind: String = ev["kind"]
@@ -535,7 +601,7 @@ func _draw_menu() -> void:
 	for i in range(4):
 		var c: String = letters[i]
 		var lx: float = 134.0 + float(i) * 34.0
-		var ly: float = 18.0 + sin(now * 3.0 + float(i) * 0.6) * 2.0
+		var ly: float = 21.0 + sin(now * 3.0 + float(i) * 0.6) * 2.0
 		var q: String = gfx.ramp(ArcadeGfx.RAINBOW, float(i) / 3.0)
 		gfx.light(func() -> void:
 			g.global_alpha = 0.05
@@ -549,7 +615,7 @@ func _draw_menu() -> void:
 
 	# Slanted stamp (edition.js:19)
 	g.save()
-	g.translateXY(332.0, 47.0)
+	g.translateXY(328.0, 50.0)
 	g.rotateRad(-0.22)
 	g.global_alpha = 0.8
 	var sc: String = "#ff6fbb"
@@ -565,17 +631,19 @@ func _draw_menu() -> void:
 
 	# AI OVERDRIVE subtitle (edition.js:20)
 	var sub_x: float = 200.0 - gfx.text_width("AI OVERDRIVE", 3.0) * 0.5
-	gfx.draw_text("AI OVERDRIVE", sub_x + 1.0, 66.0, "#5a0f2a", 3.0)
-	gfx.draw_text("AI", sub_x, 65.0, ArcadeGfx.N["cy"], 3.0)
-	gfx.draw_text("OVERDRIVE", sub_x + gfx.text_width("AI ", 3.0) + 3.0, 65.0, "#ffffff" if fposmod(now, 3.0) < 0.08 else "#ff4f7a", 3.0)
+	gfx.draw_text("AI OVERDRIVE", sub_x + 1.0, 67.0, "#5a0f2a", 3.0)
+	gfx.draw_text("AI", sub_x, 66.0, ArcadeGfx.N["cy"], 3.0)
+	gfx.draw_text("OVERDRIVE", sub_x + gfx.text_width("AI ", 3.0) + 3.0, 66.0, "#ffffff" if fposmod(now, 3.0) < 0.08 else "#ff4f7a", 3.0)
 
 	# Preview arena box (edition.js:21-24)
-	var bx: float = 80.0
+	var field: Rect2 = ArcadeGfx.cell(0, 1, 86.0, 80.0)
+	var bx: float = field.position.x
 	var by: float = 86.0
-	var bw: float = 240.0
-	var bh: float = 100.0
+	var bw: float = field.size.x
+	var middle: float = roundf(field.get_center().x)
+	var bh: float = 80.0
 	var b_off: float = sin(now * 3.7) * 22.0
-	var mid_y: float = by + 58.0
+	var mid_y: float = by + 49.0
 	var ai: Dictionary = ArcadeGfx.AIS[int(floor(now / 1.6)) % 20]
 	gfx.light(func() -> void:
 		g.global_alpha = 0.07
@@ -585,101 +653,139 @@ func _draw_menu() -> void:
 	g.global_alpha = 1.0
 	gfx.rect(bx, by, bw, bh, ArcadeGfx.P["ok"])
 	gfx.rect(bx + 2.0, by + 2.0, bw - 4.0, bh - 4.0, "#0a0f26")
-	for q in range(1, 20):
+	for q in range(1, ceili(bw / 12.0)):
 		gfx.rect(bx + float(q) * 12.0, by + 2.0, 1.0, bh - 4.0, "#10204a")
-	for q in range(1, 9):
+	for q in range(1, 7):
 		gfx.rect(bx + 2.0, by + float(q) * 12.0, bw - 4.0, 1.0, "#10204a")
 	var qy: float = 4.0
 	while qy < bh - 6.0:
-		gfx.rect(199.0, by + qy, 2.0, 5.0, ArcadeGfx.N["vi"])
+		gfx.rect(middle - 1.0, by + qy, 2.0, 5.0, ArcadeGfx.N["vi"])
 		qy += 10.0
 	var p_face: String = game.save.equipped_face if (game != null and game.save != null) else "arch-app"
 	var p_bar: String = game.save.equipped_bar if (game != null and game.save != null) else "vert"
-	gfx.img(p_face, bx + 8.0, mid_y - 20.0 + b_off * 0.35)
-	barres.draw_paddle(p_bar, bx + 54.0, mid_y + b_off * 0.6, 12.0, now, 0.0, false)
-	barres.draw_paddle(ai["id"], bx + bw - 62.0, mid_y - b_off * 0.5, 12.0, now, 0.0, true)
-	gfx.img(ai["id"], bx + bw - 42.0, mid_y - 14.0 - b_off * 0.35)
+	gfx.img(p_face, bx + 24.0, mid_y - 20.0 + b_off * 0.35)
+	barres.draw_paddle(p_bar, bx + 78.0, mid_y + b_off * 0.6, 12.0, now, 0.0, false)
+	barres.draw_paddle(ai["id"], bx + bw - 86.0, mid_y - b_off * 0.5, 12.0, now, 0.0, true)
+	gfx.img(ai["id"], bx + bw - 58.0, mid_y - 14.0 - b_off * 0.35)
 	for q in range(7, -1, -1):
 		var tq: float = now - float(q) * 0.03
-		gfx.stamp(200.0 + sin(tq * 2.4) * 52.0, mid_y + sin(tq * 3.7) * 22.0, 1.0 if q > 3 else (2.0 if q > 0 else 3.0), gfx.ramp([ArcadeGfx.N["ice"], ArcadeGfx.N["cy"], ArcadeGfx.N["mg"]], float(q) / 7.0))
+		gfx.stamp(middle + sin(tq * 2.4) * (bw * 0.5 - 96.0), mid_y + sin(tq * 3.7) * 22.0, 1.0 if q > 3 else (2.0 if q > 0 else 3.0), gfx.ramp([ArcadeGfx.N["ice"], ArcadeGfx.N["cy"], ArcadeGfx.N["mg"]], float(q) / 7.0))
 
-	# 5 level pills (edition.js:25)
+	var boxes: Dictionary = menu_boxes()
 	for i in range(ArcadeGfx.LEVELS.size()):
 		var lv: Dictionary = ArcadeGfx.LEVELS[i]
-		var lx: float = 85.0 + float(i) * 46.0
+		var lb: Rect2 = boxes["level%d" % i]
 		var on: bool = i == menu_level
 		var is_open: bool = i <= menu_top_level
-		gfx.rect(lx, 90.0, 44.0, 14.0, lv["c"] if on else ("#33407a" if is_open else "#1a2147"))
-		gfx.rect(lx + 1.0, 91.0, 42.0, 12.0, "#231a56" if on else ArcadeGfx.N["ink"])
+		gfx.frame(lb, lv["c"] if on else ("#33407a" if is_open else "#1a2147"), "#231a56" if on else ArcadeGfx.N["ink"])
+		var cx: float = lb.get_center().x
 		if is_open:
-			gfx.mid(lv["n"], lx + 22.0, 95.0, "#ffffff" if on else lv["c"])
+			gfx.mid(lv["n"], cx, 95.0, "#ffffff" if on else lv["c"])
 		else:
-			gfx.rect(lx + 19.0, 96.0, 7.0, 5.0, "#4a568f")
-			gfx.rect(lx + 20.0, 93.0, 1.0, 3.0, "#4a568f")
-			gfx.rect(lx + 24.0, 93.0, 1.0, 3.0, "#4a568f")
-			gfx.rect(lx + 20.0, 93.0, 5.0, 1.0, "#4a568f")
+			gfx.rect(cx - 3.0, 96.0, 7.0, 5.0, "#4a568f")
+			gfx.rect(cx - 2.0, 93.0, 1.0, 3.0, "#4a568f")
+			gfx.rect(cx + 2.0, 93.0, 1.0, 3.0, "#4a568f")
+			gfx.rect(cx - 2.0, 93.0, 5.0, 1.0, "#4a568f")
 
-	# JOUER pill button (edition.js:26)
+	# JOUER, the whole width, under the field: it used to hide the paddles
+	var play: Rect2 = boxes["play"]
 	var play_hot: bool = menu_hot == "play"
-	var k_p: float = 2.0 if play_hot else sin(now * 4.0) * 0.6 + 0.6
 	g.global_alpha = 0.35
-	gfx.pill(130.0 - k_p, 163.0 - k_p, 140.0 + k_p * 2.0, 20.0 + k_p * 2.0, ArcadeGfx.P["ok"])
+	var halo: float = 2.0 if play_hot else sin(now * 4.0) * 0.6 + 0.6
+	gfx.rect(play.position.x - halo, play.position.y - halo, play.size.x + halo * 2.0, play.size.y + halo * 2.0, ArcadeGfx.P["ok"])
 	g.global_alpha = 1.0
-	gfx.pill(130.0, 163.0, 140.0, 20.0, ArcadeGfx.P["ok"])
-	if not play_hot:
-		gfx.pill(131.5, 164.5, 137.0, 17.0, "#0b2a22")
-	var pc: String = "#04150f" if play_hot else ArcadeGfx.P["ok"]
-	g.set_fill(pc)
+	gfx.button(play, "JOUER", ArcadeGfx.P["ok"], play_hot, 2.0, "#0b2a22")
+	g.set_fill("#04150f" if play_hot else ArcadeGfx.P["ok"])
 	g.begin_path()
-	g.move_to(146.0, 168.0)
-	g.line_to(154.0, 173.0)
-	g.line_to(146.0, 178.0)
+	g.move_to(166.0, 175.0)
+	g.line_to(174.0, 180.0)
+	g.line_to(166.0, 185.0)
 	g.fill()
-	gfx.mid("JOUER", 206.0, 168.0, pc, 2.0)
 
-	# Overdrive / Pro buttons (edition.js:28-29)
-	if menu_won_overdrive:
-		var c_blink: String = "#ff6fbb" if fposmod(now * 3.0, 2.0) < 1.0 else ArcadeGfx.P["red"]
-		for row in [[62.0, "O : OVERDRIVE VAINCU", ArcadeGfx.P["sun"], "over"], [206.0, "P : PRO OVERDRIVE, 1 VIE", c_blink, "pro"]]:
-			var rx: float = row[0]
-			var on: bool = menu_hot == row[3]
-			gfx.rect(rx, 191.0, 132.0, 15.0, row[2])
-			if not on:
-				gfx.rect(rx + 1.0, 192.0, 130.0, 13.0, "#3a0a2a")
-			gfx.mid(row[1], rx + 66.0, 196.0, ArcadeGfx.N["ink"] if on else row[2])
-	elif menu_seen_overdrive:
-		var c_blink: String = "#ff6fbb" if fposmod(now * 3.0, 2.0) < 1.0 else ArcadeGfx.P["red"]
-		gfx.rect(120.0, 191.0, 160.0, 15.0, c_blink)
-		gfx.rect(121.0, 192.0, 158.0, 13.0, "#3a0a2a")
-		gfx.mid("O : OVERDRIVE", 200.0, 196.0, c_blink)
-	else:
-		gfx.mid("BATS LE NIVEAU MAX X20...", 200.0, 197.0, ArcadeGfx.P["muted"])
+	var blink: String = "#ff6fbb" if fposmod(now * 3.0, 2.0) < 1.0 else ArcadeGfx.P["red"]
+	var rich: bool = menu_coins >= ShopOverlay.BOOSTER_COST
+	for row in [["over", "O : OVERDRIVE VAINCU" if menu_won_overdrive else "O : OVERDRIVE", ArcadeGfx.P["sun"] if menu_won_overdrive else blink, 1.0, "#3a0a2a"],
+			["pro", "P : PRO OVERDRIVE, 1 VIE", blink, 1.0, "#3a0a2a"], ["locked", "BATS LE NIVEAU MAX X20...", "#4a568f", 1.0, "#0b102a"], ["test", "T : TEST MAPPERATORINATOR", "#ff8a3d", 1.0, "#2a1408"],
+			["shop", "B : BOUTIQUE", "#ffffff" if rich and fposmod(now * 2.0, 2.0) < 1.0 else ArcadeGfx.P["sun"], 2.0, ArcadeGfx.N["ink"]],
+			["album", "C : COLLECTION", ArcadeGfx.N["cy"], 2.0, ArcadeGfx.N["ink"]], ["settings", "R : REGLAGES", "#a9b6e0", 2.0, ArcadeGfx.N["ink"]]]:
+		if boxes.has(row[0]):
+			gfx.button(boxes[row[0]], row[1], row[2], menu_hot == row[0], row[3], row[4])
 
-	# Shop / Collection buttons + header/footer (edition.js:30-32)
-	var rich: bool = menu_coins >= 500
-	for row in [[12.0, "B : BOUTIQUE", "#ffffff" if (rich and fposmod(now * 2.0, 2.0) < 1.0) else ArcadeGfx.P["sun"], "shop"], [140.0, "C : COLLECTION", ArcadeGfx.N["cy"], "album"], [268.0, "R : REGLAGES", "#a9b6e0", "settings"]]:
-		var rx: float = row[0]
-		var on: bool = menu_hot == row[3]
-		gfx.rect(rx, 215.0, 120.0, 17.0, row[2])
-		if not on:
-			gfx.rect(rx + 1.0, 216.0, 118.0, 15.0, ArcadeGfx.N["ink"])
-		gfx.mid(row[1], rx + 60.0, 221.0 if gfx.text_width(row[1], 2.0) > 112.0 else 219.0, ArcadeGfx.N["ink"] if on else row[2], 1.0 if gfx.text_width(row[1], 2.0) > 112.0 else 2.0)
-	gfx.stamp(12.0, 9.0, 5.0, ArcadeGfx.P["sun"])
-	gfx.stamp(12.0, 9.0, 3.0, "#c98a10")
-	gfx.draw_text(str(menu_coins), 21.0, 5.0, ArcadeGfx.P["sun"], 2.0)
-	if game.updater != null and game.updater.visible():
+	# Top row: tokens, update, trophies
+	gfx.frame(ArcadeGfx.cell(0, 3, 4.0, 13.0), "#33407a", ArcadeGfx.N["ink"])
+	gfx.stamp(21.0, 10.0, 4.0, ArcadeGfx.P["sun"])
+	gfx.stamp(21.0, 10.0, 2.0, "#c98a10")
+	gfx.mid("%d TOKENS" % menu_coins, 74.0, 8.0, ArcadeGfx.P["sun"])
+	gfx.button(boxes["wins"], "S : SUCCES %d / %d" % [menu_wins, menu_total_wins], ArcadeGfx.P["sun"] if menu_hot == "wins" else "#33407a", menu_hot == "wins", 1.0, ArcadeGfx.N["ink"])
+	if menu_hot != "wins":
+		gfx.mid("S : SUCCES %d / %d" % [menu_wins, menu_total_wins], boxes["wins"].get_center().x, 8.0, ArcadeGfx.P["sun"])
+	if boxes.has("update"):
 		var up: GameUpdater = game.updater
+		var ub: Rect2 = boxes["update"]
 		var up_col: String = "#ff4f5e" if up.state == "error" else "#6bff9e"
-		var up_on: bool = menu_hot == "update"
-		gfx.rect(128.0, 3.0, 144.0, 12.0, up_col)
-		if not up_on:
-			gfx.rect(129.0, 4.0, 142.0, 10.0, "#0a0f26")
-			if up.state == "load":
-				gfx.rect(129.0, 4.0, 142.0 * up.progress(), 10.0, "#1d6b46")
-		gfx.mid(up.label(game.save.english), 200.0, 7.0, ArcadeGfx.N["ink"] if up_on else up_col)
+		gfx.frame(ub, up_col, up_col if menu_hot == "update" else "#0a0f26")
+		if menu_hot != "update" and up.state == "load":
+			gfx.rect(ub.position.x + 1.0, ub.position.y + 1.0, (ub.size.x - 2.0) * up.progress(), ub.size.y - 2.0, "#1d6b46")
+		gfx.mid(up.label(game.save.english), 200.0, 8.0, ArcadeGfx.N["ink"] if menu_hot == "update" else up_col)
 	elif game.debug_mode:
-		gfx.mid("F2 : DEBUG", 200.0, 6.0, "#c8ff3d")
-	gfx.right("S : SUCCES %d / %d" % [menu_wins, menu_total_wins], ArcadeGfx.W - 8.0, 6.0, "#ffffff" if menu_hot == "wins" else ArcadeGfx.P["sun"])
+		gfx.button(ArcadeGfx.cell(1, 3, 4.0, 13.0), "F2 : DEBUG", "#c8ff3d", false, 1.0, ArcadeGfx.N["ink"])
+	if boxes.has("show"):
+		var sb: Rect2 = boxes["show"]
+		var hot_s: bool = menu_hot == "show"
+		var ink: String = "#080a18" if hot_s else "#ff6fbb"
+		gfx.frame(sb, "#ff6fbb", "#ff6fbb" if hot_s else "#2a0a20", 2.0)
+		gfx.mid("PRESENTATION", sb.get_center().x, 29.0, ink, 1.5)
+		gfx.mid("CHAT, OVERDRIVE, COMBAT", sb.get_center().x, 40.0, "#080a18" if hot_s else "#ffffff")
+		gfx.img(ai["id"], sb.get_center().x - 9.0, 48.0, 18.0)
+		gfx.mid("CHOISIR LE BOSS", sb.get_center().x, 70.0, "#080a18" if hot_s else ArcadeGfx.P["sun"])
+	if boxes.has("getmap"):
+		var mb: Rect2 = boxes["getmap"]
+		var here: bool = MapPack.ready() # nothing to download any more: it starts the boss
+		var hot_g: bool = menu_hot == "getmap"
+		gfx.frame(mb, "#ff66ab", "#ff66ab" if hot_g else "#2a0a20")
+		gfx.img("mapper", mb.position.x + 3.0, mb.position.y + 6.0, 18.0)
+		gfx.mid("LANCER" if here else "TELECHARGER", mb.position.x + 64.0, mb.position.y + 8.0, "#080a18" if hot_g else "#ffffff")
+		gfx.mid("MAPPERATORINATOR" if here else "SES MAPS OSU!", mb.position.x + 64.0, mb.position.y + 18.0, "#080a18" if hot_g else "#ff9ac4")
+	if menu_show_modal:
+		g.global_alpha = 0.92
+		gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.WW, ArcadeGfx.H, "#05060f")
+		g.global_alpha = 1.0
+		gfx.frame(Rect2(12.0, 34.0, 376.0, 188.0), "#ff6fbb", "#0a0f26")
+		gfx.mid("PRESENTATION : CHOISIS LE BOSS", 200.0, 43.0, "#ff6fbb", 1.5)
+		var picks: Dictionary = show_boxes()
+		for a in ArcadeGfx.AIS:
+			var pk: Rect2 = picks["show-" + str(a["id"])]
+			var hot_p: bool = menu_hot == "show-" + str(a["id"])
+			gfx.frame(pk, a["col"], "#231a56" if hot_p else ArcadeGfx.N["ink"])
+			gfx.img(str(a["id"]), roundf(pk.get_center().x - 10.0), pk.position.y + 4.0, 20.0)
+			var nm: String = str(a["name"])
+			gfx.mid(nm if nm.length() < 14 else nm.substr(0, 10), pk.get_center().x, pk.position.y + 28.0, "#ffffff" if hot_p else a["col"])
+		var nc: Rect2 = picks["no-chat"]
+		var tick := Rect2(nc.position.x + 10.0, nc.position.y + 11.0, 14.0 / WIDE, 14.0)
+		gfx.frame(nc, "#ff3b4f", "#231a56" if menu_hot == "no-chat" else ArcadeGfx.N["ink"])
+		gfx.frame(tick, "#ffffff", "#05060f")
+		if show_no_chat:
+			gfx.rect(tick.position.x + 3.0 / WIDE, tick.position.y + 3.0, 8.0 / WIDE, 8.0, "#ff3b4f")
+		gfx.draw_text("OVERDRIVE", tick.end.x + 7.0, nc.position.y + 9.0, "#ffffff" if show_no_chat else "#ff3b4f")
+		gfx.draw_text("SANS LE CHAT", tick.end.x + 7.0, nc.position.y + 20.0, ArcadeGfx.P["muted"])
+	if menu_map_modal:
+		g.global_alpha = 0.92
+		gfx.rect(0.0, 0.0, ArcadeGfx.W, ArcadeGfx.H, "#05060f")
+		g.global_alpha = 1.0
+		gfx.frame(Rect2(64.0, 47.0, 272.0, 152.0), "#ff66ab", "#0a0f26")
+		gfx.img("mapper", 74.0, 56.0, 28.0)
+		gfx.mid("IL LUI FAUT SA MAP OSU!", 218.0, 65.0, "#ff66ab", 2.0)
+		var steps: Array[String] = ["1. TELECHARGE LE .ZIP", "2. GLISSE-LE SUR LA FENETRE DU JEU", "3. CHOISIS TA MAP ET JOUE"]
+		for i in range(steps.size()):
+			gfx.draw_text(steps[i], 104.0, 94.0 + float(i) * 17.0, "#ffffff")
+		for b in [[MAP_GET, "map-get", "TELECHARGER LA MAP" if not MapPack.LINK.is_empty() else "LIEN BIENTOT", "#3dffb0" if not MapPack.LINK.is_empty() else "#6f7db8"], [MAP_PICK, "map-pick", "CHOISIR LE FICHIER", "#35e0ff"]]:
+			var box: Rect2 = b[0]
+			var on_m: bool = menu_hot == str(b[1])
+			gfx.rect(box.position.x, box.position.y, box.size.x, box.size.y, b[3])
+			if not on_m:
+				gfx.rect(box.position.x + 1.0, box.position.y + 1.0, box.size.x - 2.0, box.size.y - 2.0, "#0a0f26")
+			gfx.mid(b[2], box.get_center().x, box.position.y + 7.5, ArcadeGfx.N["ink"] if on_m else b[3])
+		gfx.mid("A FAIRE UNE SEULE FOIS", 200.0, 183.0, ArcadeGfx.P["muted"])
 	if menu_name_modal:
 		g.global_alpha = 0.92
 		gfx.rect(0.0, 0.0, ArcadeGfx.W, ArcadeGfx.H, "#04050f")
@@ -695,11 +801,11 @@ func _draw_menu() -> void:
 			var end_x: float = 200.0 if menu_name_draft.is_empty() else 201.0 + gfx.raw_text_width(menu_name_draft, 2.0) * 0.5
 			gfx.rect(end_x, 111.0 if not menu_name_draft.is_empty() else 114.0, 8.0, 2.0, ArcadeGfx.N["cy"])
 		gfx.rect(NAME_OK.position.x, NAME_OK.position.y, NAME_OK.size.x, NAME_OK.size.y, "#3dffb0")
-		gfx.mid("JOUER", 200.0, 137.0, ArcadeGfx.N["ink"], 3.0)
-		gfx.mid("LAISSE VIDE POUR T'APPELER USER", 200.0, 166.0, ArcadeGfx.P["muted"])
+		gfx.mid("JOUER", 200.0, 131.0, ArcadeGfx.N["ink"], 3.0)
+		gfx.mid("LAISSE VIDE POUR T'APPELER USER", 200.0, 160.0, ArcadeGfx.P["muted"])
 		gfx.rect(NAME_LANG.position.x, NAME_LANG.position.y, NAME_LANG.size.x, NAME_LANG.size.y, "#ffe45c")
 		gfx.rect(NAME_LANG.position.x + 1.0, NAME_LANG.position.y + 1.0, NAME_LANG.size.x - 2.0, NAME_LANG.size.y - 2.0, "#0a0f26")
-		gfx.mid("FRANCAIS" if gfx.locale != null and gfx.locale.english else "ENGLISH", 200.0, 189.0, "#ffe45c")
+		gfx.mid("FRANCAIS" if gfx.locale != null and gfx.locale.english else "ENGLISH", 200.0, 181.5, "#ffe45c")
 		gfx.mid("ENTREE : VALIDER" if menu_name_first else "ENTREE : VALIDER  -  ECHAP : ANNULER", 200.0, 212.0, ArcadeGfx.P["muted"])
 
 # ---------- Overdrive helpers: reference-2/maquette-arcade/overdrive.js:265-282 ----------
@@ -803,7 +909,7 @@ func _draw_side(face: String, ai_name: String, ai_col: String, mine: int, his: i
 	gfx.mid(ai_name, SIDE_X, 41.0, ai_col, 2.0 if gfx.text_width(ai_name, 2.0) < 80.0 else 1.0)
 	gfx.mid(str(his), SIDE_X, 57.0, ArcadeGfx.P["text"], 5.0)
 	gfx.mid("TRICHE %d %%" % fight.triche_pct, SIDE_X, 88.0, ArcadeGfx.P["muted"])
-	if not fight.talk.is_empty():
+	if not fight.talk.is_empty() and game.save.bubbles:
 		var rows: Array[String] = ChatScene._fold(gfx, gfx.tr_str(str(fight.talk["t"])), 74.0)
 		var tall: float = float(rows.size()) * 8.0 + 5.0
 		gfx.rect(SIDE_X - 42.0, 101.0, 84.0, tall, ArcadeGfx.P["text"])
@@ -974,11 +1080,31 @@ func _draw_trio() -> void:
 			gfx.mid("404", 356.0, y - 3.0, "#ff5263")
 			g.global_alpha = 1.0
 
+# What the AI says. It is under the paddles and the balls, and it fades when a ball comes near (a player could not see through it).
+var _bubble_a: float = 0.0
+func _draw_bubble(g: Canvas2D, top_bar: bool) -> void:
+	if fight.talk.is_empty() or not top_bar or not game.save.bubbles:
+		_bubble_a = 0.0
+		return
+	var txt: String = str(fight.talk["t"])
+	var tw: float = gfx.text_width(txt) + 12.0
+	var tx: float = ArcadeGfx.W - 44.0 - tw
+	var near: bool = false
+	for b in fight.balls:
+		var p: Vector2 = ball_draw_pos(b)
+		near = near or (p.x > tx - 45.0 and p.y < BAND + 45.0)
+	_bubble_a = lerpf(_bubble_a, 0.16 if near else 0.8, 0.12)
+	g.global_alpha = _bubble_a
+	gfx.rect(tx, BAND, tw, 11.0, ArcadeGfx.P["text"])
+	gfx.rect(tx + tw, BAND + 3.0, 3.0, 3.0, ArcadeGfx.P["text"])
+	gfx.draw_text(txt, tx + 6.0, BAND + 3.0, ArcadeGfx.P["dark"])
+	g.global_alpha = 1.0
+
 # ---------- Pong + Overdrive draw: arcade.js:367-382 + overdrive.js:284-315 ----------
 func _draw_fight() -> void:
 	var g: Canvas2D = canvas
 	gfx.in_pong = true
-	var glow_on: bool = not game.light_mode
+	var glow_on: bool = game.save.fx_glow and not game.light_mode
 	var ai_info: Dictionary = CheatRegistry.ai_info(fight.ai_id)
 	var ai_name: String = str(ai_info["name"])
 	var ai_col: String = str(ai_info["col"])
@@ -1005,7 +1131,8 @@ func _draw_fight() -> void:
 		face_key = "arch-hype" if fight.outcome == "win" else "arch-panik"
 	var top_bar: bool = fight.turned < 0.5 # then it leaves by the top, and _draw_side comes from the right
 	g.save()
-	g.translateXY(0.0, -60.0 * smoothstep(0.0, 0.5, fight.turned))
+	var in_rx: bool = fight.cheats.has("mapper") and bool(fight.cheats["mapper"].is_rx_active()) # osu! takes the whole screen
+	g.translateXY(0.0, -60.0 if in_rx else -60.0 * smoothstep(0.0, 0.5, fight.turned))
 	gfx.img(face_key, 6.0, 1.0)
 	var tag_z: float = _tag_size(player_name)
 	gfx.nick_draw(player_name, 50.0, 10.0 if tag_z > 1.0 else 13.0, tag_z, now, ArcadeGfx.P["dark"])
@@ -1077,7 +1204,10 @@ func _draw_fight() -> void:
 		g.global_alpha = 1.0
 
 	# Ball ribbon trails (arcade.js:377)
+	var own_ball: bool = fight.cheats.has("mapper") and bool(fight.cheats["mapper"].draws_ball(fight))
 	for b in fight.balls:
+		if own_ball:
+			break
 		var n_tr: int = 24 if b.fire != 0 else 16
 		var pos: Vector2 = ball_draw_pos(b)
 		var pts: Array[Vector2] = [pos]
@@ -1101,19 +1231,23 @@ func _draw_fight() -> void:
 			g.stroke()
 	g.global_alpha = 1.0
 
+	_draw_bubble(g, top_bar)
 	# Paddles (arcade.js:378)
 	g.solid = true
 	var paddle_specs: Array = [
 		[0, 14.0, player_draw_y(), ArcadeGfx.P["ok"]],
 		[1, 378.0, boss_draw_y(), ai_col],
 	]
+	var aiming: MapperCheat = fight.cheats.get("mapper", null) as MapperCheat
+	if aiming != null and aiming.is_rx_active(): # RELAX hides the table: their shade was still seen at the edges
+		paddle_specs = []
 	for spec in paddle_specs:
 		var side: int = spec[0]
 		var px_base: float = spec[1]
 		var py: float = spec[2]
 		var c0: String = spec[3]
 		var h_hit: float = fight.hit[side]
-		var lagged: bool = side == 1 and fight.lag > 0.0
+		var lagged: bool = fight.lag > 0.0 if side == 1 else fight.stunned
 		var col: String = "#5f6da0" if lagged else c0
 		var m: float = fight.half(side)
 		var px_draw: float = px_base + (h_hit * 25.0 if side == 1 else (5.0 if fight.strike > 0.0 else -h_hit * 25.0))
@@ -1136,10 +1270,10 @@ func _draw_fight() -> void:
 		barres.draw_paddle(fight.ai_id if side == 1 else p_bar_id, px_draw, py, m, now, flash, side == 1)
 		g.global_alpha = 1.0
 		if lagged:
-			gfx.mid("LAG", px_draw + 3.0, py - m - 11.0, ArcadeGfx.N["mg"])
+			gfx.mid("LAG" if side == 1 else "429", px_draw + 3.0, py - m - 11.0, ArcadeGfx.N["mg"])
 
 	# Balls (arcade.js:379)
-	if (not fight.over and fight.outcome.is_empty() and fight.hold <= 0.0) or (fight.hold > 0.0 and fposmod(now * 8.0, 2.0) < 1.0):
+	if not own_ball and (not fight.over and fight.outcome.is_empty() and fight.hold <= 0.0) or (not own_ball and fight.hold > 0.0 and fposmod(now * 8.0, 2.0) < 1.0):
 		for b in fight.balls:
 			var pos: Vector2 = ball_draw_pos(b)
 			var c: String = "#ff2038" if _is_real(b) else str(b.meta.get("tint", ArcadeGfx.P["sun"] if b.fire != 0 else ArcadeGfx.N["cy"]))
@@ -1158,18 +1292,6 @@ func _draw_fight() -> void:
 			gfx.oval(pos.x, pos.y, 3.7 * z * (1.0 + k), 3.7 * z * (1.0 - k * 0.5), a, "#ff5a6c" if _is_real(b) else "#ffffff")
 
 	g.solid = false
-	# Boss speech bubble (arcade.js:380)
-	if not fight.talk.is_empty() and top_bar:
-		var txt: String = str(fight.talk["t"])
-		var tw: float = gfx.text_width(txt) + 12.0
-		var tx: float = ArcadeGfx.W - 44.0 - tw
-		var ty: float = BAND
-		var th: float = 11.0
-		gfx.rect(tx, ty, tw, th, ArcadeGfx.P["text"])
-		gfx.rect(tx + tw, ty + 3.0, 3.0, 3.0, ArcadeGfx.P["text"])
-		gfx.rect(tx + tw, ty, 1.0, 1.0, ArcadeGfx.P["text"])
-		gfx.draw_text(txt, tx + 6.0, ty + th * 0.5 - 2.5, ArcadeGfx.P["dark"])
-
 	# Intro box (arcade.js:381 + overdrive.js:278)
 	if fight.intro > 0.0 and not fight.auto and not fight.boss:
 		gfx.rect(0.0, 92.0, ArcadeGfx.W, 92.0, "#080a18ee")
@@ -1213,6 +1335,8 @@ func _draw_fight() -> void:
 
 	# Fake balls (overdrive.js:289)
 	for f in fight.fakes.items:
+		if own_ball:
+			break
 		var pos: Vector2 = fake_draw_pos(f)
 		var f_fire: bool = int(f["fire"]) != 0
 		var fc: String = ArcadeGfx.P["sun"] if f_fire else ArcadeGfx.N["cy"]
@@ -1292,8 +1416,10 @@ func _draw_fight() -> void:
 	g.global_alpha = 1.0
 
 	# Hazard stripes, pulsing red borders, terminal hack box, warning banner (overdrive.js:304-307)
+	var is_rx: bool = fight.cheats.has("mapper") and fight.cheats["mapper"].has_method("is_rx_active") and bool(fight.cheats["mapper"].is_rx_active())
+	var has_daw: bool = fight.cheats.has("suno") and fight.cheats["suno"].has_method("has_daw") and bool(fight.cheats["suno"].has_daw())
 	var active_ids: Array[String] = fight.active_cheat_ids()
-	if (not active_ids.is_empty() or fight.soon > 0.0) and fight.outcome.is_empty() and not fight.over and fight.pause_left <= 0.0:
+	if (not active_ids.is_empty() or fight.soon > 0.0) and not is_rx and fight.outcome.is_empty() and not fight.over and fight.pause_left <= 0.0:
 		var k_h: float = 0.5 + sin(now * 7.0) * 0.5
 		gfx.light(func() -> void:
 			for i in range(7):
@@ -1315,18 +1441,19 @@ func _draw_fight() -> void:
 				hx += 16.0
 		if fight.turned > 0.0:
 			g.restore()
-		if fight.soon > 0.0:
+		if not has_daw and fight.soon > 0.0:
 			var names_arr: PackedStringArray = PackedStringArray()
 			for cid in (fight.soon_ids if not fight.soon_ids.is_empty() else [fight.ai_id]):
 				names_arr.append(str(CheatRegistry.meta_for(cid)["n"]))
 			var cheat_label: String = "!!  " + " + ".join(names_arr) + "  !!"
 			gfx.rect(-ArcadeGfx.SIDE, 46.0, ArcadeGfx.WW, 13.0, gfx.ramp(["#6f0f20", "#a81a34"], 0.5 + 0.5 * sin(now * 9.0)))
 			gfx.mid(cheat_label, 200.0, 48.0, "#ffffff", 2.0 if gfx.text_width(cheat_label, 2.0) < 390.0 else 1.0, "#1a0408")
-	if fight.outcome.is_empty() and not fight.over and fight.pause_left <= 0.0 and fight.intro <= 0.0:
-		_draw_band(active_ids)
+	if not is_rx and fight.outcome.is_empty() and not fight.over and fight.pause_left <= 0.0 and fight.intro <= 0.0:
+		var none: Array[String] = []
+		_draw_band(none if has_daw else active_ids)
 
 	# Life bars & rally stake (overdrive.js:308)
-	if fight.intro <= 0.0 and fight.outcome.is_empty() and not fight.over and fight.pause_left <= 0.0:
+	if not is_rx and fight.intro <= 0.0 and fight.outcome.is_empty() and not fight.over and fight.pause_left <= 0.0:
 		_draw_bars()
 		_draw_purse()
 
@@ -1334,7 +1461,7 @@ func _draw_fight() -> void:
 	if fight.intro > 0.0:
 		if not fight.auto:
 			EntranceScene.draw(self, fight, now)
-	elif top_bar:
+	elif top_bar and not in_rx:
 		g.save()
 		g.translateXY(0.0, -60.0 * smoothstep(0.0, 0.5, fight.turned))
 		_draw_lifes()
@@ -1500,7 +1627,7 @@ func _draw_juice() -> void:
 
 # The crash or a boss entrance has the whole screen.
 func on_stage() -> bool:
-	return game.state == "fight" and fight != null and fight.boss and not fight.auto and fight.intro > 0.3
+	return game.state == "fight" and fight != null and fight.boss and not fight.auto and (fight.building or fight.intro > 0.3) # until the drop is heard: the arena must not show before the card of the boss
 
 func render_frame() -> void:
 	if main_canvas == null or game == null:
@@ -1521,12 +1648,15 @@ func render_frame() -> void:
 	if hud_canvas != main_canvas:
 		hud_canvas.begin_frame()
 		hud_canvas.setTransform(1.0, 0.0, 0.0, 1.0, ArcadeGfx.SIDE, 0.0)
+	if pure_canvas != null:
+		pure_canvas.begin_frame()
+		pure_canvas.setTransform(1.0, 0.0, 0.0, 1.0, ArcadeGfx.SIDE, 0.0)
 	# arcade.js:559 - g.setTransform(K, 0, 0, K, SIDE * K, 0); rect(0, 0, W, H, "#05060f");
 	main_canvas.setTransform(1.0, 0.0, 0.0, 1.0, ArcadeGfx.SIDE, 0.0)
-	lit_floor = game.state == "fight" and fight != null and not game.light_mode and not on_stage()
+	lit_floor = game.state == "fight" and fight != null and game.save.fx_floor and not game.light_mode and not on_stage()
 	var page: bool = game.settings.open or (game.shop != null and game.shop.open)
 	backdrop = ""
-	if not game.light_mode:
+	if game.save.fx_floor and not game.light_mode:
 		if page or game.state == "chat":
 			backdrop = "mur"
 		elif game.state == "start" or fight == null:
@@ -1559,6 +1689,11 @@ func render_frame() -> void:
 		gfx = hud_gfx
 		barres.gfx = hud_gfx
 		barres.g = hud_canvas
+	elif game.maps.open: # the song is picked in the middle of a run: the maps are drawn over everything, below
+		canvas = hud_canvas
+		gfx = hud_gfx
+		barres.gfx = hud_gfx
+		barres.g = hud_canvas
 	elif on_stage(): # nothing of the match shows under it, so it is not drawn
 		canvas = hud_canvas
 		gfx = hud_gfx
@@ -1578,10 +1713,14 @@ func render_frame() -> void:
 		game.settings.draw(gfx, canvas, game.save, game.is_fullscreen(), now)
 	if menu_info_modal:
 		_draw_credits()
+	if game.maps.open:
+		game.maps.draw(gfx, canvas, j_glow, func(k: float, land: Vector2) -> void: EntranceScene.draw(self, fight, now, k, land))
+	elif game.maps.veil > 0.0:
+		game.maps.draw_picture(canvas, gfx, MapSelect._ease(game.maps.veil))
 	if game.shop != null and game.shop.open:
 		game.shop.draw(hud_gfx, hud_canvas, barres, game.save, game.trophies, now, fight)
 	if game.trophies != null and not on_stage():
-		game.trophies.draw_toasts(hud_gfx, hud_canvas)
+		game.trophies.draw_toasts(hud_gfx, hud_canvas, 210.0 if game.shop != null and game.shop.open else 4.0) # in the shop: never on the tabs
 	if volume_note_t > 0.0 and not volume_note_text.is_empty():
 		gfx.plate(volume_note_text, 200.0, 14.0, ArcadeGfx.N["cy"])
 	if show_mute_prompt:
@@ -1591,8 +1730,7 @@ func _draw_credits() -> void:
 	canvas.global_alpha = 0.9
 	gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.W + ArcadeGfx.SIDE * 2.0, ArcadeGfx.H, "#05060f")
 	canvas.global_alpha = 1.0
-	gfx.rect(59.0, 61.0, 282.0, 138.0, ArcadeGfx.N["vi"])
-	gfx.rect(60.0, 62.0, 280.0, 136.0, "#0a0f26")
+	gfx.frame(Rect2(64.0, 61.0, 272.0, 138.0), ArcadeGfx.N["vi"], "#0a0f26")
 	gfx.mid("CREDITS", 200.0, 72.0, ArcadeGfx.N["cy"], 3.0, "#000000")
 	var notice: Array[String] = [
 		"PONG AI OVERDRIVE EST UN JEU PARODIQUE INDEPENDANT,",
@@ -1618,17 +1756,16 @@ func _draw_pause() -> void:
 	g.global_alpha = 0.72
 	gfx.rect(0.0, 0.0, ArcadeGfx.W, ArcadeGfx.H, "#05060f")
 	g.global_alpha = 1.0
-	gfx.rect(84.0, 50.0, 232.0, h, ArcadeGfx.N["vi"])
-	gfx.rect(85.0, 51.0, 230.0, h - 2.0, "#0a0f26")
+	gfx.frame(Rect2(64.0, 50.0, 272.0, h), ArcadeGfx.N["vi"], "#0a0f26")
 	gfx.mid("PAUSE" if game.state == "fight" else "MENU", 200.0, 60.0, ArcadeGfx.N["cy"], 4.0, "#000000")
 	for i in range(pause_items.size()):
 		var y: float = 90.0 + float(i) * 20.0
 		var on: bool = i == pause_at
 		if on:
-			gfx.rect(94.0, y, 212.0, 18.0, "#231a56")
-			gfx.rect(94.0, y, 2.0, 18.0, ArcadeGfx.N["mg"])
+			gfx.rect(72.0, y, 256.0, 18.0, "#231a56")
+			gfx.rect(72.0, y, 2.0, 18.0, ArcadeGfx.N["mg"])
 			if fposmod(now * 3.0, 2.0) < 1.4:
-				gfx.draw_text(">", 101.0, y + 7.0, ArcadeGfx.N["mg"])
+				gfx.draw_text(">", 80.0, y + 7.0, ArcadeGfx.N["mg"])
 		gfx.mid(pause_items[i], 200.0, y + 7.0, "#ffffff" if on else ArcadeGfx.P["muted"])
 	gfx.mid("SOURIS : CHOISIR   -   CLIC : VALIDER", 200.0, 90.0 + float(pause_items.size()) * 20.0 + 5.0, "#6f7db8")
 
@@ -1647,6 +1784,7 @@ func fill_eclat_uniforms(pipeline: EclatPipeline) -> void:
 	var c_arr: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 	var heat_val: float = 0.0
 	var split_val: float = 0.0
+	var own: bool = fight != null and fight.cheats.has("mapper") and bool(fight.cheats["mapper"].draws_ball(fight))
 	if game != null and game.state == "fight" and fight != null:
 		if not fight.over and fight.outcome.is_empty():
 			for i in range(mini(3, fight.balls.size())):
@@ -1654,6 +1792,9 @@ func fill_eclat_uniforms(pipeline: EclatPipeline) -> void:
 				var pos: Vector2 = ball_draw_pos(b)
 				l_arr[i] = Vector3(pos.x, pos.y, 0.95 if b.fire != 0 else 0.7)
 				c_arr[i] = Vector3(1.0, 0.62, 0.2) if b.fire != 0 else Vector3(0.3, 0.85, 1.0)
+				if own: # his cursor keeps its own pink: the light of the ball washed it out to white
+					l_arr[i].z = 0.16
+					c_arr[i] = Vector3(1.0, 0.3, 0.62)
 		heat_val = 0.35 if fight.rage else 0.0
 		split_val = minf(2.2, j_glitch * 6.0 + j_punch * 0.9)
 		if fight.building and not game.light_mode:
@@ -1686,7 +1827,7 @@ func _trace(pipeline: EclatPipeline) -> void:
 		pipeline.set_rays(0.0)
 		return
 	var lamps := PackedVector4Array()
-	if not fight.over and fight.outcome.is_empty() and fight.pause_left <= 0.0:
+	if not fight.over and fight.outcome.is_empty() and fight.pause_left <= 0.0 and not (fight.cheats.has("mapper") and bool(fight.cheats["mapper"].draws_ball(fight))):
 		for b in fight.balls:
 			if lamps.size() < 4:
 				var q: Vector2 = ball_draw_pos(b)
@@ -1710,7 +1851,9 @@ func _light_floor(pipeline: EclatPipeline) -> void:
 		floor_hits.clear()
 		return
 	if fight.boss:
-		pipeline.set_floor(fight.ai_id, gfx.get_img(fight.ai_id), Color(str(CheatRegistry.ai_info(fight.ai_id)["col"])), fight.turned > 0.0)
+		pipeline.set_floor(fight.ai_id, gfx.get_img("bg-mapper" if fight.ai_id == "mapper" else fight.ai_id), Color(str(CheatRegistry.ai_info(fight.ai_id)["col"])), fight.turned > 0.0)
+		if fight.ai_id == "suno": # one arena for each song
+			pipeline.light_floor({"song": MusicBank.SUNO_OWN.find(fight.song_name)})
 	else:
 		pipeline.set_floor("think_%d" % (fight.level_idx + 1), null, Color(fight.level_col))
 	var back: Transform2D = Transform2D.IDENTITY # from the picture to the pattern of the floor

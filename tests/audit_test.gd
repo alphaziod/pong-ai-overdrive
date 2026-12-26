@@ -124,7 +124,7 @@ func fight_of(boss: String, other: String, lv: int, sd: int, gifts: bool, second
 		if idle > 9.0:
 			note("balle bloquee plus de 7 s : " + who, "balles %d cachee %s attaque %s" % [f.balls.size(), f.ball_hidden(), str(f.cheats[boss].attack)])
 			idle = 0.0
-		if not gifts and f.balls.size() > (2 if "minimax" in [boss, other] or "ernie" in [boss, other] else 1): # the cut ball, the crash of two taxis
+		if not gifts and f.balls.size() > (3 if boss == "suno" else 2 if "minimax" in [boss, other] or "ernie" in [boss, other] else 1): # the cut ball, the crash of two taxis, Suno
 			note("balle en trop : " + who, "%d balles, triches %s" % [f.balls.size(), f.active_cheats.keys()])
 		var now_seen := {}
 		for b in f.balls:
@@ -136,12 +136,12 @@ func fight_of(boss: String, other: String, lv: int, sd: int, gifts: bool, second
 				note("balle hors du terrain : " + who, "%.0f %.0f" % [b.x, b.y])
 			if absf(b.vx) > 1.0 and absf(b.vx) < 60.0:
 				note("balle presque arretee : " + who, "vx %.0f" % b.vx)
-			if absf(b.vx) > 790.0 or absf(b.vy) > 1500.0:
+			if absf(b.vx) > (960.0 if "mapper" in [boss, other] else 790.0) or absf(b.vy) > 1500.0:
 				note("balle trop rapide : " + who, "vx %.0f vy %.0f" % [b.vx, b.vy])
 			var old: Array = seen.get(id, [])
 			if not old.is_empty():
 				var jump: float = Vector2(float(old[4]), float(old[5])).distance_to(Vector2(b.x, b.y))
-				if jump > 45.0 and not ["glm", "doubao", "openai", "internlm", "hunyuan"].any(func(c: String) -> bool: return c in [boss, other]):
+				if jump > 45.0 and not ["glm", "doubao", "openai", "internlm", "mapper", "suno", "hunyuan"].any(func(c: String) -> bool: return c in [boss, other]):
 					note("balle qui se teleporte : " + who, "%.0f px, triches %s" % [jump, f.active_cheats.keys()])
 				# the two cats: a ball that is not a smash never goes through them
 				if float(old[4]) < 318.0 and b.x >= 318.0 and b.vx > 0.0 and b.fire == 0 and f.is_cheat_active("longcat") and b.y > 246.0 - f.cheats["longcat"].h and f.cheats["longcat"].h > 14.0:
@@ -161,9 +161,15 @@ func fight_of(boss: String, other: String, lv: int, sd: int, gifts: bool, second
 				continue
 			var to: float = land(b, f.top_y, f.low_y)
 			var at: float = clock if old.is_empty() or float(old[3]) >= 0.0 else float(old[1])
+			if at == clock and b.meta.has("mapper_told"): # a reverse slider shows the way back long before the ball leaves
+				at -= float(b.meta["mapper_told"])
+				b.meta.erase("mapper_told")
 			var much: float = 0.0 if old.is_empty() or float(old[3]) >= 0.0 else float(old[2])
 			if not old.is_empty() and float(old[3]) < 0.0 and absf(to - float(old[0])) > 24.0 and b.x > 26.0:
 				at = clock
+				if b.meta.has("mapper_told"): # the arrow showed this way before the shot
+					at -= float(b.meta["mapper_told"])
+					b.meta.erase("mapper_told")
 				much = absf(to - float(old[0]))
 			if not old.is_empty() and float(old[4]) > 26.0 and b.x <= 26.0:
 				idle = 0.0
@@ -204,6 +210,8 @@ func _night(all: Array, field: Array, free: Array) -> void:
 
 func _init() -> void:
 	var all: Array = CheatRegistry.create_all().keys()
+	if not MapPack.ready(): # nothing to play without its map
+		all.erase("mapper")
 	var cases: Array = []
 	var field: Array = all.filter(func(c: String) -> bool: return CheatRegistry.is_field(c) and not CheatRegistry.is_locked(c))
 	var free: Array = all.filter(func(c: String) -> bool: return not CheatRegistry.is_field(c) and not CheatRegistry.is_locked(c))

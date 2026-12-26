@@ -513,6 +513,30 @@ func draw_foe(id: String, x: float, y: float, h: float, t: float) -> void:
 				g.move_to(cx - cos(a) * 3.4, cy - sin(a) * 3.4)
 				g.line_to(cx + cos(a) * 3.4, cy + sin(a) * 3.4)
 				g.stroke()
+		"suno":
+			gfx.pill(x, y, 8.0, h, "#ffffff")
+			gfx.pill(x + 1.2, y + 1.2, 5.6, h - 2.4, "#2a1206")
+			var n: int = int(floor((h - 8.0) / 4.0))
+			for i in range(n):
+				var v: float = absf(sin(t * 6.0 + float(i) * 1.3) * sin(t * 2.3 + float(i)))
+				var w: float = 1.0 + v * 4.0
+				gfx.rect(x + 4.0 - w * 0.5, y + 5.0 + float(i) * 4.0, w, 2.4, gfx.ramp(["#ffd23f", "#ff8a3d", "#ff4f6a"], float(i) / maxf(1.0, float(n))))
+		"mapper":
+			gfx.pill(x, y, 8.0, h, "#ffffff")
+			gfx.pill(x + 1.2, y + 1.2, 5.6, h - 2.4, "#4a1034")
+			var u: float = absf(fposmod(t * 0.7, 2.0) - 1.0)
+			for q in [0.18, 0.82]:
+				gfx.oval(x + 4.0, y + h * q, 3.4, 3.4, 0.0, "#ffffff")
+				gfx.oval(x + 4.0, y + h * q, 2.4, 2.4, 0.0, "#ff66ab")
+			var my: float = y + h * (0.18 + 0.64 * u)
+			gfx.oval(x + 4.0, my, 2.6, 2.6, 0.0, "#ffd34d")
+			g.set_stroke("#ff66ab")
+			g.line_width = 1.0
+			g.global_alpha = 0.8
+			g.begin_path()
+			g.arc(x + 4.0, my, 5.0 + sin(t * 8.0), 0.0, 6.2832)
+			g.stroke()
+			g.global_alpha = 1.0
 		"rwkv":
 			var w: float = sin(t * 2.4) * 0.8
 			var q: float = 1.0

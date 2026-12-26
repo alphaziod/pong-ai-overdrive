@@ -85,6 +85,12 @@ func _init() -> void:
 	for item in [["hunyuan", "faille", false], ["nova", "", false], ["internlm", "portails", false], ["minimax", "coupe", false], ["rwkv", "", false], ["qwen", "maj", false], ["mistral", "chat", true], ["yi", "", true], ["kimi", "fantome", true], ["ernie", "", true]]:
 		check(play(item[0], item[1], 40.0, item[2]), "beaten by playing: " + str(item[0]))
 	# the paid ones
+	f = fight_of("mapper", "")
+	var m: Object = f.cheats["mapper"]
+	m.osu["combo"] = 29
+	check(m.has_method("outplayed"), "mapper is a trick")
+	var src: String = FileAccess.get_file_as_string("res://scripts/cheats/mapper.gd") + FileAccess.get_file_as_string("res://scripts/cheats/suno.gd")
+	check(src.contains('s.feat("m-mapper")') and src.contains('s.feat("m-suno")'), "mapper and suno give theirs")
 	for a in Trophies.ACH:
 		if str(a["g"]) == "m":
 			check(str(a["d"]).length() <= 32, "the page cuts it: " + str(a["d"]))

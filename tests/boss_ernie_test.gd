@@ -33,7 +33,9 @@ func _run_dilemma(scene_idx: int, side_idx: int, rage_on: bool = false, smash_tu
 	var end_kind: String = str(ec.ride["end"])
 	var max_balls: int = 0
 	var finished: bool = false
+	var flew: bool = false
 	for _i in range(420):
+		flew = flew or not ec.flung.is_empty()
 		if smash_turbo and not ec.ride.is_empty() and bool(ec.ride["go"]) and float(ec.ride["c"]["x"]) < 65.0:
 			f.me = float(ec.ride["c"]["y"])
 			f.strike = 0.15
@@ -42,7 +44,7 @@ func _run_dilemma(scene_idx: int, side_idx: int, rage_on: bool = false, smash_tu
 		if ec.ride.is_empty() and not f.balls.is_empty():
 			finished = true
 			break
-	return {"end": end_kind, "finished": finished, "max_balls": max_balls, "pot": f.pot.duplicate(), "fight": f}
+	return {"end": end_kind, "finished": finished, "max_balls": max_balls, "pot": f.pot.duplicate(), "fight": f, "flew": flew}
 
 func _initialize() -> void:
 	var dt: float = 1.0 / 60.0
@@ -62,6 +64,7 @@ func _initialize() -> void:
 		var res: Dictionary = _run_dilemma(int(item[0]), int(item[1]), false, str(item[2]) == "turbo")
 		_check(str(res["end"]) == str(item[2]), "expected ride %s got %s" % [item[2], res["end"]])
 		_check(bool(res["finished"]), "ride %s must finish and leave a ball in play" % item[2])
+		_check(bool(res["flew"]) == (int(item[0]) == 1 and str(item[2]) == "brake"), "the cat flies when the taxi brakes too late, only then (%s)" % item[2])
 		if str(item[2]) == "crash":
 			_check(int(res["max_balls"]) >= 2, "crash ride should spawn 2 balls (got %d)" % int(res["max_balls"]))
 		if str(item[2]) == "turbo":

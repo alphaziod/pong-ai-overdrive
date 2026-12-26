@@ -44,6 +44,7 @@ const AIS: Array[Dictionary] = [
 	{"id": "hunyuan", "name": "HUNYUAN", "col": "#ffd34d"},
 	{"id": "nova", "name": "NOVA", "col": "#e0489a"},
 	{"id": "rwkv", "name": "RWKV", "col": "#8f7bff"},
+	{"id": "mapper", "name": "MAPPERATORINATOR", "col": "#ff66ab", "paid": 10000},
 ]
 
 # arcade.js:287-293
@@ -140,6 +141,19 @@ func _load_images() -> void:
 	for a in AIS:
 		names.append(a["id"])
 	for n in names:
+		var p: String = "res://assets/img/%s.png" % n
+		if ResourceLoader.exists(p):
+			imgs[n] = load(p) as Texture2D
+	if ResourceLoader.exists("res://assets/img/bg-mapper.jpg"):
+		imgs["bg-mapper"] = load("res://assets/img/bg-mapper.jpg") as Texture2D
+	var osu_names: Array[String] = [
+		"osu-100", "osu-arrow", "osu-ball", "osu-circle", "osu-cursor", "osu-cx",
+		"osu-follow", "osu-miss", "osu-over", "osu-point", "osu-ring", "osu-scircle", "osu-sover", "osu-trail", "osu-spin-circle", "osu-spin-clear", "osu-spin-rpm",
+	]
+	for d in range(10):
+		osu_names.append("osu-c%d" % d)
+		osu_names.append("osu-n%d" % d)
+	for n in osu_names:
 		var p: String = "res://assets/img/%s.png" % n
 		if ResourceLoader.exists(p):
 			imgs[n] = load(p) as Texture2D
@@ -242,6 +256,29 @@ func mid(t: String, x: float, y: float, c: Variant, s: float = 1.0, shade: Varia
 
 func right(t: String, x: float, y: float, c: Variant, s: float = 1.0) -> void:
 	draw_text(t, x - text_width(t, s) / g.squeeze, y, c, s, null)
+
+# The one grid of every menu (owner, 2026-12-26: "square and clean"): same edges, same gaps, whole pixels.
+const LEFT: float = 12.0
+const RIGHT: float = 388.0
+const GAP: float = 4.0
+const PAGE: float = 34.0 # top of the content of a page
+const WINDOW := Vector2(64.0, 336.0) # every window in the middle of the screen, 8 px of margin inside
+
+# Column i out of n, or several of them.
+static func cell(i: int, n: int, y: float, h: float, wide: int = 1, gap: float = GAP, left: float = LEFT, right: float = RIGHT) -> Rect2:
+	var step_x: float = (right - left + gap) / float(n)
+	var x: float = roundf(left + float(i) * step_x)
+	return Rect2(x, y, roundf(left + float(i + wide) * step_x) - gap - x, h)
+
+func frame(r: Rect2, col: Variant, inside: Variant = "#0b102a", border: float = 1.0) -> void:
+	rect(r.position.x, r.position.y, r.size.x, r.size.y, col)
+	rect(r.position.x + border, r.position.y + border, r.size.x - border * 2.0, r.size.y - border * 2.0, inside)
+
+func button(r: Rect2, label: String, col: Variant, filled: bool = false, s: float = 1.0, inside: Variant = "#0b102a") -> void:
+	if text_width(label, s) > r.size.x - 4.0:
+		s = 1.0
+	frame(r, col, col if filled else inside)
+	mid(label, r.position.x + r.size.x * 0.5, r.position.y + (r.size.y - 5.0 * s) * 0.5, "#080a18" if filled else col, s)
 
 # arcade.js:35
 func rect(x: float, y: float, w: float, h: float, c: Variant) -> void:

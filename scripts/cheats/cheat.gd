@@ -76,7 +76,7 @@ func smash_wins(fight: OverdriveFight) -> bool:
 	return false
 
 # What a trick keeps on a ball it is holding. Another trick that takes the ball frees it first: two tricks pulled it both ways.
-const GRIPS: Array[String] = ["glm_hang", "grok_stuck", "grok_off", "ms_cat", "ms_hx", "ms_hy", "yi_back", "km_bend", "rw_crow"]
+const GRIPS: Array[String] = ["glm_hang", "grok_stuck", "grok_off", "ms_cat", "ms_hx", "ms_hy", "yi_back", "km_bend", "km_moon", "rw_crow"]
 static func let_go(b: PongBall) -> void:
 	for key in GRIPS:
 		b.meta.erase(key)

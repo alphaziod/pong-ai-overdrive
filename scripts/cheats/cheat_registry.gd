@@ -25,12 +25,15 @@ const META: Dictionary = {
 	"hunyuan": {"n": "TIRAGE", "hi": "CHAQUE BALLE EST UN TIRAGE. BONNE CHANCE. NON.", "title": "MAITRE DES COFFRES", "hack": "+ BALLE = TIRAGE()"},
 	"nova": {"n": "BONNETEAU", "hi": "TA BALLE EST DANS UN CARTON. LEQUEL ? BONNE CHANCE.", "title": "ROI DES CARTONS", "hack": "+ COLIS.MELANGE()"},
 	"rwkv": {"n": "DEJA VU", "hi": "CROA. JE ME SOUVIENS DE TA BALLE. LA REVOILA.", "title": "LE CORBEAU", "hack": "+ MEMOIRE.REJOUE(BALLE)"},
+	"mapper": {"n": "MAP GENEREE", "hi": "JE GENERE DES MAPS OSU. LA TIENNE EST INJOUABLE.", "title": "MAPPEUR SANS MAINS", "hack": "+ BEATMAP.GENERE()"},
+	"suno": {"n": "JE GENERE, TU RENVOIES", "hi": "DONNE-MOI UN PROMPT. J'EN FAIS UN TUBE.", "title": "COMPOSITEUR SANS OREILLES", "hack": "+ PISTE12.GENERE()"},
 }
 
 const FIELD_IDS: Array[String] = [
 	"claude", "gemini", "deepseek", "kimi", "minimax", "qwen", "internlm", "gemma", "longcat",
 ]
 
+const LOCKED_IDS: Array[String] = ["mapper"]
 # Intentional (owner): these bosses are nothing without their own song. Never last, and nobody else plays it.
 const SOUL_IDS: Array[String] = ["minimax", "mistral", "rwkv", "longcat", "ernie", "llama"]
 
@@ -56,6 +59,7 @@ static func create_all() -> Dictionary:
 		"claude": ClaudeCheat.new(),
 		"gemini": GeminiCheat.new(),
 		"gemma": GemmaCheat.new(),
+		"mapper": MapperCheat.new(),
 	}
 
 static func meta_for(boss_id: String) -> Dictionary:
@@ -71,7 +75,7 @@ static func is_field(boss_id: String) -> bool:
 	return FIELD_IDS.has(boss_id)
 
 static func keeps_song(boss_id: String) -> bool:
-	return boss_id in SOUL_IDS
+	return boss_id in SOUL_IDS or boss_id in LOCKED_IDS
 
 static func is_locked(boss_id: String) -> bool:
-	return false
+	return LOCKED_IDS.has(boss_id)

@@ -64,6 +64,7 @@ const ACH: Array[Dictionary] = [
 	{"id": "b-hunyuan", "g": "b", "n": "DESEQUILIBRE", "d": "BATTRE HUNYUAN", "t": 100},
 	{"id": "b-nova", "g": "b", "n": "RETOUR A L'EXPEDITEUR", "d": "BATTRE NOVA", "t": 100},
 	{"id": "b-rwkv", "g": "b", "n": "FROMAGE RECUPERE", "d": "BATTRE RWKV", "t": 100},
+	{"id": "b-mapper", "g": "b", "n": "SKILL ISSUE, MAIS POUR LUI", "d": "ACHETER ET BATTRE MAPPERATORINATOR", "t": 300},
 	{"id": "m-claude", "g": "m", "n": "C'ETAIT MIEUX AVANT", "d": "MARQUER PENDANT UN REFACTO", "t": 120},
 	{"id": "m-openai", "g": "m", "n": "VERIFIE TES SOURCES", "d": "MARQUER MALGRE L'HALLUCINATION", "t": 120},
 	{"id": "m-gemini", "g": "m", "n": "TOUT REFUSER", "d": "MARQUER SOUS LES POPUPS", "t": 120},
@@ -81,6 +82,7 @@ const ACH: Array[Dictionary] = [
 	{"id": "m-hunyuan", "g": "m", "n": "SPAGHETTIFIE", "d": "RENVOYER LA BALLE DE LA FAILLE", "t": 120},
 	{"id": "m-nova", "g": "m", "n": "COLIS REFUSE", "d": "RENVOYER LE COLIS DE NOVA", "t": 120},
 	{"id": "m-rwkv", "g": "m", "n": "JE ME SOUVIENS DE TOUT", "d": "BLOQUER UN SOUVENIR DE RWKV", "t": 120},
+	{"id": "m-mapper", "g": "m", "n": "FERMIER DE PP", "d": "FAIRE UN COMBO DE 30", "t": 300},
 	{"id": "overdrive", "g": "o", "n": "ANTI-CHEAT OFF", "d": "BATTRE LES 20 IA QUI TRICHENT", "t": 1000},
 	{"id": "red", "g": "o", "n": "NE PAS CLIQUER", "d": "LANCER L'OVERDRIVE", "t": 50},
 	{"id": "stage5", "g": "o", "n": "POINT DE SAUVEGARDE", "d": "ATTEINDRE LE PALIER 5", "t": 200},
@@ -146,6 +148,7 @@ var fact: Dictionary = {
 }
 var typed: Array[String] = []
 var toasts: Array[Dictionary] = []
+var off: bool = false # the debug app: no trophies there (owner)
 var idle_sec: float = 0.0
 var tick_accum: float = 0.0
 
@@ -164,7 +167,7 @@ func done_count(save: SaveData) -> int:
 	return n
 
 func unlock(save: SaveData, ach_id: String, sounds: PongSoundBoard = null) -> bool:
-	if save == null or not _by_id.has(ach_id) or save.done.has(ach_id):
+	if off or save == null or not _by_id.has(ach_id) or save.done.has(ach_id):
 		return false
 	var a: Dictionary = _by_id[ach_id]
 	save.done.append(ach_id)
@@ -268,7 +271,7 @@ func step_toasts(dt: float) -> void:
 		if float(toasts[i]["left"]) <= 0.0:
 			toasts.remove_at(i)
 
-func draw_toasts(gfx: ArcadeGfx, g: Canvas2D) -> void:
+func draw_toasts(gfx: ArcadeGfx, g: Canvas2D, y: float = 4.0) -> void:
 	if toasts.is_empty():
 		return
 	var t: Dictionary = toasts[0]
@@ -278,9 +281,8 @@ func draw_toasts(gfx: ArcadeGfx, g: Canvas2D) -> void:
 	var desc: String = gfx.tr_str(str(t["d"]))
 	var reward: String = "+%d TOKENS" % int(t["t"])
 	var w: float = maxf(gfx.raw_text_width(title), gfx.raw_text_width(desc)) + 20.0
-	w = maxf(w, 120.0)
-	var x: float = ArcadeGfx.W - w - 6.0 + (1.0 - k) * (w + 12.0)
-	var y: float = 6.0
+	w = maxf(w, ArcadeGfx.cell(2, 3, 0.0, 0.0).size.x)
+	var x: float = ArcadeGfx.RIGHT - w + (1.0 - k) * (w + 40.0)
 	g.global_alpha = 0.94
 	gfx.rect(x, y, w, 29.0, ArcadeGfx.P["sun"])
 	gfx.rect(x + 1.0, y + 1.0, w - 2.0, 27.0, "#0b102a")
@@ -291,7 +293,7 @@ func draw_toasts(gfx: ArcadeGfx, g: Canvas2D) -> void:
 	g.global_alpha = 1.0
 
 func tick(dt: float, save: SaveData, is_live: bool, cartes: Array, sounds: PongSoundBoard = null) -> void:
-	if save == null:
+	if off or save == null:
 		return
 	idle_sec += dt
 	fact["afk"] = idle_sec

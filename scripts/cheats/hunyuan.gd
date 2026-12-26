@@ -91,7 +91,7 @@ func always(fight: OverdriveFight, dt: float) -> void:
 	rift["open"] = minf(1.0, float(rift["open"]) + dt * 7.0)
 	rift["out"] = minf(1.0, float(rift["out"]) + dt * (4.0 if last else 9.0))
 	if not bool(rift["inside"]):
-		if not fight.balls.has(b) or b.vx >= 0.0 or ["ms_cat", "km_bend", "yi_back", "glm_hang", "rw_crow"].any(func(k: String) -> bool: return b.meta.has(k)): # another trick took it
+		if not fight.balls.has(b) or b.vx >= 0.0 or ["ms_cat", "km_bend", "km_moon", "yi_back", "glm_hang", "rw_crow"].any(func(k: String) -> bool: return b.meta.has(k)): # another trick took it
 			_scar_all()
 			return
 		var left: float = b.x - float(rift["x"])

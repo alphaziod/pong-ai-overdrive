@@ -3,21 +3,13 @@ build/
 tests/**/*.import
 tests/*.import
 
-# Local version only
+# Never published: protected songs, and Suno (kept in boss-local, not shown by the game)
 assets/music/move.ogg*
 assets/music/tube*
-assets/data/mapper_data.json
-assets/data/suno_tubes.json
-assets/img/*mapper*
-assets/img/osu-*
+assets/data/suno_*.json
 assets/img/suno.*
-assets/sfx/osu_*
-scripts/cheats/mapper.gd*
-scripts/cheats/suno.gd*
-scripts/osu_*.gdshader*
-scripts/arenes/mapper.gdshader*
-scripts/arenes/suno.gdshader*
-assets/sfx/matiere/mapper_*
+assets/sfx/note_*
 assets/sfx/matiere/suno_*
-tests/boss_mapper_test.gd*
+scripts/arenes/suno.gdshader*
 tests/boss_suno_test.gd*
+!boss-local/files/**

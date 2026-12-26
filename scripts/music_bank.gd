@@ -25,6 +25,17 @@ const LOOPS: Dictionary = {
 	"fate": [7.0, 134.059],
 	"decay": [7.0, 138.252],
 	"protocol": [7.0, 108.475],
+	"move": [9.336000, 49.624333, 30.675],
+	"tubephonk": [10.638458, 65.107313],
+	"tubebrphonk": [10.588229, 67.058792],
+	"tubeakato": [10.464896, 55.115125],
+	"tubeescape": [10.451146, 59.997292],
+	"tubenever": [10.700188, 59.615271],
+	"tubenoise": [10.628979, 54.516333],
+	"tubefeel": [10.567542, 54.201313],
+	"tubefriday": [10.751375, 52.453667],
+	"tubepixel": [10.720729, 65.610854],
+	"tubemaid": [10.536104, 44.251604],
 }
 
 # overdrive.js:138. Intentional (owner): Bass Roar belongs to Gemini. Yi and Doubao draw a song of the others.
@@ -47,7 +58,16 @@ const SONGS: Dictionary = {
 	"longcat": "kawaii",
 	"claude": "swagger",
 	"gemini": "roar",
+	"mapper": "move",
 }
+
+const SUNO_TUBES: Array[String] = [
+	"tubephonk", "tubebrphonk", "tubeakato", "tubeescape", "tubenever",
+	"tubenoise", "tubefeel", "tubefriday", "tubepixel", "tubemaid",
+	"kawaii", "tango", "brainrot", "guitarra", "fate", "decay", "rubber", "woodwork", "funky", "fmgrowl",
+]
+# Saya's own songs in his playlist (owner, 2026-12-26), in the order of the scenes of suno.gdshader.
+const SUNO_OWN: Array[String] = ["kawaii", "tango", "brainrot", "guitarra", "fate", "decay", "rubber", "woodwork", "funky", "fmgrowl"]
 
 # overdrive.js:141
 const TUNES: Dictionary = {
@@ -70,15 +90,26 @@ const TUNES: Dictionary = {
 	"decay": "SUNO - MECHANICAL DECAY",
 	"protocol": "SUNO - F MINOR PROTOCOL",
 	"roar": "SUNO - BASS ROAR",
+	"tubephonk": "TRUE PEAK, SUNO - PHONK",
+	"tubebrphonk": "TRUE PEAK, SUNO - BRAZILIAN PHONK",
+	"tubeakato": "SUNO - AKATORIMON V1",
+	"tubeescape": "SUNO - ESCAPE UDAR",
+	"tubenever": "SUNO - NEVER STOP RUNNING",
+	"tubenoise": "SUNO - NOISE COMPLAINT",
+	"tubefeel": "SUNO - I CAN FEEL IT AGAIN, REMIX",
+	"tubefriday": "SUNO - FRIDAY RUNS ON OCTANE",
+	"tubepixel": "SUNO - PIXEL HEARTBEAT",
+	"tubemaid": "SUNO - MY MAID IS A MAGICAL CRIMEFIGHTING ROAD CONE",
 	"chainsaw": "SUNO - CHAINSAW RIFF",
+	"move": "ICON FOR HIRE - MAKE A MOVE, SPEED UP",
 }
 
 # Loudness and EQ are baked in the files by tools/master_music.py: bosses -14 LUFS, menu -16.5.
 # The free tracks (pong, snake) keep their own level.
-const FREE_DB: float = 2.5
-const LEVEL_DB: float = -7.0
+const FREE_DB: float = 5.0
+const LEVEL_DB: float = -2.5
 # The growl of Bass Roar is 5 dB under its drop in the file: the click on OVERDRIVE needs it to scream.
-const GROWL_DB: float = 3.5
+const GROWL_DB: float = 1.5
 const SHOP_DB: float = -3.0
 const BUS: String = "Music"
 const OUT_BUS: String = "MusicOut"
@@ -113,35 +144,49 @@ var _out_filter: AudioEffectLowPassFilter
 var _mix_len: float = 0.0
 var _mix_t: float = 0.0
 
+# The song of Mapperatorinator is the one of the map that is chosen.
+static func loop_of(song_name: String) -> Array:
+	if song_name == "move" and MapPack.current != "make-a-move":
+		var m: Dictionary = MapPack.info()
+		return [m["from"], m["end"], m["drop"]]
+	return LOOPS[song_name]
+
 static func cue(song_name: String) -> float:
 	if not LOOPS.has(song_name):
 		return 8.0
-	var spec: Array = LOOPS[song_name]
+	var spec: Array = loop_of(song_name)
 	return float(spec[2]) if spec.size() >= 3 else float(spec[0])
 
 # Where a song starts: overdrive.js enter().
 static func entry(song_name: String) -> float:
-	return 43.43 if song_name == "roar" else 0.0
+	return float(MapPack.info()["entry"]) if song_name == "move" else (43.43 if song_name == "roar" else 0.0)
 
 # Opening of a run (owner): the growl of Bass Roar screams for any first boss, and the song of that boss drops right after.
 static func opening(song_name: String) -> float:
-	return cue(song_name) - (cue("roar") - entry("roar"))
+	return maxf(0.0, cue(song_name) - (cue("roar") - entry("roar")))
 
 static func title_of(song_name: String) -> String:
+	if song_name == "move" and MapPack.current != "make-a-move":
+		return ("%s - %s" % [MapPack.info()["artist"], MapPack.info()["title"]]).to_upper()
 	return str(TUNES.get(song_name, "OF FAR DIFFERENT NATURE"))
 
 # overdrive.js:173-176 - songOf(r)
-static func song_for_round(order: Array[String], round_idx: int, from_idx: int, beta: bool = false) -> String:
+static func song_for_round(order: Array[String], round_idx: int, from_idx: int, beta: bool = false, suno_tk: int = 0) -> String:
 	var final_idx: int = order.size() - 1
 	if beta:
 		if round_idx != 0:
 			return ""
-		return str(SONGS.get(order[0], "roar"))
+		var id0: String = order[0]
+		if id0 == "suno":
+			return SUNO_TUBES[suno_tk % SUNO_TUBES.size()]
+		return str(SONGS.get(id0, "roar"))
 	if round_idx == final_idx:
 		return "liturgy"
 	var own_fn := func(q: int) -> String:
 		if q < 0 or q >= order.size():
 			return ""
+		if order[q] == "suno":
+			return SUNO_TUBES[suno_tk % SUNO_TUBES.size()]
 		return str(SONGS.get(order[q], ""))
 	var own_r: String = own_fn.call(round_idx)
 	if not own_r.is_empty():
@@ -149,7 +194,7 @@ static func song_for_round(order: Array[String], round_idx: int, from_idx: int, 
 	var pool: Array = SONGS.keys().filter(func(q: String) -> bool: return q != "gemini" and not CheatRegistry.keeps_song(q)).map(func(q: String) -> String: return SONGS[q])
 	var near: Array[String] = [own_fn.call(round_idx - 1), own_fn.call(round_idx + 1), own_fn.call(round_idx + 2)]
 	if round_idx - 1 >= from_idx:
-		near.append(song_for_round(order, round_idx - 1, from_idx, false))
+		near.append(song_for_round(order, round_idx - 1, from_idx, false, suno_tk))
 	for i in range(pool.size()):
 		var s: String = str(pool[(round_idx * 3 + i) % pool.size()])
 		if not near.has(s):
@@ -165,6 +210,7 @@ func _ready() -> void:
 	player = _new_player()
 	_old = _new_player()
 	_growl = _new_player()
+	_back = _new_player()
 
 func _new_player() -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
@@ -203,6 +249,8 @@ func _load_stream(song_name: String) -> AudioStream:
 	if _streams.has(song_name):
 		return _streams[song_name]
 	var path: String = "res://assets/music/%s.ogg" % song_name
+	if song_name == "move" and not MapPack.bundled():
+		return MapPack.stream()
 	if not ResourceLoader.exists(path):
 		return null
 	var ogg := load(path) as AudioStreamOggVorbis
@@ -212,6 +260,9 @@ func _load_stream(song_name: String) -> AudioStream:
 	ogg.loop_offset = float(LOOPS[song_name][0]) if LOOPS.has(song_name) else 0.0
 	_streams[song_name] = ogg
 	return ogg
+
+func forget(song_name: String) -> void:
+	_streams.erase(song_name)
 
 func preload_song(song_name: String) -> void:
 	_load_stream(song_name)
@@ -265,11 +316,13 @@ func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = f
 		_old_gain = db_to_linear(_old.volume_db)
 	else:
 		player.stop()
+	_tape.clear()
+	_back.stop()
 	current_song = song_name
 	song_db = extra_db
 	if LOOPS.has(song_name):
-		current_loop_start = float(LOOPS[song_name][0])
-		current_loop_end = float(LOOPS[song_name][1])
+		current_loop_start = float(loop_of(song_name)[0])
+		current_loop_end = float(loop_of(song_name)[1])
 	else:
 		current_loop_start = 0.0
 		current_loop_end = stream.get_length()
@@ -306,8 +359,103 @@ func play_opening(song_name: String, from_sec: float) -> void:
 func _growl_db() -> float:
 	return -80.0 if muted or master_vol <= 0.001 else LEVEL_DB + GROWL_DB + linear_to_db(master_vol * master_vol)
 
+# Mapperatorinator stops the match: the record is braked by hand for `stop` seconds, then it is heard backwards, fast at first and slower and slower
+# up to the drop, louder with the hand on the spinner. The piece is made while the record brakes, a bit at each frame.
+const REWIND: float = 14.0 # seconds of the song at the least
+const REWIND_RATE: float = 2.0 # it is read twice as coarse, it goes by fast
+var _tape: Dictionary = {}
+var _back: AudioStreamPlayer
+
+func tape(stop: float, to: float = 0.0, long: float = 0.0) -> void:
+	if not player.playing or _brake >= 0.0:
+		return
+	_tape = {"t": 0.0, "stop": stop, "hand": 0.0, "for": long}
+	if long > 0.0 and player.stream != null:
+		var from: float = minf(maxf(player.get_playback_position(), to + REWIND), current_loop_end - 0.1)
+		var reader: AudioStreamPlayback = player.stream.instantiate_playback()
+		reader.start(to)
+		_tape.merge({"reader": reader, "left": maxi(1, int((from - to) * AudioServer.get_mix_rate() / REWIND_RATE)), "raw": PackedVector2Array(), "pcm": PackedByteArray(), "n": 0})
+
+# True once the piece is ready. all: no time left, the rest at once.
+func _make_rewind(all: bool) -> bool:
+	if not _tape.has("reader"):
+		return false
+	var raw: PackedVector2Array = _tape["raw"]
+	var rounds: int = 0
+	while int(_tape["left"]) > 0 and (all or rounds < 6):
+		var part: PackedVector2Array = (_tape["reader"] as AudioStreamPlayback).mix_audio(REWIND_RATE, mini(4096, int(_tape["left"])))
+		if part.is_empty():
+			_tape["left"] = 0
+			break
+		raw.append_array(part)
+		_tape["left"] = int(_tape["left"]) - part.size()
+		rounds += 1
+	_tape["raw"] = raw
+	if int(_tape["left"]) > 0 or raw.size() < 8:
+		return false
+	var rate: float = AudioServer.get_mix_rate() / REWIND_RATE
+	var total: int = int(float(_tape["for"]) * rate)
+	var pcm: PackedByteArray = _tape["pcm"]
+	if pcm.is_empty():
+		pcm.resize(total * 2)
+	var n: int = _tape["n"]
+	var until: int = total if all else mini(total, n + 6000)
+	var last: float = float(raw.size() - 1)
+	while n < until:
+		var u: float = 1.0 - float(n) / float(total)
+		var at: float = last * u * u
+		var gap: float = 2.0 * last * u / float(total) / 3.0
+		var a: Vector2 = raw[int(at)]
+		var b: Vector2 = raw[int(maxf(0.0, at - gap))]
+		var c: Vector2 = raw[int(maxf(0.0, at - 2.0 * gap))]
+		pcm.encode_s16(n * 2, clampi(int((a.x + a.y + b.x + b.y + c.x + c.y) * 5461.0 * minf(1.0, float(n) / 800.0)), -32768, 32767))
+		n += 1
+	_tape["n"] = n
+	_tape["pcm"] = pcm
+	return n >= total
+
+func _run_tape(delta: float) -> void:
+	_tape["t"] = float(_tape["t"]) + delta
+	var stop_at: float = _tape["stop"]
+	if float(_tape["t"]) < stop_at:
+		var v: float = clampf(float(_tape["t"]) / (stop_at * 0.75), 0.0, 1.0)
+		player.pitch_scale = maxf(0.2, 1.0 - v)
+		fade = 1.0 - v
+		if not _tape.has("ready"):
+			if _make_rewind(false):
+				_tape["ready"] = true
+		return
+	fade = 0.0
+	if _tape.has("reader") and not _tape.has("on"):
+		if not _tape.has("ready"):
+			_make_rewind(true)
+		var piece := AudioStreamWAV.new()
+		piece.format = AudioStreamWAV.FORMAT_16_BITS
+		piece.mix_rate = int(AudioServer.get_mix_rate() / REWIND_RATE)
+		piece.data = _tape["pcm"]
+		_tape.erase("raw")
+		_tape["on"] = true
+		_back.stream = piece
+		_back.volume_db = -80.0
+		_back.play()
+	var goal: float = 0.35 + 0.75 * clampf(float(_tape["hand"]) / 3.0, 0.0, 1.0)
+	_tape["loud"] = lerpf(float(_tape.get("loud", 0.35)), goal, 1.0 - exp(-delta / 0.08))
+	_back.volume_db = maxf(-80.0, base_db_for(current_song) + linear_to_db(float(_tape["loud"])))
+	_back.pitch_scale = 1.0
+
+func tape_hand(hand: float) -> void: # turns per second
+	if not _tape.is_empty():
+		_tape["hand"] = hand
+
+func tape_end(to: float) -> void:
+	if not _tape.is_empty() and player.playing:
+		play_song(current_song, to, true, song_db)
+		_fade_time = 0.04
+
 # K.O.: the record slows down and dies (audio.js brake()).
 func brake() -> void:
+	_tape.clear()
+	_back.stop()
 	if player.playing and _brake < 0.0:
 		_brake = 0.0
 
@@ -345,7 +493,9 @@ func _process(delta: float) -> void:
 			_growl.stop()
 	if player.stream_paused:
 		return
-	if _brake >= 0.0:
+	if not _tape.is_empty():
+		_run_tape(delta)
+	elif _brake >= 0.0:
 		_brake += delta
 		player.pitch_scale = maxf(0.25, 1.0 - 0.75 * _brake / 1.3)
 		fade = maxf(0.0, 1.0 - _brake / 1.4)
@@ -360,6 +510,7 @@ func _process(delta: float) -> void:
 	_filter.cutoff_hz = _muffle
 
 func stop_song() -> void:
+	_tape.clear()
 	player.stop()
 	current_song = ""
 	_growl.stop()

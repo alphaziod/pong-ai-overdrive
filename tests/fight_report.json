@@ -1,0 +1,707 @@
+{
+  "checks": [
+    {
+      "data": {},
+      "name": "PV and three hearts",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "kind serve, fast after 3 exchanges, same top speed",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Rank 3 without borrowed cheats",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "No drop from frame counting",
+      "ok": true
+    },
+    {
+      "data": {
+        "soon": 0.0461538461538462
+      },
+      "name": "Drop uses song clock",
+      "ok": true
+    },
+    {
+      "data": {
+        "active": 5.04615384615385
+      },
+      "name": "Cheat active for 5.05 seconds",
+      "ok": true
+    },
+    {
+      "data": {
+        "rest": 6.5
+      },
+      "name": "Normal 6.5 second pause starts",
+      "ok": true
+    },
+    {
+      "data": {
+        "soon": 0.9,
+        "steps": 1691
+      },
+      "name": "Normal pause ends with a warning",
+      "ok": true
+    },
+    {
+      "data": {
+        "fakes": 4
+      },
+      "name": "Four invented balls and one real ball",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Invented ball offsets use 48 to 80 spacing",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Trio hides the ball",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Three paddles near 84, 146 and 208",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Real paddle shoots after the pause",
+      "ok": true
+    },
+    {
+      "data": {
+        "vx": -608.0,
+        "vy": -165.151296638728
+      },
+      "name": "Trio shot position and capped speed",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Phase 2 at 75 damage with exact speed gains",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Phase 2 grants one limited aimbot use",
+      "ok": true
+    },
+    {
+      "data": {
+        "them": 73.0
+      },
+      "name": "Aimbot jumps once onto a missed ball",
+      "ok": true
+    },
+    {
+      "data": {
+        "score": 20
+      },
+      "name": "GIT REVERT undoes exactly 20 damage",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Forced revival starts once",
+      "ok": true
+    },
+    {
+      "data": {
+        "score": 88
+      },
+      "name": "Revival restores 30 percent life",
+      "ok": true
+    },
+    {
+      "data": {
+        "n": 21
+      },
+      "name": "21 bosses",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "openai pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "openai is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "yi pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "yi is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "doubao pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "doubao is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "llama pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "llama is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "hunyuan pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "hunyuan is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "internlm pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "internlm is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "minimax pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "minimax is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "longcat pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "longcat is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "nova pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "nova is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "glm pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "glm is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "ernie pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "ernie is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "grok pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "grok is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "rwkv pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "rwkv is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "qwen pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "qwen is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "mistral pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "mistral is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "kimi pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "kimi is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "deepseek pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "deepseek is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "claude pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "claude is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "gemini pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "gemini is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 125
+      },
+      "name": "gemma pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 125,
+        "score": 88
+      },
+      "name": "gemma is back",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 100,
+        "score": 100
+      },
+      "name": "mapper pretends to lose",
+      "ok": true
+    },
+    {
+      "data": {
+        "limit": 100,
+        "score": 70
+      },
+      "name": "mapper is back",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Boss goal deals the whole pile and wins",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Burning goal costs two PV and one heart",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "The defeat screen waits for a click",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Lost fight restarts with remaining hearts",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Early retry still waits for the musical drop",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "No early cheat after an early retry",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Third lost heart opens the defeat screen",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "openai at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "openai at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "yi at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "yi at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "doubao at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "doubao at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "llama at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "llama at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "hunyuan at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "hunyuan at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "internlm at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "internlm at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "minimax at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "minimax at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "longcat at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "longcat at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "nova at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "nova at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "glm at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "glm at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "ernie at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "ernie at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "grok at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "grok at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "rwkv at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "rwkv at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "qwen at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "qwen at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "mistral at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "mistral at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "kimi at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "kimi at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "deepseek at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "deepseek at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "claude at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "claude at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "gemini at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "gemini at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "gemma at fury 4: a goal costs 1 PV (got 1)",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "gemma at fury 4: a goal costs 2 PV (got 2)",
+      "ok": true
+    }
+  ],
+  "ears_checked": false,
+  "eyes_checked": false,
+  "failures": 0,
+  "headless": true,
+  "ok": true
+}

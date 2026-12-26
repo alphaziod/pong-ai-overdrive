@@ -6,7 +6,7 @@
 
 C'est Pong. Deux raquettes, une balle, la technologie de 1972.
 Sauf qu'en face c'est une IA, qu'elle triche, et qu'elle en est fière.
-Il y en a **20**. Oui, c'est parti en vrille. Non, personne ne m'a arrêté.
+Il y en a **21**. Oui, c'est parti en vrille. Non, personne ne m'a arrêté.
 
 ## Ce qui ne va pas dans ce jeu
 
@@ -16,6 +16,7 @@ Il y en a **20**. Oui, c'est parti en vrille. Non, personne ne m'a arrêté.
 - **MiniMax** joue sur un sol plein de sang. On n'en parle pas.
 - **Qwen** fait CTRL+Z sur tes meilleurs coups, puis te colle une mise à jour en plein échange.
 - **Kimi** écrase l'arène dans une presse hydraulique et laisse un fantôme te relancer la balle.
+- **Mapperatorinator** mappe le terrain sur sa propre musique, arrête le jeu pour rembobiner le morceau, puis t'envoie jouer à osu!. Il lui faut ses maps : [voir plus bas](#mapperatorinator--récupérer-ses-maps).
 - **LongCat** est un chat long. C'est toute la blague. Elle marche.
 
 Et treize autres, tout aussi raisonnables.
@@ -49,6 +50,21 @@ Windows peut dire qu'il ne connaît pas ce programme. Normal : l'exe n'est pas s
 | Plein écran | F |
 | Français / English | L |
 
+Dans les réglages : smasher aussi au clic, baisser les secousses, la lueur ou la pulsation de la musique, cacher les bulles des IA, et choisir la voix de Teto (japonais, anglais ou coupée).
+
+## Mapperatorinator : récupérer ses maps
+
+Ce boss se joue sur de vraies maps osu!. Elles ne sont pas dans le jeu, tu les ajoutes une seule fois :
+
+1. Bats les 5 niveaux du Pong normal. Le bouton rose **TELECHARGER SES MAPS OSU!** apparaît dans le menu.
+2. Clique dessus, puis sur **TELECHARGER LA MAP** : ça ouvre [cette page](https://mega.nz/folder/xi8lhQiB#NgLHp2psbKlw_rgboI8oaw). Télécharge `Pong Overdrive.zip`, sans le décompresser.
+3. Glisse le `.zip` sur la fenêtre du jeu, ou clique sur **CHOISIR LE FICHIER**.
+4. Le bouton rose lance maintenant le boss. Choisis une map et joue.
+
+Le jeu n'accepte que ce `.zip`. S'il refuse le tien, télécharge-le à nouveau. Ce combat est gratuit : ni tokens, ni succès, ni progression perdue.
+
+Les maps : **Make a Move (Speed Up Ver.)** d'Icon For Hire, mappée par Sotarks, et **im addicted (Cut Ver.)** de Lieless, mappée par Jacques avec une difficulté de Saya.
+
 ## Depuis les sources
 
 Ouvre `project.godot` avec Godot 4.8 et appuie sur **F5**.
@@ -60,4 +76,6 @@ Le code a été écrit avec Claude, Codex et Gemini, qui ont accepté de constru
 
 Les musiques ont été faites par Saya avec Suno. La sélection d'origine comprend aussi « 0 to 100 », « Ganxta » et « No Time » de [Of Far Different Nature](https://opengameart.org/users/of-far-different-nature), utilisés sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) avec égalisation du volume et atténuation des aigus.
 
-Pong AI Overdrive est une parodie indépendante. Les marques et logos appartiennent à leurs propriétaires, qui n'ont rien demandé.
+L'annonceuse est Kasane Teto, la voix UTAU, chantée avec OpenUtau.
+
+Pong AI Overdrive est une parodie indépendante, sans lien avec osu!. Les marques et logos appartiennent à leurs propriétaires, qui n'ont rien demandé.

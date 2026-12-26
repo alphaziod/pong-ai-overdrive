@@ -30,7 +30,7 @@ static func version() -> String:
 	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
 
 static func own_build() -> bool:
-	return ResourceLoader.exists("res://scripts/cheats/mapper.gd")
+	return ResourceLoader.exists("res://assets/music/move.ogg")
 
 static func numbers(tag: String) -> Array[int]:
 	var out: Array[int] = []

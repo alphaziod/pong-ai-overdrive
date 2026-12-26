@@ -48,7 +48,8 @@ static func draw(r: PongArenaRenderer, fight: OverdriveFight) -> void:
 	var power: float = loud(t) * (0.25 if calm else 1.0)
 	var tick: int = int(t * 24.0)
 	g.save()
-	g.translateXY((_hash(tick, 1) - 0.5) * 16.0 * power, (_hash(tick, 2) - 0.5) * 12.0 * power)
+	var shake: float = power * float(r.game.save.fx_shake) / 100.0
+	g.translateXY((_hash(tick, 1) - 0.5) * 16.0 * shake, (_hash(tick, 2) - 0.5) * 12.0 * shake)
 	g.set_fill("#0a0209")
 	g.fill_rect(-44.0, -12.0, 488.0, 280.0)
 	var last: bool = t >= OverdriveFight.CRASH_HITS[8]

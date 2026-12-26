@@ -27,6 +27,7 @@ var phone_mat: ShaderMaterial
 var night_rect: ColorRect
 var night_mat: ShaderMaterial
 var hud_canvas: Canvas2D
+var pure_canvas: Canvas2D # over the light effects: what is drawn there keeps its exact colours
 var glitch_copy: BackBufferCopy
 var glitch_rect: ColorRect
 var glitch_mat: ShaderMaterial
@@ -183,6 +184,8 @@ func _init() -> void:
 	_mix_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mix_rect.material = _mix_mat
 	add_child(_mix_rect)
+	pure_canvas = Canvas2D.new()
+	add_child(pure_canvas)
 
 	_around_mat = ShaderMaterial.new()
 	_around_mat.shader = preload("res://scripts/surround.gdshader")
@@ -243,6 +246,8 @@ func set_view(k: float, move: Vector4 = Vector4(0.0, 0.0, 1.0, 0.0)) -> void:
 		r.position = view.position + Vector2(move.x, move.y)
 		r.scale = Vector2(move.z, move.z)
 		r.rotation = move.w
+	var mid: Vector2 = view.get_center() + Vector2(move.x, move.y)
+	pure_canvas.transform = Transform2D(move.w, Vector2.ONE * k * move.z, 0.0, mid) * Transform2D(0.0, Vector2(WW, H) * -0.5)
 	_around_mat.set_shader_parameter("box", Vector4(view.position.x, view.position.y, view.size.x, view.size.y))
 	_around_mat.set_shader_parameter("move", move)
 
@@ -257,9 +262,14 @@ func sync_scene_resolution(win_size: Vector2i, part: float = 1.0) -> void:
 		scene_vp.size = target
 
 # The floor of this boss; "" = none (menu, normal Pong, MODE LEGER).
+var floor_face: Texture2D
 func set_floor(ai_id: String, face: Texture2D = null, tint: Color = Color.WHITE, full: bool = false) -> void:
 	if ai_id == floor_id and full == floor_full:
+		if floor_rect.visible and floor_face != face: # same boss, another map: its picture
+			floor_mat.set_shader_parameter("face", face)
+		floor_face = face
 		return
+	floor_face = face
 	floor_id = ai_id
 	floor_full = full
 	floor_rect.visible = not ai_id.is_empty()

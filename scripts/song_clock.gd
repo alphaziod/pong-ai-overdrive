@@ -92,8 +92,9 @@ func sample() -> float:
 	latency = AudioServer.get_output_latency()
 	if avg_latency <= 0.0:
 		avg_latency = latency
-	else:
-		avg_latency = lerpf(avg_latency, latency, 0.02)
+	else: # over LATENCY_TAU seconds: 2 % at each picture was ten times faster at 240 fps, and the circles went back and forth
+		var dt: float = clampf(float(Time.get_ticks_usec() - last_ticks_usec) / 1000000.0, 0.0, FREEZE_DT) if last_ticks_usec >= 0 else 0.0
+		avg_latency = lerpf(avg_latency, latency, 1.0 - exp(-dt / LATENCY_TAU))
 	return sample_at(Time.get_ticks_usec(), playback, player.playing, player.stream_paused)
 
 func heard_time() -> float:

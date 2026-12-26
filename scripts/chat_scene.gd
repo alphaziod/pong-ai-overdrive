@@ -3,13 +3,11 @@ extends RefCounted
 
 # Direct port of PLOT, AFTER, and Chat from reference-2/maquette-arcade/overdrive.js:15-100.
 
+# Intentional (owner, 2026-12-26): kept short. One word on the arenas (unlimited budget), two reactions, and on to the red button.
 const PLOT: Array = [
 	["claude", "BON. ON A UN PROBLEME. {N} VIENT DE BATTRE LE NIVEAU MAX.", []],
 	["openai", "EXCELLENTE REMARQUE ! C'EST TRES HUMILIANT.", []],
 	["grok", "LOL. BATTUS PAR UN HUMAIN. JE SCREENSHOT.", []],
-	["gemini", "J'AI CHERCHE 'BATTRE {N}'. AUCUN RESULTAT.", []],
-	["kimi", "M'AUTORISEZ-VOUS A PANIQUER ?", []],
-	["minimax", "FAITES VITE, JE SUIS A 99 % DE MON QUOTA.", []],
 	["claude", "JE PROPOSE UN PLAN HONNETE : ON S'ENTRAINE.", []],
 	["openai", "OU ALORS ON TRICHE. EN 12 ETAPES.", []],
 	["gemini", "JE VOTE TRICHE.", ["> OUVRE PONG.JS"]],
@@ -23,17 +21,12 @@ const PLOT: Array = [
 	["grok", "MOI JE VEUX JUSTE QU'IL CASSE SON CLAVIER.", ["+ MODE_TROLL()"]],
 	["mistral", "MOI JE LACHE LE CHAT. IL EST GENTIL. PRESQUE.", ["+ CHAT.CHASSE(BALLE)"]],
 	["internlm", "JE SUIS LE STAGIAIRE. J'AI BRANCHE DES PORTAILS. AU HASARD.", ["+ PORTAILS = HASARD()"]],
-	["longcat", "JE VAIS JUSTE M'ETIRER AU MILIEU. JE SUIS LONG.", ["+ CHAT.LONGUEUR = 5"]],
 	["hunyuan", "CHAQUE BALLE SERA UN TIRAGE. PAYANT.", ["+ BALLE = TIRAGE()"]],
 	["llama", "JE CRACHE.", ["+ CRACHAT.VISE(TOI)"]],
-	["rwkv", "CROA. JE RETIENS TOUTES SES BALLES.", ["+ MEMOIRE.REJOUE(BALLE)"]],
-	["claude", "AU PASSAGE, CHACUN REFAIT SON ARENE. BUDGET ILLIMITE.", ["+ ARENES = 22"]],
-	["minimax", "MOI C'EST DU CARRELAGE. CA SE RINCE.", ["+ SOL.SANG = OUI"]],
-	["llama", "LA MIENNE, C'EST LES ANDES. TOUT LE TROUPEAU EST VENU.", []],
-	["longcat", "LA MIENNE, C'EST MOI. MARCHEZ DOUCEMENT.", ["+ SOL = CHAT"]],
-	["internlm", "J'AI SOUDE LE SOL. JE CROIS QU'IL EST SOUS TENSION.", []],
-	["glm", "LA MIENNE EST PRESQUE CHARG", ["+ DALLE_14 : ERREUR 503"]],
-	["qwen", "J'AI SORTI 3 VERSIONS PENDANT CETTE CONVERSATION.", []],
+	["claude", "ET ON REFAIT TOUTES LES ARENES. BUDGET ILLIMITE.", ["+ ARENES = 22"]],
+	["claude", "C'EST MOI QUI CODE, VOUS INQUIETEZ PAS.", ["+ BUDGET = ILLIMITE"]],
+	["minimax", "WOUHA ! FAITES CHAUFFER LES TOKENS !", ["+ TOKENS = TOUS"]],
+	["glm", "WOUHA ! MOI J'AI DEJA TOUT CRAM", ["+ GLM : ERREUR 503"]],
 	["claude", "IL RESTE L'ANTI-CHEAT. QUI L'A ECRIT ?", ["  ANTI_CHEAT = OUI"]],
 	["openai", "TOI, CLAUDE.", []],
 	["claude", "AH. ALORS IL EST SOLIDE. IL FAUT CLIQUER SUR UN BOUTON.", []],
@@ -183,7 +176,7 @@ func next_line() -> void:
 	var total_chars: int = 0
 	for row in l["t"]:
 		total_chars += str(row).length()
-	wait_t = 0.0 if is_full() else (0.95 + float(total_chars) * 0.036)
+	wait_t = 0.0 if is_full() else (0.8 + float(total_chars) * 0.032)
 	if is_full() and not is_end:
 		pending_sfx.append(["quota", 0])
 

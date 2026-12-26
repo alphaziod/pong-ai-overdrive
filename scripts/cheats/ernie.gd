@@ -48,6 +48,9 @@ var skid: Array[Dictionary] = []
 var husks: Array[Dictionary] = []
 var back_t: float = 0.0
 var last_scene: int = -1
+# Intentional (owner, 2026-12-26): braking too late with a cat on the road really hits the cat. He flies off the field, 8 lives left.
+const CAT_X: float = 128.0
+var flung: Dictionary = {}
 
 # Deterministic hooks for tests (matching modeles.js:542 force / side).
 var force_scene: int = -1
@@ -84,6 +87,7 @@ func stop(fight: OverdriveFight) -> void:
 	free_ride(fight)
 
 func clear(fight: OverdriveFight) -> void:
+	flung = {}
 	cabs.clear()
 	ride.clear()
 	dust.clear()
@@ -251,7 +255,7 @@ func _run_ride(fight: OverdriveFight, r: Dictionary, c: Dictionary, dt: float) -
 			var is_hold: bool = bool(r.get("hold", false))
 			var rv: float = float(r.get("v", 40.0))
 			if not is_hold:
-				rv = minf(360.0, rv + 1300.0 * dt) if float(c["x"]) > 215.0 else maxf(0.0, rv - 900.0 * dt)
+				rv = minf(360.0, rv + 1300.0 * dt) if float(c["x"]) > 215.0 else maxf(150.0 if int(r["scene"]) == 1 and not bool(r.get("struck", false)) else 0.0, rv - 900.0 * dt) # from the near lane it stopped just before the cat
 			r["v"] = rv
 			if not is_hold and float(c["x"]) <= 215.0:
 				_tyres(c, float(r["rot"]))
@@ -259,6 +263,9 @@ func _run_ride(fight: OverdriveFight, r: Dictionary, c: Dictionary, dt: float) -
 				if fight.extra_rng.next() < dt * 80.0:
 					_smoke(fight, float(c["x"]) + 12.0, float(c["y"]) + float(fight.extra_rng.next_int(17) - 8), 1)
 			c["x"] = float(c["x"]) - rv * dt
+			if int(r["scene"]) == 1 and not bool(r.get("struck", false)) and float(c["x"]) < CAT_X + 33.0: # the bumper touches him
+				r["struck"] = true
+				_fling(fight, float(r["cat_y"]))
 			if rv > 0.0 and float(c["x"]) > 150.0:
 				r["u"] = 0.0
 				return
@@ -336,6 +343,40 @@ func _run_ride(fight: OverdriveFight, r: Dictionary, c: Dictionary, dt: float) -
 				fight.balls.append(q)
 			_wreck(fight, c, float(r["rot"]))
 			_wreck(fight, o, PI if float(o["y"]) > 146.0 else 0.0)
+
+func _fling(fight: OverdriveFight, y: float) -> void:
+	var up: float = -1.0 if y < 146.0 else 1.0 # by the nearest side, never in front of the ball
+	flung = {"x": CAT_X, "y": y, "vx": -120.0, "vy": up * 210.0, "rot": 0.0, "spin": -up * 15.0, "t": 0.0}
+	fight.emit_bang(CAT_X, y, "#ff9a3d", 2)
+	_smoke(fight, CAT_X, y, 12, "#ffd9a0", 130.0)
+	fight.emit_sfx("crush")
+	fight.emit_word("PLUS QUE 8 VIES.", "#ff9a3d", 3.0, 90.0)
+	fight.shake = maxf(fight.shake, 0.55)
+
+func always(_fight: OverdriveFight, dt: float) -> void:
+	if flung.is_empty():
+		return
+	flung["t"] = float(flung["t"]) + dt
+	flung["x"] = float(flung["x"]) + float(flung["vx"]) * dt
+	flung["y"] = float(flung["y"]) + float(flung["vy"]) * dt
+	flung["rot"] = float(flung["rot"]) + float(flung["spin"]) * dt
+	if absf(float(flung["y"]) - 146.0) > 135.0:
+		flung = {}
+
+func draw_always(_fight: OverdriveFight, renderer: PongArenaRenderer, now: float) -> void:
+	if flung.is_empty():
+		return
+	var g: Canvas2D = renderer.canvas
+	var grow: float = 1.2 + 0.9 * sin(minf(1.0, float(flung["t"]) / 0.5) * PI) # he comes up towards the player, then falls
+	g.save()
+	g.begin_path()
+	g.rect_path(-ArcadeGfx.SIDE, 46.0, ArcadeGfx.WW, 200.0)
+	g.clip()
+	g.translateXY(float(flung["x"]), float(flung["y"]))
+	g.rotateRad(float(flung["rot"]))
+	g.scaleXY(grow, grow)
+	_kitty(renderer.gfx, 0.0, 0.0, now * 3.0)
+	g.restore()
 
 func step(fight: OverdriveFight, dt: float) -> void:
 	back_t -= dt
@@ -434,6 +475,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 				"o": other_cab,
 				"ox": float(c["x"]) + 38.0,
 				"oy": 78.0 if float(c["y"]) > 146.0 else 212.0,
+				"cat_y": float(c["y"]),
 			}
 			fight.emit_bang(float(c["x"]), float(c["y"]), "#ffd34d", 2)
 			fight.emit_sfx("alarm")
@@ -447,6 +489,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 	back_t = 0.4
 	var rc: Dictionary = ride["c"]
 	if not bool(ride["go"]):
+		ride["cat_y"] = float(ride["y0"]) + sin(float(ride["age"]) * 2.5) * 7.0 # he strolls, then he sees the taxi
 		if float(ride["age"]) < 0.3:
 			_tyres(rc, float(ride["rot"]))
 			if fight.extra_rng.next() < dt * 60.0:
@@ -597,8 +640,6 @@ func _draw_scene_prop(gfx: ArcadeGfx, g: Canvas2D, sc: int, x: float, y: float, 
 				g.global_alpha = 0.55 * (1.0 - u)
 				gfx.stamp(x + 20.0 + u * 26.0, y - 6.0 + sin(float(i * 9)) * 8.0 - u * 10.0, 2.0 + u * 5.0, "#8f96ad")
 			g.global_alpha = 1.0
-		1:
-			_kitty(gfx, 128.0, y + sin(now * 2.5) * 7.0, now)
 		2:
 			gfx.rect(x - 24.0, y + 18.0, 48.0, 6.0, "#0a0c18")
 			gfx.rect(x - 23.0, y + 19.0, 46.0 * minf(0.99, fposmod(now, 2.4) / 1.6), 4.0, ArcadeGfx.P["ok"])
@@ -673,8 +714,8 @@ func _draw_track(fight: OverdriveFight, gfx: ArcadeGfx, g: Canvas2D, r: Dictiona
 		g.fill()
 	g.restore()
 	var rd: float = float(r["d"])
-	if end_kind == "cat" and (is_go or int(r["scene"]) != 1):
-		_kitty(gfx, 128.0, y0, now)
+	if end_kind == "cat" or (int(r["scene"]) == 1 and not bool(r.get("struck", false))):
+		_kitty(gfx, CAT_X, float(r["cat_y"]), now * (3.0 if is_go else 1.0))
 	if end_kind == "wall":
 		var wx: float = -16.0
 		while wx < 16.0:

@@ -31,7 +31,7 @@ func _init() -> void:
 				f.song_clock_live = true
 				next_fork -= DT
 				idle = idle + DT if f.active_cheat_ids().is_empty() and f.soon <= 0.0 else 0.0
-				if idle > 0.8 and f.hold <= 0.0 and not f.balls.is_empty():
+				if idle > 0.8 and f.hold <= 0.0 and not f.balls.is_empty() and who != "suno":
 					f.soon_ids.assign([who]); f._start_cheat()
 					next_fork = f.rng.next() * 3.0
 				if next_fork <= 0.0 and f.hold <= 0.0 and f.balls.size() in [1, 2]:

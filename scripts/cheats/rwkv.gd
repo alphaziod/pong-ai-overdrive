@@ -77,7 +77,7 @@ func _hunt(fight: OverdriveFight) -> void:
 				b.meta.erase("rw_seen")
 		return
 	var b: PongBall = raid["ball"]
-	if not fight.balls.has(b) or b.vx > 0.0 or GRIPS.any(func(k: String) -> bool: return b.meta.has(k) and k in ["ms_cat", "km_bend", "yi_back", "glm_hang", "grok_stuck"]):
+	if not fight.balls.has(b) or b.vx > 0.0 or GRIPS.any(func(k: String) -> bool: return b.meta.has(k) and k in ["ms_cat", "km_bend", "km_moon", "yi_back", "glm_hang", "grok_stuck"]):
 		raid.clear() # another trick has it
 		return
 	if b.x > CATCH_X:

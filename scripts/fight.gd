@@ -28,6 +28,7 @@ var forced_borrow: String = ""
 var run_mode: bool = false
 var pro: bool = false
 var beta: bool = false
+var tryout: bool = false # TEST of the main menu: one boss for free, but the whole way of a real run (OVERDRIVE scene, card, choice of the map)
 var trial: bool = false # started from the debug menu: it never touches the saved run
 var level_idx: int = 4
 var level_name: String = "MAX X20"
@@ -40,6 +41,7 @@ var song_name: String = "fmgrowl"
 var drop_time: float = DROP_TIME
 var song_time: float = 0.0
 var song_heard_time: float = 0.0
+var song_lag: float = 0.0 # how long a sound takes to come out of the speakers
 var song_clock_live: bool = false
 var active: float = 0.0
 var soon: float = 0.0
@@ -80,6 +82,8 @@ var song_from: float = 0.0
 # Opening of a run (owner): the click makes the game crash and scream for the whole growl, the first boss walks in
 # on the drop, and the match starts two bars later with the cheat already on.
 const SHOW: float = 3.28
+const CARD_UP: float = 0.32 # the card of the boss still covers everything
+var await_song: bool = false # it stays up until the maps open
 const CRASH_HITS: Array[float] = [0.0, 0.19, 0.43, 0.84, 1.25, 1.66, 2.07, 2.48, 2.925, 3.03, 3.13, 3.185]
 var building: bool = false
 var opening: bool = false
@@ -92,6 +96,9 @@ var boss_round: int = 2
 var from_round: int = 0
 var beaten: int = 2
 var deaths: int = 0
+var suno_tk: int = 0
+var first_boss: String = "" # presentation mode: this one opens the run, the others stay random
+var own_course: bool = false # debug app: a new run each time, the real saved run is neither read nor written
 var talk: Dictionary = {}
 var last_quote: String = "QUELLE BELLE LECON POUR NOUS DEUX."
 var nix_quote: String = "ARCH LINUX APPROUVE."
@@ -136,6 +143,7 @@ func get_rank() -> int:
 
 # Intentional (owner): the paddle is brutal from the first ball, the trick starts simple so the player can learn it,
 # then explodes. Every trick survived without a goal doubles it. It never goes back down during a fight.
+# Mapper and Suno keep their own ramp.
 const FURY_POWER: Array[int] = [0, 1, 3, 6, 6]
 const FURY_GAP: float = 0.75
 var fury: int = 0
@@ -153,6 +161,8 @@ func level() -> int:
 func _calm_down() -> void:
 	_stalled = false
 	borrow_wait = 15.0
+	if cheats.has("mapper"):
+		cheats["mapper"].new_fight()
 	fury = 2 if pro or beta else (1 if get_rank() > 3 else 0) # a single fight (beta) starts half way
 
 func _rage_up(to: int) -> void:
@@ -182,6 +192,10 @@ func limit(side: int) -> int:
 		return 9
 	if side == 1:
 		return 25
+	if ai_id == "mapper":
+		return 100
+	if ai_id == "suno":
+		return 150
 	return 125
 
 # The movement of the web version, with the aim of PaddleBrain.
@@ -202,11 +216,12 @@ func lead() -> float:
 # Intentional (Saya): a goal costs the player 1 life point, a smash 2, never more. The tricks are what gets hard.
 const LAG_SPEED: float = 160.0
 const MOST_DAMAGE: int = 30
+const MAPPER_DAMAGE: int = 12 # he had no limit at all: 3 or 4 goals after long rallies and he was dead
 func _own_ramp() -> bool:
-	return not boss
+	return not boss or CheatRegistry.is_locked(ai_id) # normal Pong, Mapper, Suno
 
 # Intentional (Saya): the serve stays kind, then the ball takes its speed fast. After 3 exchanges it goes at 500 instead of 390.
-# The top speed (700) does not change.
+# The top speed (700) does not change. Mapper and Suno follow their music, normal Pong its own levels.
 const QUICK: float = 7.0
 func pace() -> float:
 	var slow: float = super.pace()
@@ -225,9 +240,11 @@ func ball_hidden() -> bool:
 	return false
 
 func lag_speed() -> float:
-	return super.lag_speed() if _own_ramp() else LAG_SPEED
+	return super.lag_speed() if _own_ramp() and ai_id != "mapper" else LAG_SPEED
 
 func stake() -> int:
+	if ai_id == "mapper" and boss:
+		return mini(MAPPER_DAMAGE, super.stake())
 	return super.stake() if _own_ramp() else mini(MOST_DAMAGE, super.stake())
 
 func half(side: int) -> float:
@@ -267,10 +284,15 @@ func mercy(value: int) -> int:
 	return 0
 
 func pot_bonus(side: int) -> int:
+	if side == 0 and cheats.has("mapper"):
+		var mc: Variant = cheats["mapper"]
+		if mc.has_method("get_gear") and int(mc.get_gear()) > 0:
+			return 1
 	return 0
 
 func on_beat() -> bool:
-	return false
+	var has_daw: bool = cheats.has("suno") and cheats["suno"].has_method("has_daw") and bool(cheats["suno"].has_daw())
+	return (ai_id == "mapper" or has_daw) and not falling and not over and pause_left <= 0.0
 
 # Exact port of songClock(o, name, base) from reference-2/maquette-arcade/modeles.js:111-113
 func song_clock(o: Dictionary, track_name: String, base: float) -> float:
@@ -328,6 +350,7 @@ func setup_run(save: SaveData, is_pro: bool = false, beta_boss_id: String = "") 
 	deaths = save.deaths if save != null else 0
 	won_all = false
 	outcome = ""
+	suno_tk = extra_rng.next_int(MusicBank.SUNO_TUBES.size())
 
 	if beta:
 		order_ids = [beta_boss_id]
@@ -345,13 +368,16 @@ func setup_run(save: SaveData, is_pro: bool = false, beta_boss_id: String = "") 
 			order_ids[i] = order_ids[j]
 			order_ids[j] = tmp
 		# Resume saved stage checkpoint (normal Overdrive only).
-		if not pro and save != null and save.course_at > 0 and not save.course_order.is_empty():
+		if not pro and not own_course and save != null and save.course_at > 0 and not save.course_order.is_empty():
 			order_ids = save.course_order.duplicate()
 			from_round = save.course_at
 			beaten = save.course_at
 		else:
 			from_round = 0
 			beaten = 0
+		if not first_boss.is_empty():
+			order_ids.erase(first_boss)
+			order_ids.push_front(first_boss)
 		_free_last()
 	enter_round(from_round)
 
@@ -361,7 +387,7 @@ func _free_last() -> void:
 	var edge: int = order_ids.size() - 1
 	if not CheatRegistry.keeps_song(order_ids[edge]):
 		return
-	for j in range(from_round, edge):
+	for j in range(from_round if first_boss.is_empty() else 1, edge):
 		if not CheatRegistry.keeps_song(order_ids[j]):
 			var moved: String = order_ids[edge]
 			order_ids[edge] = order_ids[j]
@@ -369,7 +395,7 @@ func _free_last() -> void:
 			return
 
 # A new song starts its own clock at once. Keeping the time of the previous song made the drop
-# look already past: cheats during the build-up and no drop.
+# look already past: cheats during the build-up, no drop, and a wrong beat for Mapper and Suno.
 func _load_song(track_name: String, from_sec: float = -1.0, opens: bool = false) -> void:
 	song_name = track_name
 	_song_loaded = true
@@ -383,6 +409,17 @@ func _load_song(track_name: String, from_sec: float = -1.0, opens: bool = false)
 	build_beat = -1
 	sang = 7.0
 
+# The boss has been presented and his map is chosen: the match starts at once, on the new song.
+func start_with_song() -> void:
+	_song_loaded = false
+	await_song = false
+	enter_round(boss_round)
+	if building:
+		_load_song(song_name)
+	intro = 0.0
+	soon = 0.05 # Intentional (owner): you serve, and his very first return is already a map
+	soon_ids = [ai_id]
+
 func enter_round(r: int) -> void:
 	boss_round = clampi(r, 0, order_ids.size() - 1)
 	ai_id = order_ids[boss_round]
@@ -394,8 +431,8 @@ func enter_round(r: int) -> void:
 	spite = 0.38
 	miss = -5.0 - (2.0 if pro else 0.0)
 	step_gain = 26.0
-	var next_song: String = MusicBank.song_for_round(order_ids, boss_round, from_round, beta)
-	var opens: bool = not beta and boss_round == from_round
+	var next_song: String = MusicBank.song_for_round(order_ids, boss_round, from_round, beta, suno_tk)
+	var opens: bool = (not beta or tryout) and boss_round == from_round
 	if next_song != song_name or not _song_loaded or building != opens:
 		_load_song(next_song, -1.0, opens)
 	score = [0, 0]
@@ -418,6 +455,7 @@ func enter_round(r: int) -> void:
 	big = [0.0, 0.0]
 	hit = [0.0, 0.0]
 	lag = 0.0
+	end_stun()
 	row = 0
 	speed = 0.0
 	rally = 0
@@ -696,7 +734,7 @@ func _finish_over() -> void:
 			if beaten % STAGE == 0:
 				hearts = max_hearts
 				stage_saved_banner = beaten / STAGE
-				if not pro and not beta and not trial and save_data != null:
+				if not pro and not beta and not trial and not own_course and save_data != null:
 					save_data.save_course(order_ids, beaten)
 			over = false
 			ko_next = true
@@ -708,8 +746,9 @@ func _finish_over() -> void:
 			outcome = "win"
 			end_t = 0.0
 			if run_mode and not beta and not trial and save_data != null:
-				save_data.clear_course()
-				save_data.secret["pro" if pro else "won"] = true
+				if not own_course:
+					save_data.clear_course()
+					save_data.secret["pro" if pro else "won"] = true # a win in the debug app does not open PRO in his real game
 				save_data.write_save()
 			_event("win")
 	else:
@@ -729,7 +768,7 @@ func _finish_over() -> void:
 		else:
 			outcome = "lose"
 			end_t = 0.0
-			if run_mode and not beta and not trial and save_data != null:
+			if run_mode and not beta and not trial and not own_course and save_data != null:
 				save_data.clear_course()
 			_event("lose")
 
@@ -763,6 +802,12 @@ func _retry() -> void:
 	falling = false
 	handled = false
 	over = false
+	if ai_id == "suno":
+		suno_tk += 1
+		var next_song: String = MusicBank.song_for_round(order_ids, boss_round, from_round, beta, suno_tk)
+		if next_song != song_name:
+			_load_song(next_song, 0.0)
+			emit_song_jump(song_name, 0.0)
 	score = [0, 0]
 	life = [1.0, 1.0]
 	end_t = 0.0
@@ -818,6 +863,8 @@ func _build(dt: float) -> void:
 func _entrance() -> void:
 	if opening:
 		intro = minf(intro, drop_time + SHOW - song_time) # hit-stops must not push the match off the bar
+	if await_song:
+		intro = maxf(intro, CARD_UP)
 	if intro <= 0.0:
 		if opening:
 			opening = false
@@ -846,7 +893,7 @@ func _dropping() -> void:
 		return
 	say("overdrive", 1.5)
 	_event("drop", {"song_time": song_time})
-	if pro and (soon > 0.0 or not active_cheat_ids().is_empty()):
+	if (pro or ai_id == "mapper") and (soon > 0.0 or not active_cheat_ids().is_empty()): # his map is not cut in the middle
 		return
 	if intro <= 0.0 and pause_left <= 0.0 and not over:
 		soon = 0.05
@@ -895,7 +942,7 @@ func step(dt: float = 1.0 / 260.0) -> void:
 				enter_round(boss_round + 1)
 		return
 	if boss:
-		if not rage and not over and float(score[0]) >= float(limit(0)) * 0.6:
+		if not rage and not over and freeze <= 0.0 and float(score[0]) >= float(limit(0)) * 0.6: # never in the middle of an arena that turns or builds itself
 			_phase()
 	var live: bool = not over and intro <= 0.0 and hold <= 0.0
 	if boss and live:

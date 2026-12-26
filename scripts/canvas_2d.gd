@@ -44,10 +44,28 @@ func _init() -> void:
 	diff_shader.code = "shader_type canvas_item;\nuniform sampler2D st : hint_screen_texture, filter_nearest;\nvoid fragment() { vec3 s = texture(st, SCREEN_UV).rgb; COLOR = vec4(abs(s - COLOR.rgb), COLOR.a); }\n"
 	_diff_mat = ShaderMaterial.new()
 	_diff_mat.shader = diff_shader
+	_disc_mat = ShaderMaterial.new()
+	_disc_mat.shader = load("res://scripts/osu_disc.gdshader")
 	_rift_mat = ShaderMaterial.new()
 	_rift_mat.shader = load("res://scripts/rift.gdshader")
 
+var _disc_mat: ShaderMaterial
 var _rift_mat: ShaderMaterial
+var _path_mats: Array[ShaderMaterial] = [] # one per slider on the screen
+var _path_used: int = 0
+
+# A disc in the colour of a combo (osu_disc.gdshader), under a circle of the skin.
+func disc(x: float, y: float, r: float, col_val: Variant) -> void:
+	var col: Color = _eff_color(parse_color(col_val))
+	if col.a <= 0.0005:
+		return
+	var before: String = composite
+	composite = "disc"
+	var rid: RID = _ensure_rid(false)
+	composite = before
+	RenderingServer.canvas_item_add_set_transform(rid, _xform)
+	RenderingServer.canvas_item_add_rect(rid, Rect2(x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2), col)
+	RenderingServer.canvas_item_add_set_transform(rid, Transform2D.IDENTITY)
 
 # A hole in the world (rift.gdshader), open from 0 to 1.
 func rift(x: float, y: float, r: float, open: float, col_val: Variant) -> void:
@@ -63,6 +81,45 @@ func rift(x: float, y: float, r: float, open: float, col_val: Variant) -> void:
 	RenderingServer.canvas_item_add_rect(rid, Rect2(x - r * 1.5, y - r * 1.5, r * 3.0, r * 3.0), col)
 	RenderingServer.canvas_item_add_set_transform(rid, Transform2D.IDENTITY)
 
+# The body of an osu slider, in one piece (osu_slider.gdshader).
+func slider_body(pts: PackedVector2Array, width: float, border: Color) -> void:
+	if pts.size() < 2 or global_alpha <= 0.0005:
+		return
+	var few: PackedVector2Array = pts
+	if pts.size() > 64:
+		var line: Array[Vector2] = []
+		line.assign(Array(pts))
+		var off: float = 0.03
+		while line.size() > 64: # never a corner lost: only the points that matter the least
+			line = MapPack._thin(line, off)
+			off *= 1.6
+		few = PackedVector2Array(line)
+	var box := Rect2(few[0], Vector2.ZERO)
+	for p in few:
+		box = box.expand(p)
+	box = box.grow(width * 0.5 + 2.0)
+	if _path_used >= _path_mats.size():
+		var fresh := ShaderMaterial.new()
+		fresh.shader = load("res://scripts/osu_slider.gdshader")
+		_path_mats.append(fresh)
+	var mat: ShaderMaterial = _path_mats[_path_used]
+	var before: String = composite
+	composite = "path%d" % _path_used
+	_path_used += 1
+	var count: int = few.size()
+	few.resize(64)
+	mat.set_shader_parameter("pts", few)
+	mat.set_shader_parameter("n", count)
+	mat.set_shader_parameter("box", Vector4(box.position.x, box.position.y, box.size.x, box.size.y))
+	mat.set_shader_parameter("wide", width)
+	mat.set_shader_parameter("border", border)
+	var rid: RID = _ensure_rid(false)
+	RenderingServer.canvas_item_set_material(rid, mat.get_rid())
+	composite = before
+	RenderingServer.canvas_item_add_set_transform(rid, _xform)
+	RenderingServer.canvas_item_add_rect(rid, box, Color(1.0, 1.0, 1.0, clampf(global_alpha, 0.0, 1.0)))
+	RenderingServer.canvas_item_add_set_transform(rid, Transform2D.IDENTITY)
+
 func _exit_tree() -> void:
 	for rid in _rids:
 		if rid.is_valid():
@@ -73,6 +130,7 @@ func begin_frame() -> void:
 	for i in range(_rid_used):
 		RenderingServer.canvas_item_clear(_rids[i])
 	_rid_used = 0
+	_path_used = 0
 	_active_rid = RID()
 	_active_comp = ""
 	_active_smooth = false
@@ -107,6 +165,8 @@ func _ensure_rid(need_smooth: bool) -> RID:
 		RenderingServer.canvas_item_set_material(rid, _add_mat.get_rid())
 	elif composite == "difference":
 		RenderingServer.canvas_item_set_material(rid, _diff_mat.get_rid())
+	elif composite == "disc":
+		RenderingServer.canvas_item_set_material(rid, _disc_mat.get_rid())
 	elif composite == "rift":
 		RenderingServer.canvas_item_set_material(rid, _rift_mat.get_rid())
 	else:

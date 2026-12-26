@@ -19,7 +19,7 @@ func _init() -> void:
 	_check(not g.pointer_hidden(), "level choice shows the pointer")
 	g.fight.intro = 0.0
 	_check(g.pointer_hidden(), "normal Pong hides the pointer")
-	for who in ["minimax", "claude"]:
+	for who in ["minimax", "claude", "mapper"]:
 		g.debug_launch_boss(who)
 		_check(g.pointer_hidden(), who + ": entrance hides the pointer")
 		g.fight.intro = 0.0

@@ -29,7 +29,8 @@ static func _low(x: float) -> float:
 static func _fit(gfx: ArcadeGfx, text: String, wide: float, most: float) -> float:
 	return maxf(1.0, floorf(minf(most, wide / gfx.text_width(text)) * 3.0) / 3.0)
 
-static func draw(r: PongArenaRenderer, fight: OverdriveFight, now: float) -> void:
+# "leave" from 0 to 1: the card opens by itself, and its face flies to "land" (the maps of Mapperatorinator).
+static func draw(r: PongArenaRenderer, fight: OverdriveFight, now: float, leave: float = -1.0, land: Vector2 = Vector2.ZERO) -> void:
 	var g: Canvas2D = r.canvas
 	var gfx: ArcadeGfx = r.gfx
 	var t: float = fight.intro_len - fight.intro
@@ -39,12 +40,15 @@ static func draw(r: PongArenaRenderer, fight: OverdriveFight, now: float) -> voi
 	var col := Color(str(info["col"]))
 	var out: float = 1.0 - clampf(fight.intro / 0.3, 0.0, 1.0)
 	out *= out
+	if leave >= 0.0:
+		out = leave
 	var kick: float = 0.0
 	for n in range(3):
 		if t >= float(n) * BEAT:
 			kick = maxf(kick, exp(-(t - float(n) * BEAT) * 11.0) * (1.0 - 0.25 * float(n)))
 	g.save()
 	if not calm:
+		kick *= float(r.game.save.fx_shake) / 100.0
 		g.translateXY(sin(now * 97.0) * 7.0 * kick, cos(now * 83.0) * 5.0 * kick)
 
 	# The dark opens like a shutter at the end.
@@ -66,8 +70,8 @@ static func draw(r: PongArenaRenderer, fight: OverdriveFight, now: float) -> voi
 	# Its face: falls on the screen, breathes on the beat, then flies to the scoreboard.
 	var beat: float = exp(-fposmod(t, BEAT) * 8.0)
 	var size: float = lerpf(420.0, 136.0, _land(t)) * (1.0 + 0.07 * beat)
-	var at := Vector2(312.0, 106.0).lerp(Vector2(ArcadeGfx.W - 24.0, 20.0), out)
-	size = lerpf(size, 28.0, out)
+	var at := Vector2(312.0, 106.0).lerp(Vector2(ArcadeGfx.W - 24.0, 20.0) if leave < 0.0 else land, out)
+	size = lerpf(size, 28.0 if leave < 0.0 else 16.0, out)
 	var face: Texture2D = gfx.get_img(fight.ai_id)
 	g.image_smoothing = true
 	for ghost in [[Vector2(-0.07, -0.04), col, 0.45], [Vector2(0.05, 0.06), Color("#05060f"), 0.85]]:
@@ -79,7 +83,7 @@ static func draw(r: PongArenaRenderer, fight: OverdriveFight, now: float) -> voi
 
 	# Name and title, from the left.
 	var away: float = -300.0 * out
-	var badge: String = ("PRO  -  " if fight.pro else "") + ("BETA" if fight.beta else "BOSS %d / %d" % [fight.boss_round + 1, fight.order_ids.size()])
+	var badge: String = ("PRO  -  " if fight.pro else "") + ("TEST" if fight.beta else "BOSS %d / %d" % [fight.boss_round + 1, fight.order_ids.size()])
 	gfx.draw_text(badge, 14.0 + away, 22.0, ArcadeGfx.P["sun"], 2.0, "#05060f")
 	gfx.draw_text("MUSIQUE : " + MusicBank.title_of(fight.song_name), 14.0 + away, 40.0, ArcadeGfx.P["muted"])
 	var named: float = t - BEAT
@@ -96,7 +100,9 @@ static func draw(r: PongArenaRenderer, fight: OverdriveFight, now: float) -> voi
 
 	# The joke, typed fast, and what it changes in the code.
 	var joked: float = t - BEAT * 2.0
-	if joked >= 0.0 and out <= 0.0:
+	if leave > 0.0:
+		g.translateXY(0.0, 90.0 * out)
+	if joked >= 0.0 and (out <= 0.0 or leave >= 0.0):
 		gfx.rect(-28.0, 188.0, 456.0, 32.0, "#05060f")
 		gfx.rect(-28.0, 188.0, 456.0, 1.0, str(info["col"]))
 		gfx.rect(-28.0, 219.0, 456.0, 1.0, str(info["col"]))
@@ -104,6 +110,6 @@ static func draw(r: PongArenaRenderer, fight: OverdriveFight, now: float) -> voi
 		var z: float = _fit(gfx, line, 392.0, 2.67)
 		gfx.draw_raw_text(line.left(int(joked * 90.0) + 1), 200.0 - gfx.raw_text_width(line, z) * 0.5, 201.0 - 2.5 * z, "#ffffff", z)
 		gfx.mid(str(meta["hack"]), 200.0, 211.0, ArcadeGfx.P["ok"])
-	if out <= 0.0 and not fight.beta:
+	if (out <= 0.0 or leave >= 0.0) and not fight.beta:
 		r._draw_ladder(228.0)
 	g.restore()

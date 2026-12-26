@@ -5,6 +5,10 @@ extends BossCheat
 # - fantome: a clumsy ghost runs late after the ball. If it catches it, it flies back
 #   and throws it hard, on a curve (owner, 2026-12-26: the soft ball was a gift).
 #   It stays until it gets a smash in the face. Never together with the press.
+# - orbite (owner, 2026-12-26): his moon catches his shot, spins it around, then flings it at the player.
+#   It always leaves straight on, the way it was turning, and the ring is golden on the last lap: that is how to read it.
+#   Intentional (owner): it turns like real gravity. Over the moon it falls around it from the top, under it from the bottom. It never turns back.
+#   Intentional (owner): it must hurt. It speeds up on the last lap, and gravity still bends the shot after it leaves.
 
 const BEND: Array[float] = [34.0, 48.0, 62.0, 58.0, 72.0] # the curve of its throws, by level. From level 3 it snakes.
 const THROW_X: float = 270.0
@@ -12,6 +16,18 @@ const FACE: Array[int] = [2, 2, 3, 3, 4] # smashes in the face before the ghost 
 const SQUEEZE: float = 100.0 - 100.0 / 1.5
 const STEEL: String = "#1746a8"
 
+# The moon, by level: seconds for one lap, most laps before the last one, seconds of golden ring at least,
+# seconds of flight to the player, and how much gravity bends the shot.
+const MOON_X: float = 262.0
+const ORBIT: float = 30.0
+const LAP: Array[float] = [1.1, 0.8, 0.62, 0.5, 0.42]
+const LAPS: Array[int] = [1, 2, 2, 3, 3]
+const GOLD: Array[float] = [0.9, 0.55, 0.38, 0.3, 0.24]
+const FLIGHT: Array[float] = [0.8, 0.62, 0.52, 0.46, 0.43]
+const PULL: Array[float] = [0.0, 0.0, 26.0, 38.0, 50.0]
+const SLING: float = 0.9 # how much faster at the end of the last lap
+
+var moon: Dictionary = {}
 var press: float = 0.0 # 0 open, 1 closed
 var ghost: Dictionary = {}
 var corpse: Dictionary = {} # flies away on the clock of the picture: the match may be waiting for a serve
@@ -20,13 +36,13 @@ func id() -> String:
 	return "kimi"
 
 func holds_ball() -> bool:
-	return ghost.get("ball", null) != null
+	return ghost.get("ball", null) != null or moon.get("ball", null) != null
 
 func attacks() -> Array[String]:
-	return ["presse", "fantome"]
+	return ["presse", "fantome", "orbite"]
 
 func hack() -> Array:
-	return ["+ TERRAIN / 1.5"] if attack == "presse" else ["+ FANTOME.LANCE()"]
+	return [{"presse": "+ TERRAIN / 1.5", "fantome": "+ FANTOME.LANCE()"}.get(attack, "+ LUNE.ATTRAPE(BALLE)")]
 
 func start(fight: OverdriveFight) -> void:
 	if not ghost.is_empty(): # still here: it gets angry
@@ -39,6 +55,9 @@ func start(fight: OverdriveFight) -> void:
 		ghost = {"x": 262.0, "y": 80.0 + fight.rng.next() * 130.0, "see": Vector2(262.0, 146.0), "t": 0.0, "dizzy": 0.0, "ball": null, "keep": 0.0, "mad": 0.0, "look": Vector2(-1.0, 0.0)}
 		fight.emit_bang(262.0, float(ghost["y"]), "#bfe0ff", 2)
 		fight.emit_word("BOUH !", "#bfe0ff", 4.0, 112.0)
+	elif attack == "orbite" and moon.is_empty():
+		moon = {"y": 146.0, "t": fight.rng.next() * 6.0, "k": 0.0, "prey": null, "ball": null, "a": 0.0, "dir": 1.0, "spin": 0.0, "laps": 0.0, "gold": false, "left": 0.0, "all": 1.0, "to": 0.0, "pull": 0.0}
+		fight.emit_word("ORBITE", "#ffd34d", 3.0, 112.0)
 
 func clear(fight: OverdriveFight) -> void:
 	attack = ""
@@ -46,9 +65,15 @@ func clear(fight: OverdriveFight) -> void:
 	turn = 0
 	ghost.clear()
 	corpse.clear()
+	moon.clear()
 	_set_press(fight, 0.0)
 
 func step(fight: OverdriveFight, _dt: float) -> void:
+	if attack == "orbite" and not moon.is_empty() and moon["prey"] == null and moon["ball"] == null and float(moon["k"]) >= 1.0:
+		for b in fight.balls:
+			if b.was > 0.0 and b.vx < 0.0 and b.x > MOON_X + 50.0: # he has just hit it
+				_attract(fight, b)
+				break
 	if attack != "presse":
 		return
 	var b: PongBall = follow(fight)
@@ -81,6 +106,8 @@ func always(fight: OverdriveFight, dt: float) -> void:
 			fight.gift["y"] = clampf(float(fight.gift["y"]), fight.top_y + 12.0, fight.low_y - 12.0)
 	if not ghost.is_empty():
 		_haunt(fight, dt)
+	if not moon.is_empty():
+		_orbit(fight, dt)
 	for b in fight.balls:
 		_bend(b)
 		if b.vx < 0.0:
@@ -90,6 +117,109 @@ func _set_press(fight: OverdriveFight, k: float) -> void:
 	press = k
 	fight.top_y = PongCore.TOP + SQUEEZE * k
 	fight.low_y = PongCore.BOTTOM - SQUEEZE * k
+
+# A straight line touches the ring at two angles: where a ball from "from" comes in, and where one going there leaves.
+static func ring_angle(center: Vector2, point: Vector2, dir: float, leaving: bool) -> float:
+	var to: Vector2 = point - center
+	return to.angle() + acos(clampf(ORBIT / maxf(ORBIT, to.length()), 0.0, 1.0)) * dir * (-1.0 if leaving else 1.0)
+
+func moon_at() -> Vector2:
+	return Vector2(MOON_X, float(moon["y"]))
+
+func _on_ring(a: float) -> Vector2:
+	return moon_at() + Vector2.from_angle(a) * ORBIT
+
+# Where the ball seems to go when it leaves: gravity bends it to "to" on the way.
+func _way_out() -> Vector2:
+	return Vector2(24.0, float(moon["to"]) + float(moon["pull"]) * PI)
+
+func _attract(fight: OverdriveFight, b: PongBall) -> void:
+	let_go(b)
+	b.clear_miss()
+	b.meta["km_moon"] = true
+	var y: float = b.y + b.vy * (b.x - MOON_X) / absf(b.vx) # where it would pass, walls included
+	if y < fight.top_y + 4.0:
+		y = 2.0 * (fight.top_y + 4.0) - y
+	elif y > fight.low_y - 4.0:
+		y = 2.0 * (fight.low_y - 4.0) - y
+	var dir: float = -1.0 if y < float(moon["y"]) else 1.0
+	moon["prey"] = b
+	moon["dir"] = dir
+	moon["a"] = ring_angle(moon_at(), Vector2(b.x, b.y), dir, false)
+
+func _orbit(fight: OverdriveFight, dt: float) -> void:
+	var lv: int = fight.level()
+	var busy: bool = moon["prey"] != null or moon["ball"] != null
+	var on: bool = busy or (attack == "orbite" and fight.is_cheat_active("kimi"))
+	moon["k"] = move_toward(float(moon["k"]), 1.0 if on else 0.0, dt * 3.0)
+	if not on and float(moon["k"]) <= 0.0:
+		moon.clear()
+		return
+	if not busy: # it drifts while it waits
+		moon["t"] = float(moon["t"]) + dt
+		moon["y"] = move_toward(float(moon["y"]), 146.0 + sin(float(moon["t"]) * 1.1) * 40.0, 90.0 * dt)
+		return
+	hold_open(fight)
+	if moon["ball"] == null:
+		var b: PongBall = moon["prey"]
+		if not fight.balls.has(b) or b.vx >= 0.0 or not b.meta.has("km_moon"): # another trick took it
+			b.meta.erase("km_moon")
+			moon["prey"] = null
+			return
+		var gate: Vector2 = _on_ring(float(moon["a"]))
+		var left: float = b.x - gate.x
+		if left > absf(b.vx) * dt:
+			b.vy = clampf((gate.y - b.y) * absf(b.vx) / left, -900.0, 900.0)
+			return
+		b.meta.erase("km_moon")
+		fight.balls.erase(b)
+		moon["prey"] = null
+		moon["ball"] = b
+		moon["gold"] = false
+		moon["spin"] = float(moon["dir"]) * minf(TAU / LAP[lv] * 1.6, absf(b.vx) / ORBIT) # it comes in fast, then settles
+		moon["laps"] = TAU * float(1 + fight.rng.next_int(LAPS[lv]))
+		fight.emit_sfx("power", 1)
+		return
+	var dir: float = moon["dir"]
+	var pace: float = TAU / LAP[lv]
+	var fling: float = 1.0 + SLING * (1.0 - float(moon["left"]) / float(moon["all"])) if bool(moon["gold"]) else 1.0
+	moon["spin"] = move_toward(float(moon["spin"]), dir * pace * fling, pace * 7.0 * dt)
+	var turned: float = float(moon["spin"]) * dt
+	moon["a"] = float(moon["a"]) + turned
+	if not bool(moon["gold"]):
+		moon["laps"] = float(moon["laps"]) - turned * dir
+		if float(moon["laps"]) > 0.0:
+			return
+		moon["gold"] = true
+		moon["to"] = aim(fight, 10.0, 40.0, 80.0, 150.0)
+		moon["pull"] = 0.0
+		var top: float = _on_ring(ring_angle(moon_at(), _way_out(), dir, true)).y
+		var to: float = moon["to"]
+		var room: float = minf(top, to) - 54.0 if dir < 0.0 else 238.0 - maxf(top, to)
+		moon["pull"] = dir * clampf(minf(room + 12.0, (1.7 * 220.0 - absf(to - top)) / PI), 0.0, PULL[lv])
+		var exit: float = ring_angle(moon_at(), _way_out(), dir, true)
+		moon["left"] = fposmod((exit - float(moon["a"])) * dir, TAU)
+		if float(moon["left"]) < pace * GOLD[lv] * (1.0 + SLING * 0.5):
+			moon["left"] = float(moon["left"]) + TAU
+		moon["all"] = moon["left"]
+		fight.emit_sfx("quota")
+		return
+	moon["left"] = float(moon["left"]) - turned * dir
+	if float(moon["left"]) > 0.0:
+		return
+	var b: PongBall = moon["ball"]
+	var out: Vector2 = _on_ring(ring_angle(moon_at(), _way_out(), dir, true))
+	moon["ball"] = null
+	moon["gold"] = false
+	shoot(fight, b, out.x, out.y, (out.x - 24.0) / FLIGHT[lv], float(moon["to"]))
+	b.fire = 0 # a goal costs 1
+	b.meta["tint"] = "#ffd34d"
+	if float(moon["pull"]) != 0.0:
+		b.meta["km_bend"] = {"x": out.x, "y": out.y, "to": moon["to"], "k": moon["pull"], "waves": 1.0}
+	fight.balls.append(b)
+	fight.shake = 0.3
+	fight.emit_bang(out.x, out.y, "#ffd34d", 3)
+	fight.emit_sfx("smash")
 
 func _haunt(fight: OverdriveFight, dt: float) -> void:
 	var h: float = minf(1.0, hardness(fight) + float(ghost["mad"]))
@@ -174,7 +304,7 @@ func _throw(fight: OverdriveFight, at: Vector2) -> void:
 
 # The ball leaves the wrong way, then comes back to where it was aimed.
 static func _bend(b: PongBall) -> void:
-	if b.vx > 0.0 and str(b.meta.get("tint", "")) == "#bfe0ff":
+	if b.vx > 0.0 and str(b.meta.get("tint", "")) in ["#bfe0ff", "#ffd34d"]:
 		b.meta.erase("tint")
 	if not b.meta.has("km_bend"):
 		return
@@ -207,6 +337,8 @@ func draw_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: float)
 					if x < b.x - 8.0:
 						renderer.gfx.rect(x, clampf(bend_y(c, u), 50.0, 242.0), 3.0, 1.5, "#bfe0ff")
 				renderer.canvas.global_alpha = 1.0
+	if not moon.is_empty():
+		_draw_moon(fight, renderer.gfx, renderer.canvas, now)
 	if not ghost.is_empty():
 		_draw_ghost(ghost, 0.0, fight.power() < 3, renderer.gfx, renderer.canvas, now)
 	if not corpse.is_empty():
@@ -217,6 +349,56 @@ func draw_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: float)
 			corpse.clear()
 		else:
 			_draw_ghost(corpse, dead, false, renderer.gfx, renderer.canvas, now)
+
+func draw(fight: OverdriveFight, renderer: PongArenaRenderer, _now: float) -> void:
+	if attack == "orbite" and fight.power() < 3:
+		renderer.tell("ANNEAU DORE : DERNIER TOUR", "#ffd34d")
+
+func _draw_moon(fight: OverdriveFight, gfx: ArcadeGfx, g: Canvas2D, now: float) -> void:
+	var k: float = smoothstep(0.0, 1.0, float(moon["k"]))
+	var at: Vector2 = moon_at()
+	var gold: bool = moon["gold"]
+	var ring: String = "#ffd34d" if gold else "#3f8cff"
+	gfx.light(func() -> void: # the ring
+		for i in range(48):
+			var a: float = float(i) * TAU / 48.0 + now * 0.4
+			var p: Vector2 = at + Vector2.from_angle(a) * ORBIT * k
+			g.global_alpha = k * (0.9 if gold else 0.45)
+			gfx.rect(p.x - 0.8, p.y - 0.8, 1.6, 1.6, ring)
+	)
+	g.save()
+	g.unwiden(at.x, at.y) # round, even on the wide field
+	var r: float = 14.0 * k
+	g.global_alpha = 0.22 * k
+	gfx.oval(at.x, at.y, r + 5.0 + sin(now * 5.0), r + 5.0 + sin(now * 5.0), 0.0, ring)
+	g.global_alpha = k
+	gfx.oval(at.x, at.y, r, r, 0.0, "#4a68ad")
+	gfx.oval(at.x - 1.6 * k, at.y - 1.2 * k, r * 0.88, r * 0.88, 0.0, "#e0b85a" if gold else "#a9bdea")
+	for c in [[-5.0, -4.0, 3.0], [3.5, -6.0, 1.8], [2.0, 3.0, 3.6], [-6.0, 5.0, 2.0], [7.0, 0.5, 1.6]]: # the craters
+		gfx.oval(at.x + float(c[0]) * k, at.y + float(c[1]) * k, float(c[2]) * k, float(c[2]) * k, 0.0, "#a87a24" if gold else "#6d87c6")
+	g.restore()
+	if moon["ball"] == null:
+		g.global_alpha = 1.0
+		return
+	var a: float = moon["a"]
+	if gold and fight.level() < 1: # at the beginning it shows where it goes
+		var goal := Vector2(24.0, float(moon["to"]))
+		var from: Vector2 = _on_ring(ring_angle(at, goal, float(moon["dir"]), true))
+		g.global_alpha = 0.6
+		for i in range(1, 32):
+			var p: Vector2 = from.lerp(goal, float(i) / 32.0)
+			gfx.rect(p.x, p.y, 3.0, 1.5, "#ffd34d")
+	for i in range(10, -1, -1): # the ball and its trail
+		var p: Vector2 = _on_ring(a - float(moon["spin"]) * 0.013 * float(i))
+		var s: float = 5.0 - 0.32 * float(i)
+		g.save()
+		g.unwiden(p.x, p.y)
+		g.global_alpha = 1.0 if i == 0 else 0.4 * (1.0 - float(i) / 11.0)
+		gfx.oval(p.x, p.y, s, s, 0.0, ring if gold else "#35e0ff")
+		if i == 0:
+			gfx.oval(p.x, p.y, 3.7, 3.7, 0.0, "#ffffff")
+		g.restore()
+	g.global_alpha = 1.0
 
 func _draw_press(fight: OverdriveFight, gfx: ArcadeGfx, now: float) -> void:
 	var tremble: float = sin(now * 60.0) * 0.8 if press < 1.0 else 0.0

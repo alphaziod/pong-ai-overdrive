@@ -29,6 +29,7 @@ var pause_sure: String = ""
 
 # Two apps for the player (owner): the normal one has no debug at all, the debug one is started with "-- --debug-menu".
 var debug_mode: bool = OS.has_feature("editor")
+var debug_app: bool = false # the debug app never resumes the real run: it was stuck on the saved boss at every launch
 var view_k: float = 0.985
 
 var updater: GameUpdater = null
@@ -47,11 +48,16 @@ func _ready() -> void:
 			custom_save = argument.trim_prefix("--save=")
 		elif argument == "--debug-menu":
 			debug_mode = true
+			debug_app = true
 			DisplayServer.window_set_title("Pong AI Overdrive - DEBUG")
 	shop.debug_on = debug_mode
 	if not custom_save.is_empty():
 		save = SaveData.new(custom_save)
-	save.load_save()
+	if debug_app and custom_save.is_empty():
+		save = SaveData.for_debug()
+		trophies.off = true
+	else:
+		save.load_save()
 	light_mode = save.light_mode
 	max_light = save.max_light
 	locale.english = save.english
@@ -62,6 +68,7 @@ func _ready() -> void:
 	renderer = PongArenaRenderer.new()
 	renderer.game = self
 	renderer.attach_canvas(eclat.canvas, eclat.hud_canvas)
+	renderer.pure_canvas = eclat.pure_canvas
 	add_child(renderer)
 	sounds = PongSoundBoard.new()
 	add_child(sounds)
@@ -79,6 +86,223 @@ func _ready() -> void:
 	music_bank.play_song("chainsaw")
 	if not save.name_known:
 		ask_name()
+	get_window().files_dropped.connect(_on_files_dropped)
+	if OS.get_cmdline_user_args().has("--sans-map"): # the owner sees what the players see
+		MapPack.no_bundle = true
+	MapPack.select(save.beatmap)
+	if MapPack.current != "make-a-move":
+		_map_picture()
+	if not MapPack.ready() and not MapPack.no_bundle and save.course_order.has("mapper"): # his map is gone: the run goes on without him
+		var gone: int = save.course_order.find("mapper")
+		save.course_order.remove_at(gone)
+		if save.course_at > gone:
+			save.course_at -= 1
+
+# The maps of Mapperatorinator: the .zip of the owner dropped on the window, or chosen from its window. The right one starts the boss.
+func _on_files_dropped(files: PackedStringArray) -> void:
+	for f in files:
+		if f.get_extension().to_lower() == "zip":
+			take_map(f)
+			return
+	if not files.is_empty() and state == "start":
+		_note("IL FAUT LE .ZIP DU JEU")
+
+func take_map(path: String) -> void:
+	var wrong: String = MapPack.install(path)
+	if not wrong.is_empty():
+		_note(wrong)
+		sounds.play("couac")
+		return
+	if maps.open and maps_in_run: # in the middle of a run: it joins the list, the run goes on
+		maps.refresh()
+		_maps_picked()
+		return
+	if state != "start":
+		return_to_menu()
+	renderer.menu_show_modal = false
+	renderer.menu_map_modal = false
+	save.beatmap = MapPack.last
+	if _test_waits:
+		_test_waits = false
+		start_test()
+	elif save.name_known:
+		open_maps(MapPack.last) # he picks his map there
+	else:
+		_use_map(MapPack.last)
+	_note("MAPPERATORINATOR DEBLOQUE !")
+	sounds.play("start")
+
+var maps := MapSelect.new()
+
+func _map_picture() -> void: # each layer of the picture keeps its own images
+	for layer in [renderer.main_gfx, renderer.hud_gfx]:
+		layer.imgs["bg-mapper"] = MapPack.floor_art(MapPack.current)
+
+func _use_map(key: String) -> void:
+	MapPack.select(key)
+	_map_picture()
+	music_bank.forget("move")
+	save.beatmap = MapPack.current
+	save.write_save()
+
+const REFERENCE: String = "make-a-move" # Intentional (owner): Make a Move is the reference, always proposed first
+
+func _propose(key: String = REFERENCE) -> void:
+	if key != MapPack.current and MapPack.list().has(key):
+		_use_map(key)
+
+func open_maps(key: String = REFERENCE) -> void:
+	if state != "start":
+		return_to_menu()
+	shop.hide()
+	_shop_was = false
+	maps_in_run = false
+	_propose(key)
+	maps.show()
+	_maps_picked()
+
+# Intentional (owner, 2026-12-26), the order of an OVERDRIVE with Mapperatorinator: chat, OVERDRIVE scene, presentation of the boss,
+# choice of the map, match. The same in the middle of a run, without the chat and the scene. Asked once per arrival, never after a death.
+var maps_in_run: bool = false
+var _song_asked: String = ""
+var _song_bar: int = 0
+var _song_wait: float = 0.0
+
+# The card of the boss stays up to the end of the bar, then the maps slide over it, on the first beat of the next one.
+# The arena never shows in between, and the same song goes on: nothing is started again.
+func _ask_song(delta: float) -> void:
+	if fight == null or fight.song_name != "move" or (fight.beta and not fight.tryout) or fight.trial or fight.over:
+		return
+	var here: String = "%d %d" % [fight.get_instance_id(), fight.boss_round]
+	if here != _song_asked:
+		_song_asked = here
+		_song_wait = 0.0
+		fight.await_song = MapPack.list().size() > 1
+	if not fight.await_song or fight.building:
+		return
+	var bar: int = floori((fight.song_time - fight.drop_time) / (4.0 * float(MapPack.info()["beat"])) + 0.0001)
+	if fight.intro > OverdriveFight.CARD_UP:
+		_song_bar = bar
+		return
+	_song_wait += delta
+	if bar == _song_bar and _song_wait < 1.6: # a stuck sound card does not hold the run
+		return
+	fight.await_song = false
+	maps_in_run = true
+	maps.show()
+	maps.from_card = true
+
+func _song_picked() -> void:
+	maps_in_run = false
+	maps.hide()
+	fight.start_with_song()
+	fight.take_events()
+	renderer.reset_interpolation()
+	music_bank.play_song(fight.song_name, fight.song_from, true)
+	clock = music_bank.clock
+
+# It goes out on a beat of the song that plays, half a second at the least.
+func _leave_maps(after: Callable) -> void:
+	var beat: float = float(MapPack.info()["beat"])
+	var at: float = music_bank.sample_time() - MusicBank.cue("move") + 0.4
+	maps.leave(after, 0.4 + ceilf(at / beat) * beat - at)
+
+func close_maps() -> void:
+	if maps_in_run:
+		_leave_maps(_song_picked)
+	else:
+		maps.leave(_maps_closed)
+
+func _maps_closed() -> void:
+	maps.hide()
+	music_bank.play_song("chainsaw")
+	sounds.play("move")
+
+# The map under the selection is the chosen one: its drop plays at once.
+func _maps_picked() -> void:
+	if maps.maps.is_empty():
+		return
+	_use_map(maps.maps[maps.at])
+	music_bank.play_song("move", MusicBank.cue("move"), true)
+
+func _maps_do(z: String) -> void:
+	match z:
+		"back":
+			close_maps()
+		"add":
+			ask_map()
+		"random":
+			if maps.maps.size() > 1:
+				maps.move((maps.at + randi_range(1, maps.maps.size() - 1)) % maps.maps.size() - maps.at)
+				sounds.play("move")
+				_maps_picked()
+		"play":
+			if maps.maps.is_empty() or maps.leaving >= 0.0:
+				return
+			sounds.play("start")
+			if maps_in_run:
+				_leave_maps(_song_picked)
+			else:
+				_leave_maps(func() -> void:
+					maps.hide()
+					start_overdrive_run(false, "mapper"))
+		_:
+			if z.begins_with("map"):
+				var i: int = int(z.trim_prefix("map"))
+				if i == maps.at:
+					_maps_do("play")
+				elif maps.move(i - maps.at):
+					sounds.play("move")
+					_maps_picked()
+
+func _maps_move(by: int) -> void:
+	if maps.leaving < 0.0 and maps.move(by):
+		sounds.play("move")
+		_maps_picked()
+
+func _maps_key(key: int) -> void:
+	if key == KEY_ESCAPE:
+		close_maps()
+	elif key in [KEY_UP, KEY_LEFT, KEY_W, KEY_Z]:
+		_maps_move(-1)
+	elif key in [KEY_DOWN, KEY_RIGHT, KEY_S]:
+		_maps_move(1)
+	elif key == KEY_F2:
+		_maps_do("random")
+	elif key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		_maps_do("play")
+
+# The button of the shop: the page opens, and the game shows what to do with the file.
+func get_map() -> void:
+	_test_waits = false
+	if state == "start":
+		shop.hide()
+		renderer.menu_map_modal = true
+		if GameUpdater.own_build() and MapPack.ready():
+			MapPack.try_as_player(true)
+	_open_map_page()
+
+func _open_map_page() -> void:
+	if not MapPack.LINK.is_empty() and DisplayServer.get_name() != "headless" and not OS.has_environment("PONG_TEST"):
+		OS.shell_open(MapPack.LINK)
+
+func close_map_help() -> void:
+	_test_waits = false
+	renderer.menu_map_modal = false
+	if MapPack.asking:
+		MapPack.try_as_player(false)
+
+func ask_map() -> void:
+	_note("GLISSE LE .ZIP SUR LE JEU")
+	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		DisplayServer.file_dialog_show("Pong Overdrive (.zip)", OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, ["*.zip"],
+			func(ok: bool, paths: PackedStringArray, _filter: int) -> void:
+				if ok and not paths.is_empty():
+					take_map.call_deferred(paths[0]))
+
+func _note(text: String) -> void:
+	renderer.volume_note_t = 4.0
+	renderer.volume_note_text = text
 
 # edition.js Pseudo: asked by itself at the first start, then with N or in the settings.
 func ask_name() -> void:
@@ -121,10 +345,10 @@ func _sync_menu_ui() -> void:
 	renderer.menu_top_level = save.top_level()
 	renderer.menu_coins = save.coins
 	renderer.menu_wins = trophies.done_count(save)
-	renderer.menu_total_wins = trophies.total_count()
 	renderer.menu_seen_overdrive = bool(save.secret["seen"]) or bool(save.secret["ready"])
 	renderer.menu_won_overdrive = bool(save.secret["won"])
 	renderer.menu_pro_won = bool(save.secret["pro"])
+	renderer.menu_been = save.has_been_overdrive()
 	renderer.player_name = save.player_name
 
 # Backward-compatible entry point (starts single rank-3 ChatGPT fight for Mission 1 tests).
@@ -138,6 +362,7 @@ func start_fight(seed_override: int = -1) -> void:
 	_begin_match(fight.song_name, 0.0)
 
 func start_normal_pong(level_idx: int = -1, seed_override: int = -1, opponent_id: String = "") -> void:
+	_end_test()
 	var lv: int = level_idx if level_idx >= 0 else save.pong_level
 	fight = OverdriveFight.new(_next_seed(seed_override), false)
 	fight.save_data = save
@@ -148,17 +373,109 @@ func start_normal_pong(level_idx: int = -1, seed_override: int = -1, opponent_id
 	save.write_save()
 	_begin_match("pong", 0.0)
 
-func start_overdrive_run(is_pro: bool = false, beta_boss_id: String = "", seed_override: int = -1) -> void:
+func _next_voice() -> void:
+	save.voice = {"ja": "en", "en": "off", "off": "ja"}[save.voice]
+	save.write_save()
+	sounds.voice.stop()
+	if save.voice != "off":
+		sounds.say("grok", save.voice)
+
+const TETO_LINES: Dictionary = {"good": 15, "bad": 15, "aid": 10} # in each language
+const TETO_APART: float = 1.7 # the last line has to be over
+var _teto_quiet: float = 0.0 # until when she keeps quiet
+var _teto_bag: Dictionary = {"good": [], "bad": [], "aid": []} # Intentional (owner): random, but the 15 go by before one comes back
+var _teto_last: Dictionary = {}
+
+# Intentional (owner): EVERY goal taken gets an insult. She praises one goal out of two, and every boss that falls.
+func _teto_reacts(kind: String, data: Dictionary) -> void:
+	var big: bool = kind in ["boss_ko", "heart_lost", "win", "lose"]
+	if save.voice == "off" or not (big or kind == "goal"):
+		return
+	var good: bool = kind in ["boss_ko", "win"] or (kind == "goal" and int(data.get("side", 0)) == 0)
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now < _teto_quiet - (TETO_APART - 0.5 if big else 0.0) or (good and not big and randf() > 0.5):
+		return
+	var mood: String = "good" if good else ("bad" if fight != null and fight.boss else "aid") # Intentional (owner): normal Pong is where one learns, she comforts him there
+	_teto_quiet = now + TETO_APART
+	sounds.say(mood + str(_teto_draw(mood)), save.voice)
+
+func _teto_draw(mood: String) -> int:
+	var bag: Array = _teto_bag[mood]
+	if bag.is_empty():
+		bag.assign(range(1, int(TETO_LINES[mood]) + 1))
+		bag.shuffle()
+		for k in _teto_last.get(mood, []): # the last ones heard wait at the bottom of the new bag
+			bag.erase(k)
+			bag.push_front(k)
+	var n: int = bag.pop_back()
+	var heard: Array = _teto_last.get(mood, [])
+	heard.append(n)
+	_teto_last[mood] = heard.slice(-int(TETO_LINES[mood]) / 2)
+	return n
+
+const SECOND_LINE: float = 1.15 # "new challenger" is over
+const HELLOS: int = 5
+var _teto_hello: float = 1.2 # she welcomes him once, wary (owner), when the main menu is really there
+
+func _teto_welcome(delta: float) -> void:
+	if _teto_hello <= 0.0 or renderer.menu_name_modal:
+		return
+	_teto_hello -= delta if state == "start" else _teto_hello # already playing: too late to say hello
+	if _teto_hello <= 0.0 and state == "start" and save.voice != "off":
+		sounds.say("hi%d" % randi_range(1, HELLOS), save.voice)
+
+var _teto_round: String = ""
+var _teto_left: Array[String] = []
+
+# Teto announces: OVERDRIVE when the button is pressed, NEW CHALLENGER before every other boss, then what she thinks of him.
+# Intentional (owner): the osu! boss too, and these lines never run into the match.
+func _teto(delta: float) -> void:
+	if state != "fight" or fight == null or not fight.boss:
+		return
+	if fight.intro <= 0.0:
+		_teto_left.clear()
+		if not sounds.voice_name.contains("/good") and not sounds.voice_name.contains("/bad"):
+			sounds.hush(delta)
+	var here: String = "%d %d" % [fight.get_instance_id(), fight.boss_round]
+	if here != _teto_round:
+		_teto_round = here
+		_teto_left.assign(["overdrive" if fight.building else "challenger", fight.ai_id])
+		if not fight.building and SECOND_LINE + sounds.voice_length(fight.ai_id, save.voice) - 0.4 > fight.intro_len:
+			_teto_left.pop_front() # a long line has the whole entrance for itself
+	if _teto_left.is_empty() or save.voice == "off":
+		return
+	var line: String = _teto_left[0]
+	if line == fight.ai_id:
+		var t: float = fight.intro_len - fight.intro
+		if fight.building or t < (SECOND_LINE if sounds.voice.playing and not fight.opening else 0.35):
+			return
+	_teto_left.pop_front()
+	sounds.say(line, "" if line in ["overdrive", "challenger"] else save.voice)
+
+# Presentation mode (debug menu): the chat of the AIs, then the real OVERDRIVE button, then the boss chosen by the owner as number 1.
+var show_first: String = ""
+
+func start_overdrive_run(is_pro: bool = false, beta_boss_id: String = "", seed_override: int = -1, tryout: bool = false) -> void:
+	_end_test()
+	if tryout:
+		_kept = {"fact": trophies.fact.duplicate(true), "stats": save.stats.duplicate(true)}
+		trophies.off = true
+	if beta_boss_id.is_empty() or tryout:
+		_propose()
+		maps.warm()
 	fight = OverdriveFight.new(_next_seed(seed_override), true)
 	fight.locale = locale
 	fight.god_mode = shop.dbg_god
 	fight.forced_variant = forced_variant
 	fight.forced_revival = forced_revival
+	fight.own_course = debug_app or not show_first.is_empty()
+	fight.first_boss = show_first
+	fight.tryout = tryout
 	fight.setup_run(save, is_pro, beta_boss_id)
-	if beta_boss_id.is_empty():
+	if beta_boss_id.is_empty(): # a test changes nothing in the save, and the chat of level 5 still waits for him
 		trophies.fact["red"] = true
-	save.secret["seen"] = true
-	save.write_save()
+		save.secret["seen"] = true
+		save.write_save()
 	_begin_match(fight.song_name, fight.song_from)
 
 # From the menu the chat page opens already finished (owner).
@@ -168,7 +485,8 @@ func open_overdrive() -> void:
 	chat.skip_to_button()
 
 func start_chat(end_chat: bool = false) -> void:
-	var first: bool = not bool(save.secret["seen"])
+	_end_test()
+	var first: bool = not bool(save.secret["seen"]) or not show_first.is_empty()
 	var pro: bool = fight != null and fight.pro
 	paused = false
 	renderer.pause_open = false
@@ -184,7 +502,47 @@ func start_chat(end_chat: bool = false) -> void:
 	music_bank.preload_song("roar") # ready for the click
 	music_bank.play_song("snake", 0.0, true)
 
+# PRESENTATION: the whole chat, the OVERDRIVE scene, then the boss he picked.
+func start_show(boss_id: String) -> void:
+	if boss_id == "mapper" and not MapPack.ready():
+		renderer.menu_map_modal = true
+		return
+	show_first = boss_id
+	if renderer.show_no_chat: # Intentional (owner): the box OVERDRIVE, straight to the scene
+		renderer.crash_from = PongArenaRenderer.SHOW_BOX.get_center()
+		start_overdrive_run()
+		return
+	start_chat(false)
+
+# TEST (owner, 2026-12-26): one click on the menu and OVERDRIVE starts, no chat, no red button, then the same way as a real run. Free, and nothing is earned.
+var _kept: Dictionary = {} # what the player had before a test: the match counts for no trophy, now or later
+func _end_test() -> void:
+	if _kept.is_empty():
+		return
+	trophies.fact = _kept["fact"]
+	save.stats = _kept["stats"]
+	trophies.off = debug_app
+	_kept = {}
+
+var _test_waits: bool = false # his maps are missing: the test starts as soon as the .zip is there
+func start_test(from: String = "test") -> void:
+	if not MapPack.ready():
+		_test_waits = true
+		renderer.menu_map_modal = true
+		return
+	show_first = ""
+	renderer.crash_from = renderer.menu_boxes().get(from, Rect2(200.0, 120.0, 0.0, 0.0)).get_center()
+	start_overdrive_run(false, "mapper", -1, true)
+
 func debug_launch_boss(boss_id: String) -> void:
+	if boss_id == "mapper" and not MapPack.ready():
+		shop.hide()
+		renderer.menu_map_modal = true
+		return
+	show_first = boss_id if shop.dbg_show else ""
+	if shop.dbg_show:
+		start_chat(false)
+		return
 	if not shop.dbg_over:
 		start_normal_pong(save.pong_level, -1, boss_id)
 		return
@@ -200,6 +558,8 @@ func debug_launch_boss(boss_id: String) -> void:
 	fight.order_ids.insert(place, boss_id)
 	fight.from_round = -1
 	fight.beaten = place
+	if shop.dbg_tube >= 0:
+		fight.suno_tk = shop.dbg_tube
 	fight.enter_round(place)
 	if shop.dbg_fast:
 		fight.dropped = true
@@ -214,6 +574,11 @@ func debug_launch_boss(boss_id: String) -> void:
 func _debug_choices() -> void:
 	if fight == null or not fight.trial:
 		return
+	if fight.cheats.has("mapper"):
+		fight.cheats["mapper"].only = shop.dbg_mapper_only
+		fight.cheats["mapper"].force = shop.dbg_mapper_force
+	if fight.cheats.has("suno"):
+		fight.cheats["suno"].force = shop.dbg_suno_force
 	if fight.cheats.has(fight.ai_id):
 		fight.cheats[fight.ai_id].forced_attack = shop.dbg_attack if shop.dbg_attack in fight.cheats[fight.ai_id].attacks() else ""
 	if fight.cheats.has("gemma"):
@@ -252,6 +617,7 @@ func debug_open_screen(name: String) -> void:
 		"chat_plot": start_chat(false)
 		"chat_after": start_chat(true)
 		"menu": return_to_menu()
+		"maps": open_maps()
 
 func _begin_match(song_key: String, from_sec: float) -> void:
 	paused = false
@@ -291,9 +657,11 @@ func _pay_fight_coins() -> void:
 		sounds.play("toast")
 
 func return_to_menu() -> void:
+	_end_test()
 	if fight != null and not fight.over and not fight.auto and fight.score[0] < fight.score[1]:
 		trophies.fact["quit"] = true
 	_pay_fight_coins()
+	show_first = ""
 	paused = false
 	pause_count = 0.0
 	renderer.pause_open = false
@@ -313,7 +681,7 @@ func _build_pause_items() -> Array[Dictionary]:
 	var again_lbl: String = "SUR ? TOUT SERA PERDU" if pause_sure == "again" else ("RECOMMENCER LA COURSE A ZERO" if is_run else "RECOMMENCER")
 	items.append({"label": again_lbl, "action": "again"})
 	items.append({"label": "REGLAGES", "action": "settings"})
-	var menu_lbl: String = ("SUR ? REPRISE AU BOSS %d" % (save.course_at + 1) if save.course_at > 0 else "SUR ? TOUT SERA PERDU") if pause_sure == "menu" else ("ABANDONNER LA COURSE" if is_run else "MENU")
+	var menu_lbl: String = ("SUR ? REPRISE AU BOSS %d" % (save.course_at + 1) if save.course_at > 0 and not debug_app else "SUR ? TOUT SERA PERDU") if pause_sure == "menu" else ("ABANDONNER LA COURSE" if is_run else "MENU")
 	items.append({"label": menu_lbl, "action": "menu"})
 	return items
 
@@ -378,20 +746,15 @@ func _toggle_language() -> void:
 	save.english = locale.english
 	save.write_save()
 
-func _toggle_light() -> void:
-	light_mode = not light_mode
-	save.light_mode = light_mode
-	if light_mode:
-		max_light = false
-		save.max_light = false
-	save.write_save()
-
-func _toggle_rays() -> void:
-	max_light = not max_light
-	save.max_light = max_light
-	if max_light:
-		light_mode = false
-		save.light_mode = false
+func _change_graphics(id: String, dir: int) -> void:
+	if id == "preset":
+		var all: Array[String] = ["LEGER", "NORMAL", "MAX"]
+		var i: int = all.find(save.graphics())
+		save.set_graphics(all[posmod(i + (dir if dir != 0 else 1), 3)] if i >= 0 else "NORMAL")
+	else:
+		save.change_effect(id, dir)
+	light_mode = save.light_mode
+	max_light = save.max_light
 	save.write_save()
 
 func _toggle_sound() -> void:
@@ -413,9 +776,17 @@ func _settings_action(id: String, dir: int = 0) -> void:
 		"arena":
 			save.arena_size = clampi(save.arena_size + 5 * (dir if dir != 0 else 1), 45, 100)
 			save.write_save()
-		"light": _toggle_light()
-		"rays": _toggle_rays()
+		"effects": settings.turn(true)
+		"effects_back": settings.turn(false)
+		"preset", "pulse", "shake", "glow", "floor", "rays": _change_graphics(id, dir)
+		"bubbles":
+			save.bubbles = not save.bubbles
+			save.write_save()
+		"smash":
+			save.click_smash = not save.click_smash
+			save.write_save()
 		"lang": _toggle_language()
+		"voice": _next_voice()
 		"name":
 			settings.hide()
 			ask_name()
@@ -436,7 +807,9 @@ func _settings_mouse(gx: float, gy: float, click: bool) -> void:
 
 func _settings_key(key: int) -> void:
 	var list: Array[Dictionary] = settings.items(save, is_fullscreen())
-	if key == KEY_ESCAPE or key == KEY_R:
+	if key == KEY_ESCAPE and settings.effects:
+		_settings_action("effects_back")
+	elif key == KEY_ESCAPE or key == KEY_R:
 		_close_settings()
 	elif key in [KEY_UP, KEY_W, KEY_Z]:
 		settings.at = posmod(settings.at - 1, list.size())
@@ -505,8 +878,9 @@ func _trigger_pause_item(idx: int) -> void:
 					if fight.trial: # the same boss again, and the real run stays as it is
 						debug_launch_boss(fight.ai_id)
 						return
-					save.clear_course()
-					start_overdrive_run(fight.pro, fight.ai_id if fight.beta else "")
+					if not debug_app:
+						save.clear_course()
+					start_overdrive_run(fight.pro, fight.ai_id if fight.beta else "", -1, fight.tryout)
 				else:
 					start_normal_pong()
 				return
@@ -525,19 +899,19 @@ func _trigger_pause_item(idx: int) -> void:
 
 # Intentional (owner): no pointer while Pong is played, only the paddle. A trick that needs aiming builds its own (BuiltCursor).
 func pointer_hidden() -> bool:
-	if state != "fight" or fight == null or shop.open or settings.open or (paused and pause_count <= 0.0):
+	if state != "fight" or fight == null or maps.open or shop.open or settings.open or (paused and pause_count <= 0.0):
 		return false
 	return fight.boss or fight.intro <= 0.0 # before a normal match, the level is chosen with the mouse
 
 func _process(delta: float) -> void:
 	_sync_music()
 	updater.on_menu = state == "start"
-	var hand: bool = state == "start" and not renderer.menu_hot.is_empty() and not shop.open and not settings.open
+	var hand: bool = not maps.hot.is_empty() if maps.open else state == "start" and not renderer.menu_hot.is_empty() and not shop.open and not settings.open
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hand else Input.CURSOR_ARROW)
 	var pointer: Input.MouseMode = Input.MOUSE_MODE_HIDDEN if pointer_hidden() else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != pointer:
 		Input.mouse_mode = pointer
-	eclat.set_glow_enabled(not light_mode)
+	eclat.set_glow_enabled(save.fx_glow and not light_mode)
 	if get_viewport() != null:
 		var part: float = 0.985 # like the web version
 		if state in ["fight", "end"] and fight != null and not renderer.on_stage():
@@ -552,10 +926,15 @@ func _process(delta: float) -> void:
 		eclat.sync_scene_resolution(DisplayServer.window_get_size(), part)
 	if not renderer.on_stage(): # a trophy waits for the end of the crash and of the entrance
 		trophies.step_toasts(delta)
+	_teto_welcome(delta)
 	var live_play: bool = state == "fight" and fight != null and not fight.auto and not fight.over and not paused and not shop.open and fight.intro <= 0.0
 	trophies.tick(delta, save, live_play, ShopOverlay.cartes(), sounds)
 	if renderer.volume_note_t > 0.0:
 		renderer.volume_note_t = maxf(0.0, renderer.volume_note_t - delta)
+	if maps.open:
+		maps.step(delta)
+	elif maps.veil > 0.0:
+		maps.veil = maxf(0.0, maps.veil - delta / 0.35)
 	if shop.open:
 		renderer.render_frame()
 		renderer.fill_eclat_uniforms(eclat)
@@ -586,17 +965,21 @@ func _process(delta: float) -> void:
 				start_overdrive_run(true)
 			else:
 				return_to_menu()
-	elif state == "fight" and fight != null:
+	elif state == "fight" and fight != null and not maps.open:
 		fight.song_time = music_bank.sample_time()
 		fight.song_clock_live = music_bank.current_song == fight.song_name and music_bank.player.playing and not music_bank.muted and not music_bank.player.stream_paused
 		fight.song_heard_time = music_bank.clock.heard_time() if music_bank.clock != null else fight.song_time
+		fight.song_lag = music_bank.clock.avg_latency if music_bank.clock != null else 0.0
 		# A freeze of the machine must not make the balls jump (the web caps it too).
 		fixed.advance(renderer.game_delta(minf(delta, 0.05)), fight, renderer.snapshot_before_step)
 		renderer.interp_alpha = fixed.alpha()
 		trophies.watch(fight, minf(delta, 0.05))
+		_teto(delta)
+		_ask_song(delta)
 		for ev in fight.take_events():
 			var ek: String = str(ev["kind"])
 			var ed: Dictionary = ev["data"]
+			_teto_reacts(ek, ed)
 			trophies.on_event(ek, ed, fight, save, sounds)
 			if ek == "round_enter":
 				var next_song: String = str(ed.get("song", ""))
@@ -604,6 +987,13 @@ func _process(delta: float) -> void:
 					var from_s: float = float(ed.get("from", 0.0))
 					music_bank.play_song(next_song, from_s, true)
 					clock = music_bank.clock
+			elif ek == "song_tape":
+				music_bank.tape(float(ed["stop"]), float(ed["to"]), float(ed["for"]))
+			elif ek == "spin":
+				music_bank.tape_hand(float(ed["hand"]))
+			elif ek == "song_tape_end":
+				music_bank.tape_end(float(ed["to"]))
+				clock = music_bank.clock
 			elif ek == "song_jump":
 				var next_song: String = str(ed.get("song", ""))
 				var from_s: float = float(ed.get("from", 0.0))
@@ -628,6 +1018,8 @@ func _process(delta: float) -> void:
 					trophies.fact["lag"] = true
 			elif ek == "boss_ko":
 				music_bank.brake()
+				save.coins += ShopOverlay.boss_pay(fight)
+				save.write_save()
 				if not fight.beta:
 					trophies.unlock(save, "b-" + fight.ai_id, sounds)
 					trophies.fact["beaten"] = maxi(int(trophies.fact["beaten"]), int(ed.get("beaten", 0)))
@@ -683,34 +1075,47 @@ func _menu_zone(gx: float, gy: float) -> String:
 	return ""
 
 func _menu_zone_at(gx: float, gy: float) -> String:
-	if gx >= 130.0 and gx < 270.0 and gy >= 163.0 and gy < 183.0:
-		return "play"
-	if gx >= 85.0 and gx < 315.0 and gy >= 90.0 and gy < 104.0:
-		var i: int = int(floor((gx - 85.0) / 46.0))
-		if i >= 0 and i <= save.top_level() and fmod(gx - 85.0, 46.0) < 44.0:
-			return "level%d" % i
-	if save.secret["won"]:
-		if gx >= 62.0 and gx < 194.0 and gy >= 191.0 and gy < 206.0:
-			return "over"
-		if gx >= 206.0 and gx < 338.0 and gy >= 191.0 and gy < 206.0:
-			return "pro"
-	elif (save.secret["seen"] or save.secret["ready"]) and gx >= 120.0 and gx < 280.0 and gy >= 191.0 and gy < 206.0:
-		return "over"
-	if gy >= 215.0 and gy < 232.0:
-		for row in [[12.0, "shop"], [140.0, "album"], [268.0, "settings"]]:
-			if gx >= float(row[0]) and gx < float(row[0]) + 120.0:
-				return str(row[1])
-	if gx >= 300.0 and gx < 400.0 and gy >= 0.0 and gy < 18.0:
-		return "wins"
-	if updater.visible() and gx >= 128.0 and gx < 272.0 and gy < 16.0:
-		return "update"
+	if renderer.menu_map_modal:
+		if PongArenaRenderer.MAP_GET.has_point(Vector2(gx, gy)):
+			return "map-get"
+		return "map-pick" if PongArenaRenderer.MAP_PICK.has_point(Vector2(gx, gy)) else ""
+	var at := Vector2(gx, gy)
+	var boxes: Dictionary = renderer.show_boxes() if renderer.menu_show_modal else renderer.menu_boxes()
+	for z in boxes:
+		if boxes[z].has_point(at) and z != "locked" and not (z.begins_with("level") and int(z.trim_prefix("level")) > save.top_level()):
+			return z
 	return ""
 
 func _handle_menu_click(z: String) -> void:
+	if renderer.menu_map_modal:
+		if z == "map-pick":
+			ask_map()
+		elif z == "map-get":
+			_open_map_page()
+		else:
+			close_map_help()
+		return
 	if renderer.menu_info_modal:
 		renderer.menu_info_modal = false
 		return
-	if z == "play":
+	if renderer.menu_show_modal:
+		if z == "no-chat":
+			renderer.show_no_chat = not renderer.show_no_chat
+			return
+		renderer.menu_show_modal = false
+		if z.begins_with("show-"):
+			start_show(z.trim_prefix("show-"))
+		return
+	if z == "show":
+		renderer.menu_show_modal = true
+	elif z == "test":
+		start_test()
+	elif z == "getmap":
+		if MapPack.ready():
+			start_test("getmap")
+		else:
+			get_map()
+	elif z == "play":
 		start_normal_pong()
 	elif z == "over":
 		open_overdrive()
@@ -731,7 +1136,8 @@ func _handle_menu_click(z: String) -> void:
 		_sync_menu_ui()
 		sounds.play("hit", 0)
 
-# Intentional (owner, 2026-12-26): only the space bar smashes. A click still answers the screens (death, end, chat).
+# Intentional (owner, 2026-12-26): only the space bar smashes, or the click too for who asks it in the settings (SMASH).
+# A click still answers the screens (death, end, chat).
 func _action(by_click: bool = false) -> void:
 	if state == "chat" and chat != null:
 		chat.push(false)
@@ -742,7 +1148,7 @@ func _action(by_click: bool = false) -> void:
 			pass
 		elif fight.intro > 0.0 and fight.intro < 2.4:
 			fight.intro = 0.0
-		elif not by_click:
+		elif not by_click or save.click_smash:
 			fight.swing()
 	elif state == "end":
 		if fight != null and not fight.boss:
@@ -766,6 +1172,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		if maps.open:
+			_maps_move(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+			return
 		if shop.open:
 			shop.scroll(-20.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 20.0)
 			return
@@ -775,6 +1184,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var gx: float = at.x - ArcadeGfx.SIDE
 		var gy: float = at.y
 		renderer.lamp = Vector2(gx, gy)
+		if maps.open:
+			maps.hot = maps.zone(gx, gy)
+			return
 		if shop.open:
 			return
 		if settings.open:
@@ -784,7 +1196,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if pause_count > 0.0:
 				return
 			var idx: int = int(floor((gy - 90.0) / 20.0))
-			if idx != pause_at and gx >= 90.0 and gx <= 310.0 and idx >= 0 and idx < renderer.pause_items.size():
+			if idx != pause_at and gx >= 72.0 and gx <= 328.0 and idx >= 0 and idx < renderer.pause_items.size():
 				pause_at = idx
 				pause_sure = "" # only on another line: a trembling mouse used to cancel the confirmation, again and again
 				_sync_pause_ui()
@@ -803,6 +1215,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif PongArenaRenderer.NAME_LANG.has_point(Vector2(gx, gy)):
 				_toggle_language()
 			return
+		if maps.open:
+			_maps_do(maps.zone(gx, gy))
+			return
 		if shop.open:
 			shop.handle_click(gx, gy, self)
 			_sync_menu_ui()
@@ -820,13 +1235,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			if pause_count > 0.0:
 				return
 			var idx: int = int(floor((gy - 90.0) / 20.0))
-			if gx >= 90.0 and gx <= 310.0 and idx >= 0 and idx < renderer.pause_items.size():
+			if gx >= 72.0 and gx <= 328.0 and idx >= 0 and idx < renderer.pause_items.size():
 				pause_at = idx
 				_trigger_pause_item(idx)
 		elif state == "start":
 			save.stats["click"] = int(save.stats.get("click", 0)) + 1
 			var z: String = _menu_zone(gx, gy)
-			if not z.is_empty() or renderer.menu_info_modal:
+			if not z.is_empty() or renderer.menu_info_modal or renderer.menu_show_modal or renderer.menu_map_modal:
 				_handle_menu_click(z)
 		elif state == "fight" and not fight.boss and not fight.auto and fight.intro > 0.0 and gy > 136.0 and gy < 164.0:
 			_step_level(-1 if gx < 200.0 else 1)
@@ -836,6 +1251,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var ktok: String = "Up" if event.keycode == KEY_UP else ("Down" if event.keycode == KEY_DOWN else ("Left" if event.keycode == KEY_LEFT else ("Right" if event.keycode == KEY_RIGHT else (char(event.unicode).to_lower() if event.unicode >= 32 and event.unicode < 127 else ""))))
 		if not ktok.is_empty():
 			trophies.on_key_token(ktok)
+		if maps.open and event.keycode not in [KEY_F, KEY_F11, KEY_M, KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT]:
+			_maps_key(event.keycode)
+			return
 		if event.keycode == KEY_F2 and debug_mode:
 			if shop.open:
 				shop.hide()
@@ -850,7 +1268,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_fullscreen(not is_fullscreen())
 			return
 		if event.keycode == KEY_F8:
-			_toggle_light()
+			save.set_graphics("NORMAL" if light_mode else "LEGER")
+			light_mode = save.light_mode
+			max_light = save.max_light
+			save.write_save()
 			return
 		if event.keycode == KEY_M:
 			_toggle_sound()
@@ -884,7 +1305,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_trigger_pause_item(pause_at)
 			return
 		if event.keycode == KEY_ESCAPE:
-			if state == "end" or state == "chat":
+			if state == "start":
+				if renderer.menu_map_modal:
+					close_map_help()
+				elif renderer.menu_show_modal:
+					renderer.menu_show_modal = false
+				else:
+					_open_pause()
+			elif state == "end" or state == "chat":
 				return_to_menu()
 			else:
 				_open_pause()
@@ -901,6 +1329,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_sync_menu_ui()
 			elif event.keycode == KEY_O and (save.secret["seen"] or save.secret["ready"]):
 				open_overdrive()
+			elif event.keycode == KEY_T and renderer.menu_boxes().has("test"):
+				start_test()
 			elif event.keycode == KEY_P and save.secret["won"]:
 				start_overdrive_run(true)
 			elif event.keycode == KEY_B:

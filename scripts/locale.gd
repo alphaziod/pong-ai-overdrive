@@ -5,6 +5,9 @@ extends RefCounted
 
 static var _en_dict: Dictionary = {}
 static var _vannes: Dictionary = {}
+static var _number: RegEx
+static var _stars: Array = [] # the longest first: the most precise one wins
+static var _done: Dictionary = {}
 
 var english: bool = false
 
@@ -55,12 +58,54 @@ func text(key: String) -> String:
 	return values[1 if english else 0]
 
 # Translate any French UI/game string to English using anglais.txt (726 entries) + common prefixes.
+# It is asked for every text of every frame: what was found is kept.
 func tr_str(s: String) -> String:
 	if not english or s.is_empty():
 		return s
+	if not _done.has(s):
+		if _done.size() > 3000:
+			_done.clear()
+		_done[s] = _translate(s)
+	return _done[s]
+
+# In the dictionary, "#" is a number and "*" is a name or another text (translated too): "BOSS # SUR #", "MISE A JOUR *".
+func _with_holes(s: String) -> String:
+	if _number == null:
+		_number = RegEx.create_from_string("[0-9]+(?:[.,][0-9]+)?")
+		for key in _en_dict:
+			if str(key).contains("*"):
+				var rule: String = ""
+				for part in str(key).split("*"):
+					rule += ("(.+)" if not rule.is_empty() else "^") + RegEx.create_from_string("[^A-Za-z0-9 #]").sub(part, "\\$0", true)
+				_stars.append([RegEx.create_from_string(rule + "$"), str(_en_dict[key])])
+		_stars.sort_custom(func(a: Array, b: Array) -> bool: return a[0].get_pattern().length() > b[0].get_pattern().length())
+	var found: Array[RegExMatch] = _number.search_all(s)
+	var plain: String = _number.sub(s, "#", true) if not found.is_empty() else s
+	var out: String = ""
+	if _en_dict.has(plain):
+		out = str(_en_dict[plain])
+	else:
+		for rule in _stars:
+			var m: RegExMatch = rule[0].search(plain)
+			if m != null:
+				out = rule[1]
+				for i in range(1, m.get_group_count() + 1):
+					var hole: int = out.find("*")
+					out = out.left(hole) + str(_en_dict.get(m.get_string(i), m.get_string(i))) + out.substr(hole + 1)
+				break
+	for m in found:
+		var at: int = out.find("#")
+		if at >= 0:
+			out = out.left(at) + m.get_string() + out.substr(at + 1)
+	return out
+
+func _translate(s: String) -> String:
 	_ensure_loaded()
 	if _en_dict.has(s):
 		return str(_en_dict[s])
+	var filled: String = _with_holes(s)
+	if not filled.is_empty():
+		return filled
 	# Dynamic prefix/pattern translations used by HUD, pause, shop, chat, and bosses
 	if s.begins_with("TRICHE : "):
 		return "CHEAT: " + _tr_joined(s.substr(9), " + ")
