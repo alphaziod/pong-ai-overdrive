@@ -1,0 +1,16 @@
+shader_type canvas_item;
+// DeepSeek's lantern: the arena is dark, except around the lure and, faintly, around the balls.
+uniform vec2 lamp = vec2(228.0, 134.0);
+uniform float reach = 90.0;
+uniform float night = 0.0;
+uniform vec2 balls[4];
+uniform int ball_count = 0;
+
+void fragment() {
+	vec2 p = vec2(UV.x * 456.0, 46.0 + UV.y * 200.0);
+	float lit = 1.0 - smoothstep(reach * 0.5, reach, distance(p, lamp));
+	for (int i = 0; i < ball_count; i++) {
+		lit = max(lit, 0.72 * (1.0 - smoothstep(4.0, 18.0, distance(p, balls[i]))));
+	}
+	COLOR = vec4(0.004, 0.012, 0.04, night * (1.0 - lit));
+}

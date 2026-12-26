@@ -1,0 +1,16 @@
+.godot/
+build/
+tests/**/*.import
+tests/*.import
+
+# Contenu réservé à la version locale
+assets/music/move.ogg*
+assets/music/tube*
+assets/data/mapper_data.json
+assets/data/suno_tubes.json
+assets/img/*mapper*
+assets/img/osu-*
+assets/img/suno.*
+assets/sfx/osu_*
+scripts/cheats/mapper.gd*
+scripts/cheats/suno.gd*
