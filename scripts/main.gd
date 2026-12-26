@@ -77,6 +77,37 @@ func _ready() -> void:
 	if save.fullscreen:
 		_set_fullscreen(true)
 	music_bank.play_song("chainsaw")
+	if not save.name_known:
+		ask_name()
+
+# edition.js Pseudo: asked by itself at the first start, then with N or in the settings.
+func ask_name() -> void:
+	renderer.menu_name_first = not save.name_known
+	renderer.menu_name_draft = save.player_name if save.name_known else ""
+	renderer.menu_name_modal = true
+
+func _accept_name() -> void:
+	var clean: String = renderer.menu_name_draft.strip_edges()
+	save.player_name = clean if not clean.is_empty() else "USER"
+	save.name_known = true
+	save.write_save()
+	renderer.menu_name_modal = false
+	_sync_menu_ui()
+	sounds.play("start")
+
+func _name_key(event: InputEventKey) -> void:
+	if event.keycode == KEY_ESCAPE:
+		if not renderer.menu_name_first:
+			renderer.menu_name_modal = false
+	elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+		if not event.echo:
+			_accept_name()
+	elif event.keycode == KEY_BACKSPACE:
+		renderer.menu_name_draft = renderer.menu_name_draft.left(-1)
+	elif event.unicode >= 32:
+		for ch in ArcadeGfx.plain(char(event.unicode)):
+			if ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -" and renderer.menu_name_draft.length() < 14:
+				renderer.menu_name_draft += ch
 
 func _next_seed(seed_override: int = -1) -> int:
 	if seed_override >= 0:
@@ -387,8 +418,7 @@ func _settings_action(id: String, dir: int = 0) -> void:
 		"lang": _toggle_language()
 		"name":
 			settings.hide()
-			renderer.menu_name_modal = true
-			renderer.menu_name_draft = save.player_name
+			ask_name()
 		"credits": renderer.menu_info_modal = true
 		"back":
 			_close_settings()
@@ -730,21 +760,9 @@ func _action(by_click: bool = false) -> void:
 		start_normal_pong()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if renderer.menu_name_modal and event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ESCAPE:
-			renderer.menu_name_modal = false
-		elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
-			var clean: String = ArcadeGfx.plain(renderer.menu_name_draft.strip_edges()).substr(0, 14)
-			save.player_name = clean if not clean.is_empty() else "SAYA"
-			save.write_save()
-			renderer.menu_name_modal = false
-			_sync_menu_ui()
-			sounds.play("start")
-		elif event.keycode == KEY_BACKSPACE:
-			if renderer.menu_name_draft.length() > 0:
-				renderer.menu_name_draft = renderer.menu_name_draft.substr(0, renderer.menu_name_draft.length() - 1)
-		elif event.unicode >= 32 and event.unicode < 127 and renderer.menu_name_draft.length() < 14:
-			renderer.menu_name_draft += char(event.unicode).to_upper()
+	if renderer.menu_name_modal and state == "start" and event is InputEventKey:
+		if event.pressed:
+			_name_key(event)
 		return
 
 	if event is InputEventMouseButton and event.pressed and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
@@ -779,6 +797,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var at: Vector2 = eclat.to_game(event.position)
 		var gx: float = at.x - ArcadeGfx.SIDE
 		var gy: float = at.y
+		if renderer.menu_name_modal and state == "start":
+			if PongArenaRenderer.NAME_OK.has_point(Vector2(gx, gy)):
+				_accept_name()
+			elif PongArenaRenderer.NAME_LANG.has_point(Vector2(gx, gy)):
+				_toggle_language()
+			return
 		if shop.open:
 			shop.handle_click(gx, gy, self)
 			_sync_menu_ui()
@@ -892,8 +916,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif event.keycode == KEY_I:
 				renderer.menu_info_modal = true
 			elif event.keycode == KEY_N:
-				renderer.menu_name_modal = true
-				renderer.menu_name_draft = save.player_name
+				ask_name()
 			elif event.keycode == KEY_L:
 				_toggle_language()
 			elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER:

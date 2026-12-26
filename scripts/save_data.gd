@@ -6,7 +6,8 @@ extends RefCounted
 const DEFAULT_PATH: String = "user://pong_overdrive_save.json"
 
 var path: String = DEFAULT_PATH
-var player_name: String = "SAYA"
+var player_name: String = "USER"
+var name_known: bool = false # false: the menu asks for the name, like the web version
 var english: bool = false
 var light_mode: bool = false
 var max_light: bool = false
@@ -45,9 +46,11 @@ func load_save() -> void:
 	if not parsed is Dictionary:
 		return
 	var d: Dictionary = parsed
-	player_name = ArcadeGfx.plain(str(d.get("name", "SAYA")).strip_edges()).substr(0, 14)
+	player_name = ArcadeGfx.plain(str(d.get("name", "USER")).strip_edges()).substr(0, 14)
 	if player_name.is_empty():
-		player_name = "SAYA"
+		player_name = "USER"
+	# "SAYA" was everybody's default name up to v1.0.1: ask those players once.
+	name_known = bool(d.get("name_known", player_name != "SAYA"))
 	english = bool(d.get("english", false))
 	light_mode = bool(d.get("light_mode", false))
 	max_light = bool(d.get("max_light", false))
@@ -86,6 +89,7 @@ func load_save() -> void:
 func write_save() -> void:
 	var data := {
 		"name": player_name,
+		"name_known": name_known,
 		"english": english,
 		"light_mode": light_mode,
 		"max_light": max_light,

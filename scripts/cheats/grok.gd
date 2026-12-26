@@ -8,6 +8,10 @@ extends BossCheat
 const KNOWN: Array[int] = [1, 2, 3, 3, 3]
 const CHAIN: Array[int] = [1, 1, 1, 2, 3]
 const TURN: Array[int] = [50, 90, 130, 170, 190]
+# Intentional (owner): the last gag always leaves this long to react, however fast the ball is.
+const LEAST: float = 0.42
+const FAR: float = 350.0 # his first gag, when he plays several
+const GAP: float = 17.0 # two gags on one ball need this much room, else he plays fewer
 
 var lied: bool = false
 var lie: float = 0.0
@@ -63,11 +67,16 @@ func always(fight: OverdriveFight, dt: float) -> void:
 			b.y -= b.vy * dt
 			stuck -= dt
 			b.meta["grok_stuck"] = stuck
-			if stuck <= 0.0:
+			if stuck <= 0.0 and (b.vx >= 0.0 or fight.ball_left(b) >= LEAST - 0.02): # the fake death can stop a ball right in front of the player
 				var sign_y: float = -1.0 if fight.rng.next() < 0.5 else 1.0
 				b.vy = sign_y * (70.0 + float(fight.rng.next_int(TURN[lv])))
 				fight.emit_sfx("whoosh")
 			continue
+		var chain: int = CHAIN[lv]
+		var at: float = maxf(clampf(24.0 - b.vx * 0.5, 140.0, 300.0), 24.0 - b.vx * LEAST) # where the last gag is played
+		if chain > 1:
+			at = maxf(120.0, 24.0 - b.vx * (LEAST + 0.01))
+			chain = clampi(int((FAR - at) / GAP) + 1, 1, chain)
 		if b.vx > 0.0:
 			b.meta["grok_gag"] = ""
 			b.meta["grok_off"] = 0.0
@@ -82,7 +91,7 @@ func always(fight: OverdriveFight, dt: float) -> void:
 				if forced_gag.is_empty() and CHAIN[lv] > 1: # never the same twice, and the drunk one comes last
 					if n == 0:
 						pick = str(pool[fight.rng.next_int(2)])
-					elif pick == str(b.meta.get("grok_last", "")) or (pick == "hips" and n < CHAIN[lv] - 1):
+					elif pick == str(b.meta.get("grok_last", "")) or (pick == "hips" and n < chain - 1):
 						pick = "turn" if str(b.meta.get("grok_last", "")) == "stop" else "stop"
 				b.meta["grok_last"] = pick
 				b.meta.erase("km_bend")
@@ -95,10 +104,8 @@ func always(fight: OverdriveFight, dt: float) -> void:
 		var gag: String = str(b.meta.get("grok_gag", ""))
 		if gag == "hips":
 			_hips(b, dt)
-		var at: float = clampf(24.0 - b.vx * 0.5, 140.0, 300.0)
 		if CHAIN[lv] > 1:
-			at = clampf(24.0 - b.vx * 0.43, 120.0, 280.0)
-			at = lerpf(at, 330.0, maxf(0.0, float(CHAIN[lv] - 1 - int(b.meta.get("grok_n", 0)))) / float(CHAIN[lv]))
+			at = lerpf(at, maxf(at, FAR), maxf(0.0, float(chain - 1 - int(b.meta.get("grok_n", 0)))) / float(chain))
 		if (gag == "stop" or gag == "turn") and b.x < at:
 			if gag == "stop":
 				b.meta["grok_stuck"] = 0.45
@@ -110,7 +117,7 @@ func always(fight: OverdriveFight, dt: float) -> void:
 				b.vy = -sy * (90.0 + float(fight.rng.next_int(TURN[lv])))
 				fight.emit_word("NOPE", "#ffffff", 4.0, 90.0)
 			b.meta["grok_n"] = int(b.meta.get("grok_n", 0)) + 1
-			b.meta["grok_gag"] = "" if grok_on and forced_gag.is_empty() and int(b.meta["grok_n"]) < CHAIN[lv] else "done"
+			b.meta["grok_gag"] = "" if grok_on and forced_gag.is_empty() and int(b.meta["grok_n"]) < chain else "done"
 			fight.emit_sfx("laugh")
 			fight.emit_bang(b.x, b.y, "#aeb9c9", 2)
 

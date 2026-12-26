@@ -6,7 +6,7 @@ extends BossCheat
 # By level: how far the ball is swiped, how often, and the time that is always left after it.
 const SWIPE: Array[float] = [40.0, 56.0, 78.0, 78.0, 96.0]
 const EVERY: Array[float] = [1.5, 1.25, 1.0, 0.8, 0.55]
-const LEFT: Array[float] = [0.6, 0.48, 0.42, 0.38, 0.36]
+const LEFT: Array[float] = [0.6, 0.5, 0.46, 0.44, 0.42] # Intentional (owner): never less than 0.42 s
 
 var swipe_t: float = 0.0
 var swipe_d: int = 1

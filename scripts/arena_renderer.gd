@@ -44,7 +44,10 @@ var menu_pro_won: bool = false
 var menu_info_modal: bool = false
 var menu_name_modal: bool = false
 var menu_name_draft: String = ""
-var player_name: String = "SAYA"
+var menu_name_first: bool = false # first start: no way out without a name
+const NAME_OK := Rect2(150.0, 132.0, 100.0, 24.0)
+const NAME_LANG := Rect2(160.0, 184.0, 80.0, 16.0)
+var player_name: String = "USER"
 var pause_open: bool = false
 var pause_at: int = 0
 var pause_count: float = 0.0
@@ -681,12 +684,23 @@ func _draw_menu() -> void:
 		g.global_alpha = 0.92
 		gfx.rect(0.0, 0.0, ArcadeGfx.W, ArcadeGfx.H, "#04050f")
 		g.global_alpha = 1.0
-		gfx.mid("TON PSEUDO ?", 200.0, 74.0, ArcadeGfx.N["cy"], 3.0, "#000000")
-		gfx.rect(110.0, 108.0, 180.0, 26.0, ArcadeGfx.N["cy"])
-		gfx.rect(112.0, 110.0, 176.0, 22.0, "#0a0f26")
-		var show_name: String = menu_name_draft + ("_" if fposmod(now * 2.0, 2.0) < 1.0 else "")
-		gfx.mid(show_name, 200.0, 116.0, ArcadeGfx.P["text"], 2.0)
-		gfx.mid("ENTREE : VALIDER  -  ECHAP : ANNULER", 200.0, 152.0, ArcadeGfx.P["muted"])
+		gfx.mid("TON PSEUDO ?", 200.0, 52.0, ArcadeGfx.N["cy"], 4.0, "#000000")
+		gfx.rect(110.0, 94.0, 180.0, 26.0, ArcadeGfx.N["cy"])
+		gfx.rect(112.0, 96.0, 176.0, 22.0, "#0a0f26")
+		if menu_name_draft.is_empty():
+			gfx.mid("PSEUDO", 200.0, 102.0, "#3d4775", 2.0)
+		else:
+			gfx.mid(menu_name_draft, 200.0, 102.0, ArcadeGfx.P["text"], 2.0)
+		if fposmod(now * 2.0, 2.0) < 1.0:
+			var end_x: float = 200.0 if menu_name_draft.is_empty() else 201.0 + gfx.raw_text_width(menu_name_draft, 2.0) * 0.5
+			gfx.rect(end_x, 111.0 if not menu_name_draft.is_empty() else 114.0, 8.0, 2.0, ArcadeGfx.N["cy"])
+		gfx.rect(NAME_OK.position.x, NAME_OK.position.y, NAME_OK.size.x, NAME_OK.size.y, "#3dffb0")
+		gfx.mid("JOUER", 200.0, 137.0, ArcadeGfx.N["ink"], 3.0)
+		gfx.mid("LAISSE VIDE POUR T'APPELER USER", 200.0, 166.0, ArcadeGfx.P["muted"])
+		gfx.rect(NAME_LANG.position.x, NAME_LANG.position.y, NAME_LANG.size.x, NAME_LANG.size.y, "#ffe45c")
+		gfx.rect(NAME_LANG.position.x + 1.0, NAME_LANG.position.y + 1.0, NAME_LANG.size.x - 2.0, NAME_LANG.size.y - 2.0, "#0a0f26")
+		gfx.mid("FRANCAIS" if gfx.locale != null and gfx.locale.english else "ENGLISH", 200.0, 189.0, "#ffe45c")
+		gfx.mid("ENTREE : VALIDER" if menu_name_first else "ENTREE : VALIDER  -  ECHAP : ANNULER", 200.0, 212.0, ArcadeGfx.P["muted"])
 
 # ---------- Overdrive helpers: reference-2/maquette-arcade/overdrive.js:265-282 ----------
 func _tag_size(n: String) -> float:
