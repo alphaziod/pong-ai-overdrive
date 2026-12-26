@@ -2,7 +2,14 @@
 
 Un jeu d’arcade de Saya. Affronte 20 boss dans une partie de Pong où chaque adversaire impose sa propre règle.
 
-## Jouer
+## Télécharger
+
+Récupère la dernière version dans la section [Releases](https://github.com/alphaziod/pong-ai-overdrive/releases) :
+
+- **Linux (AppImage)** : `Pong-AI-Overdrive-x86_64.AppImage` (`chmod +x` puis lancer)
+- **Windows (x86_64)** : `Pong-AI-Overdrive-Windows-x86_64.exe`
+
+## Jouer depuis les sources
 
 Ouvre `project.godot` avec Godot 4.8 et appuie sur **F5**. Déplace la souris pour guider la raquette et clique pour smasher. **Échap** met la partie en pause.
 

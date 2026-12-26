@@ -41,7 +41,6 @@ var menu_total_wins: int = 102
 var menu_seen_overdrive: bool = true
 var menu_won_overdrive: bool = false
 var menu_pro_won: bool = false
-var menu_been: bool = false
 var menu_info_modal: bool = false
 var menu_name_modal: bool = false
 var menu_name_draft: String = ""
@@ -665,12 +664,6 @@ func _draw_menu() -> void:
 	if game.debug_mode:
 		gfx.mid("F2 : DEBUG", 200.0, 6.0, "#c8ff3d")
 	gfx.right("S : SUCCES %d / %d" % [menu_wins, menu_total_wins], ArcadeGfx.W - 8.0, 6.0, "#ffffff" if menu_hot == "wins" else ArcadeGfx.P["sun"])
-	if menu_been:
-		var on: bool = menu_hot == "beta"
-		gfx.rect(8.0, 191.0, 48.0, 15.0, "#ff8a3d")
-		if not on:
-			gfx.rect(9.0, 192.0, 46.0, 13.0, "#2a1408")
-		gfx.mid("BETA", 32.0, 196.0, ArcadeGfx.N["ink"] if on else "#ff8a3d")
 	if menu_name_modal:
 		g.global_alpha = 0.92
 		gfx.rect(0.0, 0.0, ArcadeGfx.W, ArcadeGfx.H, "#04050f")

@@ -90,7 +90,6 @@ func _sync_menu_ui() -> void:
 	renderer.menu_seen_overdrive = bool(save.secret["seen"]) or bool(save.secret["ready"])
 	renderer.menu_won_overdrive = bool(save.secret["won"])
 	renderer.menu_pro_won = bool(save.secret["pro"])
-	renderer.menu_been = save.has_been_overdrive()
 	renderer.player_name = save.player_name
 
 # Backward-compatible entry point (starts single rank-3 ChatGPT fight for Mission 1 tests).
