@@ -9,6 +9,7 @@ const NOSE: float = PI * 0.5
 const DRIVE: Array[float] = [70.0, 90.0, 110.0, 150.0, 175.0]
 const LANES: Array[int] = [1, 1, 2, 2, 2]
 const SEND: Array[float] = [400.0, 480.0, 540.0, 580.0, 620.0]
+const RUSH: Array[float] = [280.0, 320.0, 370.0, 420.0, 470.0] # the taxi that drives into the goal
 const WEDDING: float = 0.005
 const LANDS: float = 1.05
 const CAT_SPRITE: Array[String] = [
@@ -32,7 +33,7 @@ const SCENES: Array[Dictionary] = [
 const RIDE_INFO: Dictionary = {
 	"marry": {"n": "EPOUSER LA BALLE", "say": ""},
 	"wall": {"n": "LE MUR", "say": "OUPS. ACCIDENT."},
-	"turbo": {"n": "FONCER SUR TOI", "say": "DESOLE, C'EST LES MATHS."},
+	"turbo": {"n": "FONCER DANS LE BUT", "say": "DESOLE, C'EST LES MATHS."},
 	"brake": {"n": "FREINER TROP TARD", "say": "ABS EN OPTION."},
 	"drift": {"n": "DERAPER", "say": "DRIFT !"},
 	"cat": {"n": "EVITER LE CHAT", "say": "LE CHAT VA BIEN."},
@@ -89,8 +90,6 @@ func clear(fight: OverdriveFight) -> void:
 	skid.clear()
 	husks.clear()
 	back_t = 0.0
-	for b in fight.balls:
-		b.meta.erase("ernie_free")
 
 func free_ride(fight: OverdriveFight) -> void:
 	if not ride.is_empty():
@@ -180,7 +179,7 @@ func _run_ride(fight: OverdriveFight, r: Dictionary, c: Dictionary, dt: float) -
 			ride = {}
 			c["x"] = float(c["home"])
 			c["ko"] = 2.5
-			if fight.balls.is_empty():
+			if fight.balls.is_empty() and not fight.ball_hidden():
 				fight.pot.clear()
 				fight.rally = 0
 				fight.chain = 0
@@ -203,17 +202,20 @@ func _run_ride(fight: OverdriveFight, r: Dictionary, c: Dictionary, dt: float) -
 			_shot(fight, r, 1.0, 110.0 + float(fight.rng.next_int(100)), -int(d_dir))
 			_wreck(fight, c, float(r["rot"]))
 		"turbo":
-			_turn_to(r, NOSE + clampf((float(c["y"]) - fight.me) / 160.0, -0.3, 0.3), dt, 8.0)
-			if u < 0.5:
+			# Intentional (owner): it does not run the player over, it drives into the goal, far from his paddle. He has to stop it.
+			var fast: float = RUSH[fight.level()]
+			if u < 0.5: # it revs up and looks for the hole
+				r["goal"] = move_toward(float(r.get("goal", c["y"])), 76.0 if fight.me > 146.0 else 216.0, 420.0 * dt)
 				c["x"] = float(c["x"]) + 34.0 * (0.5 - u) * 2.0 * dt
-				c["y"] = float(c["y"]) + clampf(fight.me - float(c["y"]), -150.0 * dt, 150.0 * dt)
+				_turn_to(r, NOSE + clampf((float(c["y"]) - float(r["goal"])) / 220.0, -0.6, 0.6), dt, 8.0)
 				if fight.extra_rng.next() < dt * 90.0:
 					_smoke(fight, float(c["x"]) + 20.0, float(c["y"]) + float(fight.extra_rng.next_int(13) - 6), 1, "#cfd4e6", 50.0)
 				return
-			var rv: float = minf(500.0, float(r.get("v", 90.0)) + 800.0 * dt)
+			var rv: float = minf(fast, float(r.get("v", 90.0)) + 1100.0 * dt)
 			r["v"] = rv
+			var left: float = maxf(1.0, float(c["x"]) - 44.0)
+			c["y"] = clampf(float(c["y"]) + (float(r["goal"]) - float(c["y"])) * minf(1.0, rv * dt / left), 58.0, 234.0)
 			c["x"] = float(c["x"]) - rv * dt
-			c["y"] = clampf(float(c["y"]) + clampf(fight.me - float(c["y"]), -40.0 * dt, 40.0 * dt), 58.0, 234.0)
 			_tyres(c, float(r["rot"]))
 			if fight.extra_rng.next() < dt * 90.0:
 				_smoke(fight, float(c["x"]) + 22.0, float(c["y"]) + float(fight.extra_rng.next_int(9) - 4), 1, "#ff9a3d" if fight.extra_rng.next_int(2) != 0 else "#fff2b0", 34.0)
@@ -227,28 +229,23 @@ func _run_ride(fight: OverdriveFight, r: Dictionary, c: Dictionary, dt: float) -
 			b.trail.clear()
 			b.clear_miss()
 			b.y = clampf(float(c["y"]), 54.0, 238.0)
+			b.fire = 1 if is_smash else 0 # a goal costs 1
 			if not is_hit:
 				b.x = 12.0
 				b.vx = -400.0
 				b.vy = 0.0
-				b.fire = 1
 			else:
 				var v: float = fight.pace()
 				b.x = 26.0
 				b.vx = minf(780.0, v * 1.45) if is_smash else v
 				b.vy = (1.0 if fight.rng.next_int(2) != 0 else -1.0) * (60.0 + float(fight.rng.next_int(150)))
-				b.fire = 1 if is_smash else 0
 				fight.rally += 1
 				fight.hit[0] = 0.15
 				fight.pot.append(2 if is_smash else 1) # like any smash
+				fight.strike = 0.0 if is_smash else fight.strike
+				fight.emit_word("TAXI DETRUIT !" if is_smash else "TAXI ARRETE !", ArcadeGfx.P["ok"], 4.0 if is_smash else 3.0, 90.0)
 				if is_smash:
-					b.meta["ernie_free"] = true
-					fight.strike = 0.0
-					fight.emit_word("TAXI DETRUIT !", ArcadeGfx.P["ok"], 4.0, 90.0)
-				else:
-					fight.score[1] = maxi(fight.score[1], mini(fight.limit(1) - 1, fight.score[1] + 1))
-					fight.emit_word("RENVERSE ! -1 PV", ArcadeGfx.P["red"], 3.0, 96.0)
-					fight.emit_sfx("boom")
+					fight.feat("m-ernie")
 			_wreck(fight, c, float(r["rot"]), 2.4)
 		"brake":
 			var is_hold: bool = bool(r.get("hold", false))
@@ -335,7 +332,8 @@ func _run_ride(fight: OverdriveFight, r: Dictionary, c: Dictionary, dt: float) -
 				return
 			var b: PongBall = _shot(fight, r, 1.0, 40.0 + float(fight.rng.next_int(60)), -1)
 			var q: PongBall = fight.make_ball(b.x, b.y, b.vx * 0.72, 50.0 + float(fight.rng.next_int(80)))
-			fight.balls.append(q)
+			if fight.balls.size() < 2 and not fight.ball_hidden(): # never a third ball, with the trick of another AI
+				fight.balls.append(q)
 			_wreck(fight, c, float(r["rot"]))
 			_wreck(fight, o, PI if float(o["y"]) > 146.0 else 0.0)
 
@@ -371,10 +369,6 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			kept_husks.append(q)
 	husks = kept_husks
 
-	for b in fight.balls:
-		if fight.coming(b):
-			b.meta["ernie_free"] = false
-
 	if ride.is_empty():
 		for c in cabs:
 			c["nap"] = float(c["nap"]) - dt
@@ -395,12 +389,11 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			if hit_idx < 0:
 				continue
 			var b: PongBall = fight.balls[hit_idx]
-			if b.fire != 0 and (bool(b.meta.get("ernie_free", false)) or fight.rng.next() < 0.5):
+			if b.fire != 0 and smash_wins(fight):
 				_wreck(fight, c, 0.0 if float(c["v"]) > 0.0 else PI)
 				fight.emit_word("TAXI DETRUIT !", ArcadeGfx.P["ok"], 3.0, 110.0)
+				fight.feat("m-ernie")
 				continue
-			if b.fire != 0:
-				fight.emit_word("MEME PAS MAL !", "#ff7a3d", 3.0, 112.0)
 			var pool: Array[int] = []
 			for si in range(SCENES.size()):
 				if si != last_scene:
@@ -416,6 +409,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 				if o != c:
 					others.append(o)
 			fight.balls.remove_at(hit_idx)
+			let_go(b)
 			c["y"] = clampf(float(c["y"]), 86.0, 210.0)
 			for o in others:
 				if not (float(o["ko"]) > 0.0) and float(o["y"]) > 50.0 and float(o["y"]) < 242.0:
@@ -484,6 +478,10 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		return
 	ride["u"] = float(ride["u"]) + dt
 	_run_ride(fight, ride, rc, dt)
+	if ride.is_empty(): # Intentional (owner): they swallow one ball, then they all leave
+		cabs.clear()
+		if fight.active_cheats.has("ernie"):
+			fight.active_cheats["ernie"] = minf(float(fight.active_cheats["ernie"]), 0.6)
 
 static func _lit_choice(r: Dictionary) -> int:
 	var rt: float = float(r["t"])
@@ -663,8 +661,9 @@ func _draw_track(fight: OverdriveFight, gfx: ArcadeGfx, g: Canvas2D, r: Dictiona
 	if not is_go:
 		_draw_scene_prop(gfx, g, int(r["scene"]), x0, y0, now)
 	var q_rad: float = 9.0 + sin(now * 8.0)
+	var hole: float = float(r["goal"]) if r.has("goal") else (76.0 if fight.me > 146.0 else 216.0) # where it will try to score
 	g.save()
-	g.translateXY(18.0, fight.me)
+	g.translateXY(18.0, hole if end_kind == "turbo" else fight.me)
 	g.rotateRad(now * 1.5)
 	for i in range(4):
 		g.set_fill("#ffd34d" if i % 2 != 0 else "#0a0c18")
@@ -693,7 +692,7 @@ func _draw_track(fight: OverdriveFight, gfx: ArcadeGfx, g: Canvas2D, r: Dictiona
 		"wall":
 			pts = [Vector2(x0, y0), Vector2(x0, 232.0 if rd > 0.0 else 60.0), Vector2(40.0, y0 - rd * 10.0)]
 		"turbo":
-			pts = [Vector2(x0, y0), Vector2(34.0, fight.me)]
+			pts = [Vector2(x0, y0), Vector2(20.0, hole)]
 		"brake":
 			pts = [Vector2(x0, y0), Vector2(158.0, y0), Vector2(34.0, y0 + 14.0)]
 		"cat":
@@ -751,8 +750,8 @@ func _draw_track(fight: OverdriveFight, gfx: ArcadeGfx, g: Canvas2D, r: Dictiona
 func draw(fight: OverdriveFight, renderer: PongArenaRenderer, now: float) -> void:
 	var gfx: ArcadeGfx = renderer.gfx
 	var g: Canvas2D = renderer.canvas
-	if ride.is_empty():
-		renderer.tell("SMASH : 1 CHANCE SUR 2 DE LE DETRUIRE", "#ffd34d")
+	if ride.is_empty() and not cabs.is_empty():
+		renderer.tell("UN SMASH LE DETRUIT RAREMENT", "#ffd34d")
 	g.save()
 	g.begin_path()
 	g.rect_path(-ArcadeGfx.SIDE, 46.0, ArcadeGfx.WW, 200.0)

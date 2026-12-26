@@ -180,6 +180,9 @@ func bonus(pickup: Dictionary, side: int, ball: PongBall) -> void:
 		lag = 0.0 if side == 1 else 2.6
 	_event("bonus", {"kind": kind, "side": side, "x": ball.x, "y": ball.y})
 
+func can_take(_ball: PongBall) -> bool:
+	return true
+
 func spawn_gift() -> void:
 	var kinds: Array[String] = ["fork", "sudo", "over", "lag"]
 	gift = {
@@ -243,7 +246,7 @@ func step(dt: float = 1.0 / 260.0) -> void:
 			ball.vy = -ball.vy
 			ball.y = clampf(ball.y, TOP + 4.0, BOTTOM - 4.0)
 			_event("wall", {"x": ball.x, "y": ball.y})
-		if not gift.is_empty() and not ball.fresh:
+		if not gift.is_empty() and not ball.fresh and absf(ball.vx) > 60.0 and can_take(ball): # a ball held by a trick takes nothing: FORK() left two balls that never moved
 			var dx: float = ball.x - float(gift["x"])
 			var dy: float = ball.y - float(gift["y"])
 			if sqrt(dx * dx + dy * dy) < 15.0:

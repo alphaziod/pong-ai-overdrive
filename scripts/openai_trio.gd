@@ -49,6 +49,7 @@ func start(fight: OverdriveFight, ball: PongBall) -> void:
 		"end": LEAD[lv] + float(swaps.size()) * SHUFFLE + fight.extra_rng.next() * (0.75 if lv < 3 else 0.35),
 		"speed": maxf(absf(ball.vx), fight.pace()),
 	}
+	BossCheat.let_go(ball)
 	fight.balls.erase(ball)
 	fight._event("trio_start", {"real": current["real"], "positions": positions.duplicate()})
 

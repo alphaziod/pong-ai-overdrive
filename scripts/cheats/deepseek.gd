@@ -3,6 +3,8 @@ extends BossCheat
 # DeepSeek, 4000 m down (owner, 2026-12-25). Two skills of 3 exchanges, never together:
 # - lanterne: the lure of a deep-sea fish lights the middle, everything else is dark. The ball keeps a faint glow and bubbles.
 # - tentacules: two tentacles in his half help him like pinball flippers. They coil before they hit, and the way out is shown.
+#   They also catch the player's ball and send it back themselves (owner, 2026-12-26).
+# In the dark the paddles and the ball are almost hidden (owner, 2026-12-26).
 
 const ANCHOR_X: float = 292.0
 const GLOW: String = "#5b78ff"
@@ -10,6 +12,7 @@ const GLOW: String = "#5b78ff"
 var dark: float = 0.0 # 0 normal, 1 night
 var swing_t: float = 0.0
 var out: float = 0.0 # how far the tentacles came out
+const REPLY: Array[float] = [0.5, 0.6, 0.75, 0.9, 1.0] # how often they send the ball back in his place, by level
 const RELAY: float = 470.0 # speed from arm to arm, then to the player: 0.45 s
 
 var plan: Dictionary = {} # the hit that is coming
@@ -28,6 +31,9 @@ func start(fight: OverdriveFight) -> void:
 	choose(fight)
 	plan.clear()
 	fight.emit_sfx("alarm" if attack == "lanterne" else "crush")
+
+func outplayed(_fight: OverdriveFight) -> bool:
+	return attack == "lanterne" and dark > 0.5
 
 func clear(_fight: OverdriveFight) -> void:
 	attack = ""
@@ -53,16 +59,23 @@ func step(fight: OverdriveFight, _dt: float) -> void:
 		var x: float = clampf(b.x - v * coil, 215.0, 345.0)
 		var y: float = b.y + b.vy * (b.x - x) / maxf(1.0, v)
 		plan = {"ball": b, "from": b.x, "x": x, "arm": 0 if y < 146.0 else 1, "to": aim(fight, 25.0, 60.0, 80.0, 150.0), "relay": relay}
+	elif b != null and turn == 2 and fight.rng.next() < REPLY[fight.level()]:
+		var bx: float = 250.0 + fight.rng.next() * 40.0
+		var wave: float = fposmod(b.y + b.vy * (bx - b.x) / maxf(1.0, b.vx) - 50.0, 384.0)
+		var by: float = 50.0 + minf(wave, 384.0 - wave)
+		plan = {"ball": b, "from": b.x, "x": bx, "y": by, "arm": 0 if by < 146.0 else 1, "to": aim(fight, 25.0, 60.0, 80.0, 150.0), "back": true}
 	if plan.is_empty():
 		return
 	var ball: PongBall = plan["ball"]
-	if not fight.balls.has(ball) or ball.vx > 0.0:
+	if plan.has("back"):
+		_send_back(fight, ball)
+	elif not fight.balls.has(ball) or ball.vx > 0.0 or ball.x < 190.0: # too close to the player: too late
 		plan.clear()
 	elif ball.x <= float(plan["x"]):
 		whip = {"arm": plan["arm"], "at": Vector2(ball.x, ball.y), "t": 0.0}
-		if bool(plan.get("relay", false)): # to the other arm, which shoots at the player
+		if bool(plan.get("relay", false)) and ball.x > 268.0: # to the other arm, which shoots at the player
 			var arm: int = 1 - int(plan["arm"])
-			var meet := Vector2(238.0, 100.0 if arm == 0 else 192.0)
+			var meet := Vector2(minf(238.0, ball.x - 60.0), 100.0 if arm == 0 else 192.0)
 			ball.vx = -RELAY
 			ball.vy = (meet.y - ball.y) * RELAY / maxf(1.0, ball.x - meet.x)
 			ball.fire = 0
@@ -76,6 +89,22 @@ func step(fight: OverdriveFight, _dt: float) -> void:
 		shoot(fight, ball, ball.x, ball.y, RELAY if plan.has("last") else clampf(absf(ball.vx) * 1.25, 330.0, lerpf(380.0, 600.0, hardness(fight))), float(plan["to"]))
 		ball.meta["tint"] = GLOW
 		plan.clear()
+		fight.shake = 0.35
+		fight.emit_bang(ball.x, ball.y, GLOW, 2)
+		fight.emit_sfx("smash")
+
+# The player's ball never reaches the boss: this hit is the boss's one, so the exchange goes on.
+func _send_back(fight: OverdriveFight, ball: PongBall) -> void:
+	if not fight.balls.has(ball) or ball.vx <= 0.0:
+		plan.clear()
+	elif ball.x >= float(plan["x"]):
+		whip = {"arm": plan["arm"], "at": Vector2(ball.x, ball.y), "t": 0.0}
+		shoot(fight, ball, ball.x, ball.y, minf(clampf(fight.pace(), 330.0, lerpf(380.0, 600.0, hardness(fight))), (ball.x - 24.0) / 0.42), float(plan["to"]))
+		ball.meta["tint"] = GLOW
+		plan.clear()
+		turn = 3
+		fight.rally += 1
+		fight.pot.append(1)
 		fight.shake = 0.35
 		fight.emit_bang(ball.x, ball.y, GLOW, 2)
 		fight.emit_sfx("smash")
@@ -100,7 +129,11 @@ func lamp_reach(fight: OverdriveFight) -> float:
 	return lerpf(98.0, 66.0, hardness(fight))
 
 func night(fight: OverdriveFight) -> float:
-	return dark * lerpf(0.9, 0.97, hardness(fight))
+	return dark * lerpf(0.94, 0.985, hardness(fight))
+
+# How much of the ball is left in the dark, out of the light of the lure.
+func ball_seen(fight: OverdriveFight) -> float:
+	return lerpf(0.36, 0.2, hardness(fight))
 
 # ---------- drawing ----------
 func draw_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: float) -> void:
@@ -110,7 +143,7 @@ func draw_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: float)
 	var g: Canvas2D = renderer.canvas
 	if not plan.is_empty(): # the way out: all of it at the beginning, only the direction later
 		var ball: PongBall = plan["ball"]
-		var from := Vector2(float(plan["x"]), ball.y + ball.vy * (ball.x - float(plan["x"])) / maxf(1.0, absf(ball.vx)))
+		var from := Vector2(float(plan["x"]), float(plan.get("y", ball.y + ball.vy * (ball.x - float(plan["x"])) / maxf(1.0, absf(ball.vx)))))
 		from.y = clampf(from.y, 50.0, 242.0)
 		var end := Vector2(24.0, float(plan["to"]))
 		g.global_alpha = 0.6
@@ -135,7 +168,9 @@ func _draw_arm(gfx: ArcadeGfx, g: Canvas2D, arm: int, now: float) -> void:
 		length = lerpf(length, base.distance_to(whip["at"]), stiff)
 	elif not plan.is_empty() and int(plan["arm"]) == arm:
 		var ball: PongBall = plan["ball"]
-		coil = clampf((float(plan["from"]) - ball.x) / maxf(1.0, float(plan["from"]) - float(plan["x"])), 0.0, 1.0)
+		coil = clampf(absf(float(plan["from"]) - ball.x) / maxf(1.0, absf(float(plan["from"]) - float(plan["x"]))), 0.0, 1.0)
+		if plan.has("back"): # it waits, then coils when the ball is near
+			coil = clampf(coil * 2.0 - 1.0, 0.0, 1.0)
 		toward = toward.lerp(Vector2(ball.x, ball.y), 0.6)
 		length = 96.0
 	length *= out
@@ -178,7 +213,7 @@ func draw_post_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: f
 		var x: float = spec[0]
 		var y: float = float(spec[1]) - float(spec[2])
 		var h: float = float(spec[2]) * 2.0
-		g.global_alpha = 0.75 * dark
+		g.global_alpha = lerpf(0.3, 0.14, hardness(fight)) * dark
 		gfx.rect(x, y, 8.0, 1.0, spec[3])
 		gfx.rect(x, y + h, 8.0, 1.0, spec[3])
 		gfx.rect(x, y, 1.0, h, spec[3])
@@ -186,6 +221,6 @@ func draw_post_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: f
 	for b in fight.balls:
 		for i in range(2, b.trail.size(), 3):
 			var p: Vector2 = b.trail[i]
-			g.global_alpha = 0.55 * dark * (1.0 - float(i) / 24.0)
+			g.global_alpha = 0.22 * dark * (1.0 - float(i) / 24.0)
 			gfx.rect(p.x + sin(now * 6.0 + float(i)) * 3.0, p.y - float(i) * 0.9, 2.0, 2.0, "#bfe8ff")
 	g.global_alpha = 1.0

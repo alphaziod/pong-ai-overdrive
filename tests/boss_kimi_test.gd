@@ -1,5 +1,5 @@
 extends SceneTree
-# Kimi: small paddle, press (height / 1.5 for 3 exchanges), clumsy ghost that only a smash removes.
+# Kimi: press (height / 1.5 for 3 exchanges), clumsy ghost that only a smash removes.
 var failed: bool = false
 func check(ok: bool, msg: String) -> void:
 	if not ok:
@@ -28,7 +28,7 @@ func _initialize() -> void:
 	for n in range(20):
 		var f := make("presse", n % 5, 10 + n)
 		var c: KimiCheat = f.cheats["kimi"]
-		check(f.half(0) == KimiCheat.SMALL[f.level()], "small paddle")
+		check(f.half(0) == 18.0, "the player keeps his paddle (owner)")
 		f.balls.clear()
 		f.balls.append(PongBall.new(200.0, 60.0 + float(n * 8), 300.0, 120.0))
 		var t: float = 0.0
@@ -73,11 +73,26 @@ func _initialize() -> void:
 			if had and not c.ghost.is_empty() and c.ghost["ball"] == null:
 				caught += 1
 				var b: PongBall = f.balls[-1]
-				check(b.vx < 0.0 and absf(b.vx) <= 331.0 and b.fire == 0, "it throws the ball back softly")
+				check(b.vx < 0.0 and b.fire == 0 and b.meta.has("km_bend"), "it throws the ball back on a curve")
+				check(b.vx <= -390.0 or b.x < 200.0, "a real ball, not a gift: %.0f" % b.vx)
+				check(f.ball_left(b) > 0.4, "time to go there: %.2f s" % f.ball_left(b))
+				var to: float = b.meta["km_bend"]["to"]
+				var far: float = 0.0
+				var ways: int = 0
+				var up: float = 0.0
+				while b.vx < 0.0 and b.x > 26.0 and f.balls.has(b):
+					var y0: float = b.y
+					b.x += b.vx * DT
+					KimiCheat._bend(b)
+					far = maxf(far, absf(b.y - y0))
+					if signf(b.y - y0) != up and b.y != y0:
+						up = signf(b.y - y0)
+						ways += 1
+				check(absf(b.y - to) < 6.0 and far < 5.0 and ways >= 2, "it bends, without a jump, and ends where it was aimed: %.0f for %.0f, %.1f, %d" % [b.y, to, far, ways])
 		check(f.active_cheats.is_empty() == false or not c.ghost.is_empty(), "it does not leave by itself")
 		check(c.press == 0.0, "never with the press")
 		c.start(f)
-		check(c.attack == "raquette", "no press while the ghost is here")
+		check(c.attack == "fantome" and float(c.ghost["mad"]) > 0.0, "no press while the ghost is here, it gets angry")
 		if c.ghost["ball"] != null:
 			c._throw(f, Vector2(200.0, 146.0))
 		f.balls.clear()
@@ -85,6 +100,23 @@ func _initialize() -> void:
 		smash.fire = 1
 		f.hold = 0.0
 		f.balls.append(smash)
+		c.ghost["hits"] = 0
+		for face in range(KimiCheat.FACE[f.level()] - 1): # it takes several of them
+			f.step(DT)
+			check(not c.ghost.is_empty() and int(c.ghost["hits"]) <= face + 1, "one smash is not enough")
+			for i in range(60):
+				if int(c.ghost["hits"]) == face + 1:
+					break
+				f.step(DT)
+			smash.x = float(c.ghost["x"]) - 30.0
+			smash.y = float(c.ghost["y"])
+			smash.vx = 700.0
+			smash.vy = 0.0
+			smash.fire = 1
+			smash.meta.erase("km_hit")
+			f.hold = 0.0
+			if not f.balls.has(smash):
+				f.balls.append(smash)
 		for i in range(300):
 			f.step(DT)
 			if c.ghost.is_empty():

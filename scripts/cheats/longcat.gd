@@ -44,7 +44,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			squash = 0.25
 			fight.emit_bang(318.0, b.y, "#29e154", 2)
 			fight.emit_sfx("wall")
-			if b.fire != 0:
+			if b.fire != 0 and smash_wins(fight):
 				b.meta["lc_over"] = 0.2
 				continue
 			b.vx = -maxf(fight.pace(), minf(BACK[lv], b.vx))
@@ -55,6 +55,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			fight.rally += 1
 			fight.pot.append(1)
 			fight.emit_word("BOING", "#29e154", 3.0, 90.0)
+			fight.feat("boing")
 		elif ov > 0.0:
 			b.meta["lc_over"] = ov - dt
 
@@ -83,4 +84,4 @@ func draw(_fight: OverdriveFight, renderer: PongArenaRenderer, now: float) -> vo
 	for m in [-1.0, 1.0]:
 		gfx.rect(318.0 + m * 5.0 - 1.0, t, 3.0, blink_h, "#0b2a12")
 	gfx.rect(317.0, t + 5.0, 3.0, 1.0, "#ff7aa8")
-	gfx.mid("SMASH = PASSE A TRAVERS", 200.0, 197.0, "#9dffb0")
+	gfx.mid("UN SMASH PASSE RAREMENT A TRAVERS", 200.0, 197.0, "#9dffb0")

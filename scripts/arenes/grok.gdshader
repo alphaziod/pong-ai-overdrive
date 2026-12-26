@@ -18,7 +18,7 @@ Ground ground(vec2 p, float h) {
 	float letter = glyph(fract(s) * vec2(4.6, 7.0) - 0.7, hash(c + floor(t * 1.5 + hash(c) * 9.0) * 0.1));
 	vec3 col = hash(c + 5.0) > 0.86 ? vec3(1.0, 0.3, 0.6) : (hash(c + 5.0) > 0.72 ? vec3(0.3, 1.0, 0.6) : vec3(0.75, 0.82, 1.0));
 	g.glow += col * letter * on * smoothstep(34.0, 80.0, d) * smoothstep(260.0, 120.0, d) * 0.3;
-	float disc = exp(-pow((d - 38.0) / (6.0 + 5.0 * beat), 2.0));
+	float disc = exp(-pow(abs((d - 38.0) / (6.0 + 5.0 * beat)), 2.0));
 	float swirl = 0.4 + 0.6 * noise(vec2(cos(a + t * 1.6 - d * 0.06) * 3.0, sin(a + t * 1.6 - d * 0.06) * 3.0));
 	g.glow += mix(vec3(0.8, 0.88, 1.0), vec3(1.0, 0.45, 0.3), rage) * disc * swirl * 0.7;
 	float beam = exp(-q.y * q.y / 7.0) * smoothstep(150.0, 30.0, abs(q.x));

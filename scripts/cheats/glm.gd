@@ -26,6 +26,9 @@ func stop(fight: OverdriveFight) -> void:
 	for b in fight.balls:
 		b.meta.erase("glm_hang")
 
+func outplayed(_fight: OverdriveFight) -> bool:
+	return true
+
 func clear(fight: OverdriveFight) -> void:
 	start(fight)
 
@@ -40,7 +43,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		var hang: Dictionary = b.meta.get("glm_hang", {})
 		if hang.is_empty() and ((hangs == 0 and b.x > 300.0) or (hangs > 0 and hangs < LAGS[lv] and b.x < (240.0 if hangs == 1 else 185.0) and fight.ball_left(b) > 0.45)):
 			var v: float = maxf(1.0, absf(b.vx))
-			var rush: float = RUSH[lv] if hangs == 0 else 1.0
+			var rush: float = minf(RUSH[lv], maxf(1.0, 780.0 / v)) if hangs == 0 else 1.0
 			var r_dx: float = float(forced_rand_dx) if forced_rand_dx >= 0 else float(fight.rng.next_int(JUMP[lv]))
 			var tx: float = maxf(b.x - 95.0 - r_dx, 24.0 + v * rush * 0.4)
 			var t_fly: float = maxf(0.0, (b.x - tx) / v)

@@ -47,6 +47,7 @@ func _initialize() -> void:
 	_check(f2.score[1] == 24, "spit sting must never kill player (score[1]=%d)" % f2.score[1])
 	_check(lc2.mess.size() == 1, "spit hit should add mess on player paddle")
 	f2.score[1] = 10
+	lc2.clean = 0.0 # one volley costs 1 point
 	lc2.spit.append({"x": 28.0, "y": 146.0, "vx": -200.0, "vy": 0.0, "r": 6.0, "back": false})
 	lc2.step(f2, dt)
 	_check(f2.score[1] == 11, "spit sting should deal 1 PV when not at 1 HP left")

@@ -2,7 +2,7 @@ class_name EntranceScene
 extends RefCounted
 
 # Every boss walks in big, before the match: face, name, title, a joke. One landing per beat, 3 s, a click skips it.
-# The first boss of a run lands on the drop of Bass Roar.
+# The first boss of a run lands on the drop of its own song.
 
 const BEAT: float = OverdriveFight.SHOW / 8.0
 

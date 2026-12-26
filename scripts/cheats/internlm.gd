@@ -21,6 +21,7 @@ var lit: int = -1 # the band where it will arrive
 var exit_x: float = 0.0
 var exit_age: float = 9.0
 var exit_band: int = 1
+var sure: PongBall = null # nothing moves the last ball out of the band that is lit
 
 func id() -> String:
 	return "internlm"
@@ -57,6 +58,7 @@ func clear(_fight: OverdriveFight) -> void:
 	turn = 0
 	hops = 0
 	waiting.clear()
+	sure = null
 	lit = -1
 
 func wired() -> bool:
@@ -65,7 +67,8 @@ func wired() -> bool:
 func paddle_half_override(_fight: OverdriveFight, side: int) -> float:
 	return BAND * 0.5 if side == 0 and wired() else -1.0
 
-func step(fight: OverdriveFight, dt: float) -> void:
+# The ball between two portals comes back even if the trick has just ended.
+func always(fight: OverdriveFight, dt: float) -> void:
 	exit_age += dt
 	if not waiting.is_empty():
 		hold_open(fight)
@@ -75,10 +78,21 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			var band: int = waiting["band"]
 			waiting.clear()
 			shoot(fight, ball, exit_x, middle(band), FAST, middle(band))
+			if hops == 0:
+				ball.meta["feat"] = "m-internlm"
 			fight.balls.append(ball)
+			sure = ball if hops == 0 else null
 			exit_age = 0.0
 			fight.emit_bang(exit_x, ball.y, "#35e0ff", 1)
 			fight.emit_sfx("zap")
+	if sure != null:
+		if not fight.balls.has(sure) or sure.vx > 0.0:
+			sure = null
+		else:
+			sure.y = middle(exit_band)
+			sure.vy = 0.0
+
+func step(fight: OverdriveFight, _dt: float) -> void:
 	if attack != "portails":
 		return
 	var b: PongBall = follow(fight)
@@ -103,6 +117,7 @@ func _enter(fight: OverdriveFight, ball: PongBall) -> void:
 	var last: bool = hops == 0
 	exit_x = 24.0 + FAST * LAST_FLIGHT[fight.level()] if last else 290.0 + fight.rng.next() * 60.0
 	exit_band = band
+	let_go(ball)
 	waiting = {"ball": ball, "band": band, "t": LAST_WAIT[fight.level()] if last else 0.05}
 	if last:
 		lit = band

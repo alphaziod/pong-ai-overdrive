@@ -49,6 +49,8 @@ func hack() -> Array:
 	return {"maj": ["+ MISE_A_JOUR.FORCER()"], "undo": ["- TON_COUP", "+ CTRL + Z"]}.get(attack, [])
 
 func start(fight: OverdriveFight) -> void:
+	if not (load.is_empty() and bar.is_empty() and stuck.is_empty() and undo.is_empty()):
+		return # the one that is running ends first
 	choose(fight)
 	done = false
 	undo_left = UNDO_COUNT[fight.level()]
@@ -81,8 +83,9 @@ func step(fight: OverdriveFight, dt: float) -> void:
 				keys_y = 210.0 if minf(at, 384.0 - at) < 96.0 else 76.0
 			if b.was > 0.0 and b.vx < 0.0 and b.x > 340.0: # he really played it: his keyboard is ready again
 				undo_left = UNDO_COUNT[fight.level()]
-			elif undo.is_empty() and undo_left > 0 and b.vx > 0.0 and b.fire == 0 and not b.fresh and b.x >= UNDO_X[fight.level()] and b.x < 374.0:
+			elif undo.is_empty() and undo_left > 0 and b.vx > 0.0 and (b.fire == 0 or fight.level() > 1) and not b.fresh and b.x >= UNDO_X[fight.level()] and b.x < 374.0:
 				undo_left -= 1
+				b.fire = 0 # from level 2 a smash is cancelled too
 				undo = {"ball": b, "t": 0.0, "vx": b.vx, "vy": b.vy, "to": aim(fight, 15.0, 45.0, 70.0, 130.0)}
 				fight.emit_sfx("hit", 1)
 				fight.emit_sfx("quota")
@@ -174,6 +177,7 @@ func _fly(fight: OverdriveFight, dt: float) -> void:
 	if absf(to - fight.me) < fight.half(0) + 9.0:
 		fight.emit_bang(26.0, to, "#3dffb0", 3)
 		fight.emit_sfx("combo", 2)
+		fight.feat("m-qwen")
 		return
 	if not fight.balls.has(b):
 		return

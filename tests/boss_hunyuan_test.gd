@@ -82,5 +82,55 @@ func _initialize() -> void:
 	f4._retry()
 	_check(f4.score == [0, 0], "retry resets hunyuan cleanly")
 
+	# 5. The rift: in on one side, out on the opposite, seen before, and always time to go there (owner: hard, not unfair)
+	var first := _make_hunyuan(44)
+	_check((first.cheats["hunyuan"] as HunyuanCheat).attack == "tirage", "the simple trick comes first")
+	var holes: Array[int] = [0, 0, 0, 0, 0]
+	for n in range(300):
+		var lv: int = n % 5
+		var f5 := _make_hunyuan(500 + n)
+		f5.run_mode = true
+		f5.beta = false
+		f5.forced_revival = 0
+		var h: HunyuanCheat = f5.cheats["hunyuan"]
+		h.forced_attack = "faille"
+		h.start(f5)
+		f5.me = 60.0 + float(n * 37 % 172)
+		var ball := PongBall.new(372.0, 60.0 + float(n * 53 % 172), -380.0, 90.0)
+		ball.was = 380.0
+		f5.balls.assign([ball])
+		f5.fury = lv
+		h.step(f5, dt)
+		_check(not h.rift.is_empty(), "his hit opens the rift")
+		var want: float = 0.0
+		var warned: float = 0.0
+		var gone: bool = false
+		for i in range(400):
+			f5.fury = lv
+			f5.wait = 99.0
+			if i == 6:
+				f5.active_cheats.erase("hunyuan") # the ball must come out all the same
+			if not h.rift.is_empty() and int(h.rift["more"]) == 0:
+				_check(absf(float(h.rift["out_y"]) + float(h.rift["y"]) - 292.0) < 0.01, "out is the opposite of in")
+				_check(absf(float(h.rift["y"]) - 146.0) > 43.0, "well apart: up or down, never the middle")
+				want = float(h.rift["out_y"])
+				warned += dt
+			if h.holds_ball():
+				_check(f5.balls.is_empty(), "no other ball while this one is inside")
+				gone = true
+			elif gone and h.rift.is_empty():
+				break
+			elif gone:
+				gone = false
+				holes[lv] += 1
+			f5.step(dt)
+		_check(gone and h.rift.is_empty() and f5.balls == [ball], "the ball comes back, level %d" % lv)
+		_check(absf(ball.x - HunyuanCheat.OUT_X) < 12.0 and absf(ball.y - want) < 12.0, "it comes out where it was announced: %.0f %.0f / %.0f" % [ball.x, ball.y, want])
+		_check(warned > 0.26, "the way out is seen before: %.2f s" % warned)
+		_check((ball.x - 24.0) / -ball.vx > 0.42, "time to catch it: %.2f s" % ((ball.x - 24.0) / -ball.vx))
+		_check(ball.fire == 0, "a goal costs one PV")
+	_check(holes[0] == 0 and holes[2] == 0 and holes[3] > 5 and holes[4] > 20, "several holes in a row only at the end: %s" % [holes])
+	print("FAILLE %s" % [holes])
+
 	print("BOSS HUNYUAN OK")
 	quit(0)

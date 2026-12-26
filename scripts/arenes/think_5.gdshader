@@ -20,7 +20,7 @@ float height(vec2 p) { return -inlay(p) * 1.1 + fbm(p * 0.01) * 1.5; }
 Ground ground(vec2 p, float h) {
 	float v = vein(p);
 	float i = inlay(p);
-	float sweep = exp(-pow(mod(p.x + p.y * 0.6 - t * 95.0, 900.0) - 300.0, 2.0) / 900.0);
+	float sweep = exp(-pow(abs(mod(p.x + p.y * 0.6 - t * 95.0, 900.0) - 300.0), 2.0) / 900.0);
 	Ground g;
 	g.col = mix(vec3(0.1, 0.075, 0.09), vec3(0.17, 0.12, 0.14), fbm(p * 0.03));
 	g.col = mix(g.col, vec3(0.72, 0.5, 0.26), v * 0.55);

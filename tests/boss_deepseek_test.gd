@@ -25,6 +25,7 @@ func make(attack: String, fury: int, seed_val: int) -> OverdriveFight:
 
 func _initialize() -> void:
 	check(CheatRegistry.is_field("deepseek"), "field family")
+	var answered: int = 0
 	for n in range(40):
 		var kind: String = "tentacules" if n % 2 == 0 else "lanterne"
 		var f := make(kind, n % 5, 300 + n)
@@ -36,6 +37,7 @@ func _initialize() -> void:
 		var last_t: float = 9.0
 		var relays: Array[int] = []
 		var night: float = 0.0
+		var replies: int = 0
 		var hits: Array[int] = []
 		while t < 14.0 and (c.turn < 4 or c.dark > 0.0 or c.out > 0.0):
 			for b in f.balls:
@@ -43,7 +45,10 @@ func _initialize() -> void:
 					f.me = clampf(b.y + b.vy * (b.x - 24.0) / absf(b.vx), 60.0, 232.0)
 					if n % 3 == 0:
 						f.strike = 0.1 # he smashes: the second ball must stay easy for the boss
+			var answering: bool = c.plan.has("back")
 			f.step(DT)
+			replies += 1 if answering and c.turn == 3 else 0
+			answered += 1 if answering and c.turn == 3 else 0
 			t += DT
 			night = maxf(night, c.dark)
 			check(c.dark == 0.0 or c.out == 0.0, "never together")
@@ -62,10 +67,11 @@ func _initialize() -> void:
 				check(b.vx < 0.0 and land > 55.0 and land < 237.0, "the flipper's shot can be returned (%.0f)" % land)
 				check((b.x - 24.0) / absf(b.vx) > 0.3, "time to go there: %.2f s" % ((b.x - 24.0) / absf(b.vx)))
 		check(hits == [1, 2, 3, 4], "3 exchanges: %s" % [hits])
-		check(whips == ([1, 3] if kind == "tentacules" else []), "one hit per ball to the player, never on the way back: %s" % [whips])
-		check(relays == ([] if kind != "tentacules" or f.level() < 3 else ([3] if f.level() == 3 else [1, 3])), "the arms pass the ball at the top: %s level %d" % [relays, f.level()])
+		check(whips == ([1, 3] if kind == "tentacules" else []), "one hit per ball to the player: %s" % [whips])
+		check(relays == ([] if kind != "tentacules" or f.level() < 3 else ([3] if f.level() == 3 else [1, 3])) or (relays == ([] if f.level() == 3 else [1]) and replies > 0), "the arms pass the ball at the top: %s level %d" % [relays, f.level()])
 		check((night >= 1.0) == (kind == "lanterne") and c.dark == 0.0, "the light goes off, then on again")
 		check(f.score == [0, 0], "nobody lost a ball: %s" % [f.score])
+	check(answered >= 10, "the tentacles send the player's ball back themselves: %d" % answered)
 	for kind in ["tentacules", "lanterne"]:
 		var lost := make(kind, 2, 9)
 		lost.balls.clear()

@@ -43,6 +43,7 @@ func free_crate(fight: OverdriveFight) -> void:
 	b.vy = (1.0 if fight.rng.next_int(2) != 0 else -1.0) * (20.0 + float(fight.rng.next_int(70)))
 	b.trail.clear()
 	b.meta["nova_boxed"] = true
+	b.meta["feat"] = "m-nova"
 	b.fire = 0
 	b.clear_miss()
 	fight.balls.append(b)
@@ -68,6 +69,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			return
 		var b: PongBall = fight.balls[found]
 		fight.balls.remove_at(found)
+		let_go(b)
 		var best_a: int = 0
 		var best_d: float = absf(ROWS[0] - b.y)
 		for idx in range(1, 3):

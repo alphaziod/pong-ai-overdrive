@@ -46,6 +46,7 @@ func _initialize() -> void:
 	lc2.h = 160.0
 	f2.balls.clear()
 	var fb := PongBall.new(315.0, 180.0, 380.0, 0.0)
+	lc2.sure_smash = true
 	fb.fire = 1
 	f2.balls.append(fb)
 	lc2.step(f2, dt)

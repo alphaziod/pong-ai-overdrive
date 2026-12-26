@@ -70,6 +70,7 @@ func _initialize() -> void:
 	var fire_b := PongBall.new(70.0, 140.0, 320.0, 0.0)
 	fire_b.fire = 1
 	f2.balls.append(fire_b)
+	f2.cheats["yi"].sure_smash = true
 	f2.step(dt)
 	var yi2: YiCheat = f2.cheats["yi"]
 	_check(yi2.cut > 2.9, "smash fire ball > 60px should cut string (cut=%f)" % yi2.cut)

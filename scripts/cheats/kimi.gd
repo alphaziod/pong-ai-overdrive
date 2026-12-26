@@ -1,11 +1,14 @@
 class_name KimiCheat
 extends BossCheat
-# Kimi compacts everything (owner, 2026-12-25). His tricks always shrink the player's paddle, plus one of these:
+# Kimi compacts the arena (owner, 2026-12-25). He does not shrink the player's paddle any more: no fun (owner, 2026-12-26).
 # - presse: a hydraulic press divides the height of the arena by 1.5, for 3 exchanges.
-# - fantome: a clumsy ghost runs late after the ball. If it catches it, it throws it back softly and crooked.
+# - fantome: a clumsy ghost runs late after the ball. If it catches it, it flies back
+#   and throws it hard, on a curve (owner, 2026-12-26: the soft ball was a gift).
 #   It stays until it gets a smash in the face. Never together with the press.
 
-const SMALL: Array[float] = [16.0, 15.0, 14.0, 13.5, 12.5] # the player's paddle, by level
+const BEND: Array[float] = [34.0, 48.0, 62.0, 58.0, 72.0] # the curve of its throws, by level. From level 3 it snakes.
+const THROW_X: float = 270.0
+const FACE: Array[int] = [2, 2, 3, 3, 4] # smashes in the face before the ghost leaves, by level (owner: one was too easy)
 const SQUEEZE: float = 100.0 - 100.0 / 1.5
 const STEEL: String = "#1746a8"
 
@@ -23,15 +26,17 @@ func attacks() -> Array[String]:
 	return ["presse", "fantome"]
 
 func hack() -> Array:
-	return ["+ TERRAIN / 1.5"] if attack == "presse" else (["+ FANTOME.LANCE()"] if attack == "fantome" else ["+ RAQUETTE.COMPACTE()"])
+	return ["+ TERRAIN / 1.5"] if attack == "presse" else ["+ FANTOME.LANCE()"]
 
 func start(fight: OverdriveFight) -> void:
-	if not ghost.is_empty():
-		attack = "raquette"
+	if not ghost.is_empty(): # still here: it gets angry
+		attack = "fantome"
+		ghost["mad"] = float(ghost["mad"]) + 0.25
+		fight.emit_word("BOUH !", "#bfe0ff", 4.0, 112.0)
 		return
 	choose(fight)
 	if attack == "fantome":
-		ghost = {"x": 262.0, "y": 80.0 + fight.rng.next() * 130.0, "see": Vector2(262.0, 146.0), "t": 0.0, "dizzy": 0.0, "ball": null, "keep": 0.0, "look": Vector2(-1.0, 0.0)}
+		ghost = {"x": 262.0, "y": 80.0 + fight.rng.next() * 130.0, "see": Vector2(262.0, 146.0), "t": 0.0, "dizzy": 0.0, "ball": null, "keep": 0.0, "mad": 0.0, "look": Vector2(-1.0, 0.0)}
 		fight.emit_bang(262.0, float(ghost["y"]), "#bfe0ff", 2)
 		fight.emit_word("BOUH !", "#bfe0ff", 4.0, 112.0)
 
@@ -42,11 +47,6 @@ func clear(fight: OverdriveFight) -> void:
 	ghost.clear()
 	corpse.clear()
 	_set_press(fight, 0.0)
-
-func paddle_half_override(fight: OverdriveFight, side: int) -> float:
-	if side == 0:
-		return SMALL[fight.level()]
-	return -1.0
 
 func step(fight: OverdriveFight, _dt: float) -> void:
 	if attack != "presse":
@@ -81,6 +81,10 @@ func always(fight: OverdriveFight, dt: float) -> void:
 			fight.gift["y"] = clampf(float(fight.gift["y"]), fight.top_y + 12.0, fight.low_y - 12.0)
 	if not ghost.is_empty():
 		_haunt(fight, dt)
+	for b in fight.balls:
+		_bend(b)
+		if b.vx < 0.0:
+			b.meta.erase("km_hit")
 
 func _set_press(fight: OverdriveFight, k: float) -> void:
 	press = k
@@ -88,11 +92,19 @@ func _set_press(fight: OverdriveFight, k: float) -> void:
 	fight.low_y = PongCore.BOTTOM - SQUEEZE * k
 
 func _haunt(fight: OverdriveFight, dt: float) -> void:
-	var h: float = hardness(fight)
+	var h: float = minf(1.0, hardness(fight) + float(ghost["mad"]))
 	ghost["t"] = float(ghost["t"]) + dt
 	var at := Vector2(float(ghost["x"]), float(ghost["y"]))
 	for b in fight.balls:
-		if b.fire != 0 and b.vx > 0.0 and at.distance_to(Vector2(b.x, b.y)) < 17.0: # the only way to get rid of it
+		if b.fire != 0 and b.vx > 0.0 and at.distance_to(Vector2(b.x, b.y)) < 17.0 and not b.meta.has("km_hit"): # the only way to get rid of it
+			b.meta["km_hit"] = true
+			ghost["hits"] = int(ghost.get("hits", 0)) + 1
+			if int(ghost["hits"]) < FACE[fight.level()]:
+				ghost["dizzy"] = 0.5
+				fight.emit_bang(at.x, at.y, "#bfe0ff", 2)
+				fight.emit_word("MEME PAS MAL !", "#bfe0ff", 3.0, 112.0)
+				fight.emit_sfx("couac")
+				return
 			if ghost["ball"] != null:
 				_throw(fight, at)
 			corpse = ghost.duplicate()
@@ -101,10 +113,14 @@ func _haunt(fight: OverdriveFight, dt: float) -> void:
 			fight.shake = 0.5
 			fight.emit_bang(at.x, at.y, "#bfe0ff", 4)
 			fight.emit_word("DANS LA FIGURE !", "#bfe0ff", 3.0, 112.0)
+			fight.feat("m-kimi")
 			fight.emit_sfx("boom")
 			return
 	if ghost["ball"] != null:
 		ghost["keep"] = float(ghost["keep"]) - dt
+		at = at.move_toward(Vector2(THROW_X, clampf(at.y, 80.0, 212.0)), 420.0 * dt) # it goes far away to throw
+		ghost["x"] = at.x
+		ghost["y"] = at.y
 		if float(ghost["keep"]) <= 0.0:
 			_throw(fight, at)
 		return
@@ -128,7 +144,8 @@ func _haunt(fight: OverdriveFight, dt: float) -> void:
 	if at.distance_to(there) < 13.0 and prey.fire == 0:
 		if fight.rng.next() < lerpf(0.4, 0.75, h):
 			ghost["ball"] = prey
-			ghost["keep"] = 0.4
+			ghost["keep"] = 0.3 + maxf(0.0, THROW_X - at.x) / 420.0
+			let_go(prey)
 			fight.balls.erase(prey)
 			fight.emit_sfx("laugh")
 		else: # missed: it falls over
@@ -139,27 +156,57 @@ func _throw(fight: OverdriveFight, at: Vector2) -> void:
 	var b: PongBall = ghost["ball"]
 	ghost["ball"] = null
 	ghost["dizzy"] = 1.0
-	shoot(fight, b, at.x, at.y, clampf(fight.pace() * 0.7, 180.0, 330.0), 62.0 + fight.rng.next() * 168.0)
-	b.fire = 0
+	var lv: int = fight.level()
+	var h: float = minf(1.0, hardness(fight) + float(ghost["mad"]))
+	var to: float = aim(fight, 25.0, 60.0, 85.0, 140.0)
+	shoot(fight, b, at.x, at.y, minf(lerpf(400.0, 580.0, h), (at.x - 24.0) / 0.42), to)
+	b.fire = 0 # a goal costs 1
+	var room: float = minf(minf(at.y, to) - 54.0, 238.0 - maxf(at.y, to)) if lv > 2 else (238.0 - maxf(at.y, to) if to < at.y else minf(at.y, to) - 54.0)
+	var waves: float = 2.0 if lv > 2 else 1.0
+	# never steeper than 1.7 up for 1 across: above, nobody can follow it
+	var bend: float = clampf(minf(room + 20.0, (1.7 * (at.x - 24.0) - absf(to - at.y)) / (PI * waves)), 20.0, BEND[lv])
+	b.meta["km_bend"] = {"x": at.x, "y": at.y, "to": to, "k": bend * (1.0 if to < at.y else -1.0), "waves": waves}
+	b.meta["tint"] = "#bfe0ff"
 	fight.balls.append(b)
-	fight.emit_sfx("whoosh")
+	fight.shake = 0.3
+	fight.emit_bang(at.x, at.y, "#bfe0ff", 3)
+	fight.emit_sfx("smash")
+
+# The ball leaves the wrong way, then comes back to where it was aimed.
+static func _bend(b: PongBall) -> void:
+	if b.vx > 0.0 and str(b.meta.get("tint", "")) == "#bfe0ff":
+		b.meta.erase("tint")
+	if not b.meta.has("km_bend"):
+		return
+	if b.vx > 0.0:
+		b.meta.erase("km_bend")
+		return
+	on_curve(b, b.meta["km_bend"])
+
+static func on_curve(b: PongBall, c: Dictionary) -> void:
+	var all: float = maxf(1.0, float(c["x"]) - 24.0)
+	var u: float = clampf((float(c["x"]) - b.x) / all, 0.0, 1.0)
+	b.y = clampf(bend_y(c, u), 50.0, 242.0)
+	b.vy = (bend_y(c, minf(1.0, u + 0.01)) - bend_y(c, u)) * 100.0 * absf(b.vx) / all
+
+static func bend_y(c: Dictionary, u: float) -> float:
+	return lerpf(float(c["y"]), float(c["to"]), u) + float(c["k"]) * sin(u * PI * float(c["waves"]))
 
 # ---------- drawing ----------
-func draw(fight: OverdriveFight, renderer: PongArenaRenderer, _now: float) -> void:
-	var gfx: ArcadeGfx = renderer.gfx
-	var h: float = fight.half(0) + 3.0
-	var me_y: float = renderer.player_draw_y()
-	for m in [-1.0, 1.0]:
-		gfx.rect(8.0, me_y + m * h - (7.0 if m < 0.0 else 0.0), 20.0, 7.0, "#3f8cff")
-		gfx.rect(10.0, me_y + m * h - (5.0 if m < 0.0 else -2.0), 16.0, 3.0, "#bfe0ff")
-		var rod_y: float = fight.top_y if m < 0.0 else (me_y + h + 7.0)
-		var rod_h: float = (me_y - h - 7.0 - fight.top_y) if m < 0.0 else (fight.low_y - me_y - h - 7.0)
-		if rod_h > 0.0:
-			gfx.rect(16.0, rod_y, 4.0, rod_h, STEEL)
-
 func draw_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: float) -> void:
 	if press > 0.0:
 		_draw_press(fight, renderer.gfx, now)
+	if fight.level() < 2: # at the beginning the curve is shown
+		for b in fight.balls:
+			if b.meta.has("km_bend"):
+				var c: Dictionary = b.meta["km_bend"]
+				renderer.canvas.global_alpha = 0.6
+				for i in range(1, 32):
+					var u: float = float(i) / 32.0
+					var x: float = lerpf(float(c["x"]), 24.0, u)
+					if x < b.x - 8.0:
+						renderer.gfx.rect(x, clampf(bend_y(c, u), 50.0, 242.0), 3.0, 1.5, "#bfe0ff")
+				renderer.canvas.global_alpha = 1.0
 	if not ghost.is_empty():
 		_draw_ghost(ghost, 0.0, fight.power() < 3, renderer.gfx, renderer.canvas, now)
 	if not corpse.is_empty():

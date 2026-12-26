@@ -15,7 +15,7 @@ Ground ground(vec2 p, float h) {
 			vec2 B = node(gap + 1.0, float(b));
 			float d = seg(p, A, B);
 			float u = clamp(dot(p - A, B - A) / dot(B - A, B - A), 0.0, 1.0);
-			float pulse = exp(-pow((fract(t * (0.35 + 0.3 * w) + w * 9.0) * 1.4 - 0.2 - u) * 9.0, 2.0));
+			float pulse = exp(-pow(abs((fract(t * (0.35 + 0.3 * w) + w * 9.0) * 1.4 - 0.2 - u) * 9.0), 2.0));
 			g.glow += mix(vec3(0.35, 0.6, 0.75), mint, w) * (smoothstep(0.9, 0.2, d) * 0.1 + neon(d, 0.7) * pulse * (0.42 + 0.3 * beat));
 		}
 	}

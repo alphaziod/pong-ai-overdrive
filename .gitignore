@@ -14,3 +14,10 @@ assets/img/suno.*
 assets/sfx/osu_*
 scripts/cheats/mapper.gd*
 scripts/cheats/suno.gd*
+scripts/osu_*.gdshader*
+scripts/arenes/mapper.gdshader*
+scripts/arenes/suno.gdshader*
+assets/sfx/matiere/mapper_*
+assets/sfx/matiere/suno_*
+tests/boss_mapper_test.gd*
+tests/boss_suno_test.gd*

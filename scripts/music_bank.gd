@@ -27,7 +27,7 @@ const LOOPS: Dictionary = {
 	"protocol": [7.0, 108.475],
 }
 
-# overdrive.js:138. Intentional (owner): Gemini has no song of its own for now, it draws one like Yi and Doubao.
+# overdrive.js:138. Intentional (owner): Bass Roar belongs to Gemini. Yi and Doubao draw a song of the others.
 const SONGS: Dictionary = {
 	"openai": "fmgrowl",
 	"kimi": "wavetable",
@@ -46,6 +46,7 @@ const SONGS: Dictionary = {
 	"ernie": "funky",
 	"longcat": "kawaii",
 	"claude": "swagger",
+	"gemini": "roar",
 }
 
 # overdrive.js:141
@@ -100,6 +101,7 @@ var fade: float = 1.0
 var _streams: Dictionary = {}
 var _old: AudioStreamPlayer
 var _old_gain: float = 0.0
+var _growl: AudioStreamPlayer # the scream over a silent song, until its drop
 var _fade_time: float = 0.7
 var _brake: float = -1.0
 var _rate: float = 1.0
@@ -121,6 +123,10 @@ static func cue(song_name: String) -> float:
 static func entry(song_name: String) -> float:
 	return 43.43 if song_name == "roar" else 0.0
 
+# Opening of a run (owner): the growl of Bass Roar screams for any first boss, and the song of that boss drops right after.
+static func opening(song_name: String) -> float:
+	return cue(song_name) - (cue("roar") - entry("roar"))
+
 static func title_of(song_name: String) -> String:
 	return str(TUNES.get(song_name, "OF FAR DIFFERENT NATURE"))
 
@@ -137,14 +143,12 @@ static func song_for_round(order: Array[String], round_idx: int, from_idx: int, 
 		if q < 0 or q >= order.size():
 			return ""
 		return str(SONGS.get(order[q], ""))
-	if round_idx == from_idx and not CheatRegistry.keeps_song(order[round_idx]):
-		return "roar"
 	var own_r: String = own_fn.call(round_idx)
 	if not own_r.is_empty():
 		return own_r
-	var pool: Array = SONGS.keys().filter(func(q: String) -> bool: return not CheatRegistry.keeps_song(q)).map(func(q: String) -> String: return SONGS[q])
+	var pool: Array = SONGS.keys().filter(func(q: String) -> bool: return q != "gemini" and not CheatRegistry.keeps_song(q)).map(func(q: String) -> String: return SONGS[q])
 	var near: Array[String] = [own_fn.call(round_idx - 1), own_fn.call(round_idx + 1), own_fn.call(round_idx + 2)]
-	if round_idx - 1 > from_idx:
+	if round_idx - 1 >= from_idx:
 		near.append(song_for_round(order, round_idx - 1, from_idx, false))
 	for i in range(pool.size()):
 		var s: String = str(pool[(round_idx * 3 + i) % pool.size()])
@@ -160,6 +164,7 @@ func _ready() -> void:
 	_setup_buses()
 	player = _new_player()
 	_old = _new_player()
+	_growl = _new_player()
 
 func _new_player() -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
@@ -213,6 +218,8 @@ func preload_song(song_name: String) -> void:
 
 func base_db_for(song_name: String) -> float:
 	if muted or master_vol <= 0.001:
+		return -80.0
+	if _growl != null and _growl.playing:
 		return -80.0
 	var growl: bool = song_name == "roar" and player != null and player.playing and player.get_playback_position() < cue("roar")
 	return LEVEL_DB + song_db + (GROWL_DB if growl else 0.0) + (0.0 if LOOPS.has(song_name) else FREE_DB) + linear_to_db(master_vol * master_vol)
@@ -283,6 +290,22 @@ func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = f
 	clock = SongClock.new(player, current_loop_start, current_loop_end, offset_ms)
 	player.play(from_sec)
 
+# The song runs silent under the growl, so its drop falls exactly where the growl ends.
+func play_opening(song_name: String, from_sec: float) -> void:
+	if song_name == "roar":
+		play_song(song_name, from_sec, true)
+		return
+	_growl.stream = _load_stream("roar")
+	_growl.volume_db = _growl_db()
+	_growl.play(entry("roar"))
+	var t0: int = Time.get_ticks_usec()
+	_load_stream(song_name) # the growl does not wait for it
+	play_song(song_name, from_sec + float(Time.get_ticks_usec() - t0) / 1000000.0, true)
+	_fade_time = 0.04
+
+func _growl_db() -> float:
+	return -80.0 if muted or master_vol <= 0.001 else LEVEL_DB + GROWL_DB + linear_to_db(master_vol * master_vol)
+
 # K.O.: the record slows down and dies (audio.js brake()).
 func brake() -> void:
 	if player.playing and _brake < 0.0:
@@ -316,6 +339,10 @@ func _process(delta: float) -> void:
 		_old.volume_db = linear_to_db(maxf(0.0001, _old_gain))
 		if _old_gain < 0.002:
 			_old.stop()
+	if _growl.playing and not player.stream_paused:
+		_growl.volume_db = _growl_db()
+		if not player.playing or player.get_playback_position() >= cue(current_song) - 0.03:
+			_growl.stop()
 	if player.stream_paused:
 		return
 	if _brake >= 0.0:
@@ -335,6 +362,7 @@ func _process(delta: float) -> void:
 func stop_song() -> void:
 	player.stop()
 	current_song = ""
+	_growl.stop()
 
 func set_offset_ms(ms: float) -> void:
 	offset_ms = ms
@@ -343,6 +371,7 @@ func set_offset_ms(ms: float) -> void:
 
 func set_paused(is_paused: bool) -> void:
 	player.stream_paused = is_paused
+	_growl.stream_paused = is_paused
 
 func sample_time() -> float:
 	return clock.sample() if clock != null else 0.0

@@ -38,6 +38,9 @@ func start(fight: OverdriveFight) -> void:
 	}
 	fight.emit_sfx("power")
 
+func outplayed(_fight: OverdriveFight) -> bool:
+	return not phone.is_empty() and float(phone["bat"]) <= 15.0
+
 func clear(_fight: OverdriveFight) -> void:
 	phone.clear()
 

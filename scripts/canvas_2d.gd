@@ -44,6 +44,24 @@ func _init() -> void:
 	diff_shader.code = "shader_type canvas_item;\nuniform sampler2D st : hint_screen_texture, filter_nearest;\nvoid fragment() { vec3 s = texture(st, SCREEN_UV).rgb; COLOR = vec4(abs(s - COLOR.rgb), COLOR.a); }\n"
 	_diff_mat = ShaderMaterial.new()
 	_diff_mat.shader = diff_shader
+	_rift_mat = ShaderMaterial.new()
+	_rift_mat.shader = load("res://scripts/rift.gdshader")
+
+var _rift_mat: ShaderMaterial
+
+# A hole in the world (rift.gdshader), open from 0 to 1.
+func rift(x: float, y: float, r: float, open: float, col_val: Variant) -> void:
+	if open <= 0.01:
+		return
+	var col: Color = parse_color(col_val)
+	col.a = clampf(open, 0.0, 1.0)
+	var before: String = composite
+	composite = "rift"
+	var rid: RID = _ensure_rid(false)
+	composite = before
+	RenderingServer.canvas_item_add_set_transform(rid, _xform)
+	RenderingServer.canvas_item_add_rect(rid, Rect2(x - r * 1.5, y - r * 1.5, r * 3.0, r * 3.0), col)
+	RenderingServer.canvas_item_add_set_transform(rid, Transform2D.IDENTITY)
 
 func _exit_tree() -> void:
 	for rid in _rids:
@@ -89,6 +107,8 @@ func _ensure_rid(need_smooth: bool) -> RID:
 		RenderingServer.canvas_item_set_material(rid, _add_mat.get_rid())
 	elif composite == "difference":
 		RenderingServer.canvas_item_set_material(rid, _diff_mat.get_rid())
+	elif composite == "rift":
+		RenderingServer.canvas_item_set_material(rid, _rift_mat.get_rid())
 	else:
 		RenderingServer.canvas_item_set_material(rid, RID())
 	var filt: int = RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if need_smooth else RenderingServer.CANVAS_ITEM_TEXTURE_FILTER_NEAREST

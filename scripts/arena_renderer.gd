@@ -37,7 +37,7 @@ var menu_level: int = 4
 var menu_top_level: int = 4
 var menu_coins: int = 0
 var menu_wins: int = 0
-var menu_total_wins: int = 102
+var menu_total_wins: int = Trophies.ACH.size()
 var menu_seen_overdrive: bool = true
 var menu_won_overdrive: bool = false
 var menu_pro_won: bool = false
@@ -78,6 +78,7 @@ var j_slow: float = 0.0
 var _blasts: Array = []
 var _laugh_due: bool = false
 var j_beat: float = 0.0
+var j_glow: float = 0.0 # the bass, slowed down: the light of the menu and of the shop breathes with it
 var crash_tex: Texture2D = null
 var crash_from := Vector2(200.0, 146.0)
 var show_mute_prompt: bool = false
@@ -358,7 +359,9 @@ func _process(dt: float) -> void:
 func box_move() -> Vector4:
 	var boss: bool = fight != null and fight.boss
 	var m: float = minf(1.0, (fight.shake if fight != null else 0.0) * 4.0) * (13.0 if boss else 10.0) / 4.43 # 4.43 CSS px per game pixel in full screen
-	return Vector4((randf() - 0.5) * m, (randf() - 0.5) * m, 1.0 + j_punch * 0.05 + j_beat * (0.013 if boss else 0.005), deg_to_rad(j_tilt * 1.3))
+	# Intentional (owner): the picture never moves with the bass on the menu, the shop and the pages. It made him sick.
+	var zoom: float = j_beat * (0.013 if boss else 0.005) if backdrop.is_empty() else 0.0
+	return Vector4((randf() - 0.5) * m, (randf() - 0.5) * m, 1.0 + j_punch * 0.05 + zoom, deg_to_rad(j_tilt * 1.3))
 
 func event(ev: Dictionary) -> void:
 	var kind: String = ev["kind"]
@@ -661,7 +664,17 @@ func _draw_menu() -> void:
 	gfx.stamp(12.0, 9.0, 5.0, ArcadeGfx.P["sun"])
 	gfx.stamp(12.0, 9.0, 3.0, "#c98a10")
 	gfx.draw_text(str(menu_coins), 21.0, 5.0, ArcadeGfx.P["sun"], 2.0)
-	if game.debug_mode:
+	if game.updater != null and game.updater.visible():
+		var up: GameUpdater = game.updater
+		var up_col: String = "#ff4f5e" if up.state == "error" else "#6bff9e"
+		var up_on: bool = menu_hot == "update"
+		gfx.rect(128.0, 3.0, 144.0, 12.0, up_col)
+		if not up_on:
+			gfx.rect(129.0, 4.0, 142.0, 10.0, "#0a0f26")
+			if up.state == "load":
+				gfx.rect(129.0, 4.0, 142.0 * up.progress(), 10.0, "#1d6b46")
+		gfx.mid(up.label(game.save.english), 200.0, 7.0, ArcadeGfx.N["ink"] if up_on else up_col)
+	elif game.debug_mode:
 		gfx.mid("F2 : DEBUG", 200.0, 6.0, "#c8ff3d")
 	gfx.right("S : SUCCES %d / %d" % [menu_wins, menu_total_wins], ArcadeGfx.W - 8.0, 6.0, "#ffffff" if menu_hot == "wins" else ArcadeGfx.P["sun"])
 	if menu_name_modal:
@@ -982,7 +995,7 @@ func _draw_fight() -> void:
 	gfx.img(face_key, 6.0, 1.0)
 	var tag_z: float = _tag_size(player_name)
 	gfx.nick_draw(player_name, 50.0, 10.0 if tag_z > 1.0 else 13.0, tag_z, now, ArcadeGfx.P["dark"])
-	gfx.draw_text("ESPACE / CLIC : SMASH", 50.0, 27.0, ArcadeGfx.P["muted"])
+	gfx.draw_text("ESPACE : SMASH", 50.0, 27.0, ArcadeGfx.P["muted"])
 
 	gfx.img(fight.ai_id, ArcadeGfx.W - 38.0, 6.0)
 	var ai_z: float = 1.0 if gfx.text_width(ai_name, 2.0) > 90.0 else 2.0
@@ -1332,11 +1345,12 @@ func _draw_fight() -> void:
 		gfx.mid("CHEH !", 200.0 + float(fx_rng.next_int(5) - 2), 112.0 + float(fx_rng.next_int(3)), "#ffffff", z + 1.0, "#000000")
 		gfx.img(fight.ai_id, 180.0 + float(fx_rng.next_int(5) - 2), 158.0 + absf(sin(now * 16.0)) * -7.0, 40.0)
 		gfx.mid(ai_name + " A RELANCE SA SESSION", 200.0, 210.0, ArcadeGfx.P["sun"])
-	elif fight.ko_next and fight.pause_left > 0.0:
+	elif (fight.ko_next or fight.rising) and fight.pause_left > 0.0: # Intentional (owner): a boss about to get up shows the same victory first
 		_draw_verdict("IA VAINCUE", ArcadeGfx.P["sun"], clampf((2.8 - fight.pause_left) * 1.6, 0.0, 1.0))
 		gfx.mid(ai_name + " : \"" + fight.last_quote + "\"", 200.0, 150.0, ArcadeGfx.P["text"])
-		_draw_ladder(172.0)
-		if fight.stage_saved_banner > 0 and not fight.pro:
+		if fight.ko_next:
+			_draw_ladder(172.0)
+		if fight.ko_next and fight.stage_saved_banner > 0 and not fight.pro:
 			gfx.plate("PALIER %d SAUVE  -  %d VIES" % [fight.stage_saved_banner, OverdriveFight.LIVES], 200.0, 204.0, ArcadeGfx.P["ok"])
 	elif fight.outcome == "win":
 		var k: float = clampf(maxf(fight.end_t, 1.2) * 0.9, 0.0, 1.0)
@@ -1412,7 +1426,10 @@ func _draw_hits() -> void:
 		g.global_alpha = maxf(0.0, (0.85 - a) / 0.35) if a > 0.5 else 0.95
 		if live: # big letters on the floor
 			g.global_alpha *= 0.3
-			gfx.mid(w["t"], 200.0, 146.0 - 2.5 * (base_s + 2.0), w["c"], base_s + 2.0)
+			var big: float = base_s + 2.0
+			while big > 1.0 and gfx.text_width(w["t"], big) > 420.0: # a long name never runs off the screen
+				big -= 1.0
+			gfx.mid(w["t"], 200.0, 146.0 - 2.5 * big, w["c"], big)
 			continue
 		for off in [[-1.0, 0.0], [1.0, 0.0], [0.0, -1.0], [0.0, 1.0]]:
 			gfx.mid(w["t"], 200.0 + float(off[0]) * s * 0.7, wy + float(off[1]) * s * 0.7, ArcadeGfx.N["nv"], s)
@@ -1433,11 +1450,12 @@ func _draw_juice() -> void:
 		g.global_alpha = 1.0
 
 	# The edges beat with the bass (arcade.js:155)
-	if j_beat > 0.05 and not by_night:
+	var edges: float = j_beat if backdrop.is_empty() else j_glow
+	if edges > 0.05 and not by_night:
 		gfx.light(func() -> void:
 			for i in range(5):
 				var k: float = float(i) * 2.0
-				g.global_alpha = j_beat * 0.09 * (5.0 - float(i)) / 5.0
+				g.global_alpha = edges * 0.09 * (5.0 - float(i)) / 5.0
 				gfx.rect(0.0, k, ArcadeGfx.W, 2.0, ArcadeGfx.N["cy"])
 				gfx.rect(0.0, ArcadeGfx.H - k - 2.0, ArcadeGfx.W, 2.0, ArcadeGfx.N["mg"])
 				gfx.rect(k - ArcadeGfx.SIDE, 0.0, 2.0, ArcadeGfx.H, ArcadeGfx.N["cy"])
@@ -1631,7 +1649,7 @@ func fill_eclat_uniforms(pipeline: EclatPipeline) -> void:
 		pipeline.set_pixelate(pix_on, pix_k)
 		var sea: DeepSeekCheat = fight.cheats.get("deepseek", null) as DeepSeekCheat
 		var in_dark: float = sea.night(fight) if sea != null and fight.boss and fight.outcome.is_empty() and not fight.over and fight.pause_left <= 0.0 else 0.0
-		pipeline.set_night(in_dark, at(sea.lamp().x, sea.lamp().y) if sea != null else Vector2.ZERO, sea.lamp_reach(fight) if sea != null else 90.0, l_arr)
+		pipeline.set_night(in_dark, at(sea.lamp().x, sea.lamp().y) if sea != null else Vector2.ZERO, sea.lamp_reach(fight) if sea != null else 90.0, l_arr, sea.ball_seen(fight) if sea != null else 0.36)
 		for i in range(3): # the glow of the ball would light the whole arena
 			l_arr[i].z *= 1.0 - 0.8 * in_dark
 		var gemma_c: GemmaCheat = fight.cheats.get("gemma", null) as GemmaCheat
@@ -1667,7 +1685,7 @@ func _light_floor(pipeline: EclatPipeline) -> void:
 	if not backdrop.is_empty():
 		pipeline.set_floor(backdrop, null, Color("#a99cff"), true)
 		pipeline.light_floor({
-			"t": fmod(now, 600.0), "beat": j_beat, "rage": 0.0, "bars": Vector4(-999.0, 1.0, -999.0, 1.0),
+			"t": fmod(now, 600.0), "beat": j_glow, "rage": 0.0, "bars": Vector4(-999.0, 1.0, -999.0, 1.0),
 			"balls": PackedVector4Array([Vector4(lamp.x, lamp.y, 0.9, 0.0), Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]),
 			"turn_x": Vector3(1.0, 0.0, 0.0), "turn_y": Vector3(0.0, 1.0, 0.0),
 		})

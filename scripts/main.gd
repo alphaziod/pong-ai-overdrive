@@ -31,6 +31,8 @@ var pause_sure: String = ""
 var debug_mode: bool = OS.has_feature("editor")
 var view_k: float = 0.985
 
+var updater: GameUpdater = null
+
 func _ready() -> void:
 	rng_seed_gen.randomize()
 	var custom_save: String = ""
@@ -69,6 +71,8 @@ func _ready() -> void:
 	music_bank.muted = save.sound_off
 	music_bank.master_vol = save.sound_vol
 	music_bank.set_offset_ms(float(save.audio_offset_ms))
+	updater = GameUpdater.new()
+	add_child(updater)
 	_sync_menu_ui()
 	if save.fullscreen:
 		_set_fullscreen(true)
@@ -156,6 +160,7 @@ func debug_launch_boss(boss_id: String) -> void:
 	fight = OverdriveFight.new(_next_seed(), true)
 	fight.locale = locale
 	fight.god_mode = shop.dbg_god
+	fight.trial = true
 	fight.setup_run(save, shop.dbg_pro, "")
 	var idx: int = fight.order_ids.find(boss_id)
 	if idx >= 0:
@@ -171,8 +176,15 @@ func debug_launch_boss(boss_id: String) -> void:
 	if shop.dbg_rage:
 		fight.score[0] = int(ceilf(float(fight.limit(0)) * 0.6))
 		fight.life[1] = 0.4
-	if not shop.dbg_attack.is_empty() and fight.cheats.has(fight.ai_id) and shop.dbg_attack in fight.cheats[fight.ai_id].attacks():
-		fight.cheats[fight.ai_id].forced_attack = shop.dbg_attack
+	_debug_choices()
+	_begin_match(fight.song_name, fight.song_from)
+
+# What the debug menu forces, on the fight that is running. Called at launch and at each click: a choice works at once, and RND frees the boss.
+func _debug_choices() -> void:
+	if fight == null or not fight.trial:
+		return
+	if fight.cheats.has(fight.ai_id):
+		fight.cheats[fight.ai_id].forced_attack = shop.dbg_attack if shop.dbg_attack in fight.cheats[fight.ai_id].attacks() else ""
 	if fight.cheats.has("gemma"):
 		fight.cheats["gemma"].force_drop = shop.dbg_gemma_force
 	if shop.dbg_trio_force >= 0:
@@ -180,7 +192,6 @@ func debug_launch_boss(boss_id: String) -> void:
 	if fight.cheats.has("ernie"):
 		fight.cheats["ernie"].force_scene = shop.dbg_ernie_force
 		fight.cheats["ernie"].force_side = shop.dbg_ernie_side
-	_begin_match(fight.song_name, fight.song_from)
 
 func debug_match_action(act: String) -> void:
 	if fight == null:
@@ -221,7 +232,10 @@ func _begin_match(song_key: String, from_sec: float) -> void:
 	fixed = FixedSteps.new()
 	state = "fight"
 	music_bank.set_offset_ms(float(save.audio_offset_ms))
-	music_bank.play_song(song_key, from_sec, true)
+	if fight.building:
+		music_bank.play_opening(song_key, from_sec)
+	else:
+		music_bank.play_song(song_key, from_sec, true)
 	clock = music_bank.clock
 	if fight.building:
 		renderer.crash_tex = _screen_copy() # after the music: the growl must not wait for it
@@ -285,6 +299,7 @@ func _open_pause() -> void:
 	if paused or not (state == "start" or (state == "fight" and fight != null and not fight.over)):
 		return
 	paused = true
+	trophies.fact["pause"] = int(trophies.fact["pause"]) + 1
 	pause_at = 0
 	pause_count = 0.0
 	pause_sure = ""
@@ -457,6 +472,9 @@ func _trigger_pause_item(idx: int) -> void:
 				pause_sure = "again"
 			else:
 				if is_run:
+					if fight.trial: # the same boss again, and the real run stays as it is
+						debug_launch_boss(fight.ai_id)
+						return
 					save.clear_course()
 					start_overdrive_run(fight.pro, fight.ai_id if fight.beta else "")
 				else:
@@ -483,6 +501,7 @@ func pointer_hidden() -> bool:
 
 func _process(delta: float) -> void:
 	_sync_music()
+	updater.on_menu = state == "start"
 	var hand: bool = state == "start" and not renderer.menu_hot.is_empty() and not shop.open and not settings.open
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hand else Input.CURSOR_ARROW)
 	var pointer: Input.MouseMode = Input.MOUSE_MODE_HIDDEN if pointer_hidden() else Input.MOUSE_MODE_VISIBLE
@@ -498,6 +517,7 @@ func _process(delta: float) -> void:
 			renderer.j_beat = 0.0
 		else:
 			renderer.j_beat = 0.0 if light_mode else music_bank.beat(delta)
+		renderer.j_glow = lerpf(renderer.j_glow, renderer.j_beat, 1.0 - exp(-delta * (7.0 if renderer.j_beat > renderer.j_glow else 1.6)))
 		eclat.set_view(view_k, Vector4(0.0, 0.0, 1.0, 0.0) if paused or light_mode else renderer.box_move())
 		eclat.sync_scene_resolution(DisplayServer.window_get_size(), part)
 	if not renderer.on_stage(): # a trophy waits for the end of the crash and of the entrance
@@ -543,9 +563,11 @@ func _process(delta: float) -> void:
 		# A freeze of the machine must not make the balls jump (the web caps it too).
 		fixed.advance(renderer.game_delta(minf(delta, 0.05)), fight, renderer.snapshot_before_step)
 		renderer.interp_alpha = fixed.alpha()
+		trophies.watch(fight, minf(delta, 0.05))
 		for ev in fight.take_events():
 			var ek: String = str(ev["kind"])
 			var ed: Dictionary = ev["data"]
+			trophies.on_event(ek, ed, fight, save, sounds)
 			if ek == "round_enter":
 				var next_song: String = str(ed.get("song", ""))
 				if not next_song.is_empty() and next_song != music_bank.current_song:
@@ -583,7 +605,7 @@ func _process(delta: float) -> void:
 						trophies.fact["nohit"] = true
 					elif 25 - fight.score[1] == 1:
 						trophies.fact["lastpv"] = true
-			elif ek == "revive_pending":
+			elif ek == "revived": # not before: the trophy would spoil the fake victory
 				trophies.fact["cheh"] = true
 			elif ek == "revert":
 				trophies.fact["revert"] = true
@@ -650,6 +672,8 @@ func _menu_zone_at(gx: float, gy: float) -> String:
 				return str(row[1])
 	if gx >= 300.0 and gx < 400.0 and gy >= 0.0 and gy < 18.0:
 		return "wins"
+	if updater.visible() and gx >= 128.0 and gx < 272.0 and gy < 16.0:
+		return "update"
 	return ""
 
 func _handle_menu_click(z: String) -> void:
@@ -666,6 +690,8 @@ func _handle_menu_click(z: String) -> void:
 		shop.show("shop", save, trophies)
 	elif z == "album":
 		shop.show("album", save, trophies)
+	elif z == "update":
+		updater.click()
 	elif z == "wins":
 		shop.show("succes", save, trophies)
 	elif z == "settings":
@@ -675,7 +701,8 @@ func _handle_menu_click(z: String) -> void:
 		_sync_menu_ui()
 		sounds.play("hit", 0)
 
-func _action() -> void:
+# Intentional (owner, 2026-12-26): only the space bar smashes. A click still answers the screens (death, end, chat).
+func _action(by_click: bool = false) -> void:
 	if state == "chat" and chat != null:
 		chat.push(false)
 	elif state == "fight":
@@ -685,7 +712,7 @@ func _action() -> void:
 			pass
 		elif fight.intro > 0.0 and fight.intro < 2.4:
 			fight.intro = 0.0
-		else:
+		elif not by_click:
 			fight.swing()
 	elif state == "end":
 		if fight != null and not fight.boss:
@@ -780,7 +807,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif state == "fight" and not fight.boss and not fight.auto and fight.intro > 0.0 and gy > 136.0 and gy < 164.0:
 			_step_level(-1 if gx < 200.0 else 1)
 		else:
-			_action()
+			_action(true)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var ktok: String = "Up" if event.keycode == KEY_UP else ("Down" if event.keycode == KEY_DOWN else ("Left" if event.keycode == KEY_LEFT else ("Right" if event.keycode == KEY_RIGHT else (char(event.unicode).to_lower() if event.unicode >= 32 and event.unicode < 127 else ""))))
 		if not ktok.is_empty():
@@ -860,6 +887,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				shop.show("succes", save, trophies)
 			elif event.keycode == KEY_R:
 				settings.show(true)
+			elif event.keycode == KEY_U:
+				updater.click()
 			elif event.keycode == KEY_I:
 				renderer.menu_info_modal = true
 			elif event.keycode == KEY_N:

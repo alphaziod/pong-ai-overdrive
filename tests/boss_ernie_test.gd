@@ -67,6 +67,45 @@ func _initialize() -> void:
 		if str(item[2]) == "turbo":
 			_check((res["pot"] as Array).has(2) and not (res["pot"] as Array).has(3), "a smashed taxi counts like any smash")
 
+	# The rush (owner): into the goal, far from the paddle, and it can always be stopped.
+	for n in range(24):
+		var g := OverdriveFight.new(700 + n, true)
+		g.setup_run(null, false, "ernie")
+		g.run_mode = true
+		g.intro = 0.0
+		g.hold = 0.0
+		g.dropped = true
+		g.wait = 99.0
+		g.fury = n % 5
+		g.me = 70.0 if n % 3 == 0 else 222.0
+		g.soon_ids.assign(["ernie"])
+		g._start_cheat()
+		var ge: ErnieCheat = g.cheats["ernie"]
+		ge.force_scene = 0
+		ge.force_side = 1
+		var cab: Dictionary = ge.cabs[1]
+		cab["y"] = 146.0
+		g.balls.assign([PongBall.new(float(cab["x"]) - 12.0, 146.0, 300.0, 0.0)])
+		var stay: float = g.me
+		var aimed: float = 0.0
+		for i in range(240 * 8):
+			g.fury = n % 5
+			if not ge.ride.is_empty() and bool(ge.ride["go"]) and float(ge.ride["u"]) >= 0.5:
+				aimed += 1.0 / 240.0
+				if aimed <= 1.0 / 240.0:
+					_check(absf(float(ge.ride["goal"]) - g.me) > 60.0, "it aims far from the paddle")
+				if n % 2 == 0:
+					g.me = float(ge.ride["goal"]) # the player goes there
+			else:
+				g.me = stay
+			g.step(1.0 / 240.0)
+			if aimed > 0.0 and (ge.ride.is_empty() or g.score[1] > 0):
+				break
+		for i in range(60):
+			g.step(1.0 / 240.0)
+		_check(aimed > 0.4, "time to go and stop it: %.2f s" % aimed)
+		_check(g.score[1] == (0 if n % 2 == 0 else 1), "stopped: 0, goal: 1 (%d, n %d)" % [g.score[1], n])
+
 	# 2. Early stop frees ball on board (never lost!)
 	var f := OverdriveFight.new(199, true)
 	f.setup_run(null, false, "ernie")
@@ -92,6 +131,25 @@ func _initialize() -> void:
 	f.hearts = 2
 	f._retry()
 	_check(ec.cabs.is_empty() and ec.ride.is_empty() and f.score == [0, 0], "retry resets ernie cleanly")
+
+	# 4. A smash rarely breaks a taxi (owner)
+	for lv in [0, 4]:
+		var broken: int = 0
+		for n in range(400):
+			f.fury = lv
+			ec.ride.clear()
+			f.soon_ids = ["ernie"]
+			f._start_cheat()
+			ec.cabs[0]["y"] = 146.0
+			ec.cabs[0]["ko"] = 0.0
+			ec.cabs[0]["nap"] = 0.0
+			f.balls.clear()
+			var smashed := PongBall.new(float(ec.cabs[0]["x"]), 146.0, 260.0, 0.0)
+			smashed.fire = 1
+			f.balls.append(smashed)
+			ec.step(f, dt)
+			broken += 1 if ec.ride.is_empty() else 0
+		_check(broken < 160 and broken > 10, "a smash rarely breaks a taxi (level %d: %d of 400)" % [lv, broken])
 
 	print("BOSS ERNIE OK: all 7 dilemmas + 8th wedding + all 8 rides")
 	quit(0)

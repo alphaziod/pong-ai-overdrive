@@ -66,8 +66,30 @@ func hold_open(fight: OverdriveFight) -> void:
 		fight.active_cheats[id()] = maxf(float(fight.active_cheats[id()]), 0.1)
 		fight.active = maxf(fight.active, 0.1)
 
+# Intentional (owner, 2026-12-26): a smash does not cancel a trick every time. Rarely, and less and less as the boss gets angry.
+const SMASH_WINS: Array[float] = [0.3, 0.25, 0.2, 0.15, 0.1]
+var sure_smash: bool = false # tests only
+func smash_wins(fight: OverdriveFight) -> bool:
+	if sure_smash or fight.rng.next() < SMASH_WINS[fight.level()]:
+		return true
+	fight.emit_word("MEME PAS MAL !", "#ff7a3d", 3.0, 112.0)
+	return false
+
+# What a trick keeps on a ball it is holding. Another trick that takes the ball frees it first: two tricks pulled it both ways.
+const GRIPS: Array[String] = ["glm_hang", "grok_stuck", "grok_off", "ms_cat", "ms_hx", "ms_hy", "yi_back", "km_bend", "rw_crow"]
+static func let_go(b: PongBall) -> void:
+	for key in GRIPS:
+		b.meta.erase(key)
+	if str(b.meta.get("grok_gag", "")) == "hips":
+		b.meta["grok_gag"] = "done"
+
+# Nothing is ever sent to the player in less time than this.
+const SOON: float = 0.32
+
 # Sends the ball to the player, straight to this height. The caller puts it back in fight.balls if it was taken out.
 func shoot(fight: OverdriveFight, b: PongBall, x: float, y: float, speed: float, to_y: float) -> void:
+	let_go(b)
+	speed = minf(speed, maxf(120.0, (x - 24.0) / SOON))
 	b.x = x
 	b.y = y
 	b.vx = -speed
@@ -131,6 +153,10 @@ func draw_post_always(_fight: OverdriveFight, _renderer: PongArenaRenderer, _now
 
 func stop(_fight: OverdriveFight) -> void:
 	pass
+
+# The player scores while this trick is on: does it earn its trophy, "m-<id>"?
+func outplayed(_fight: OverdriveFight) -> bool:
+	return false
 
 func clear(_fight: OverdriveFight) -> void:
 	pass

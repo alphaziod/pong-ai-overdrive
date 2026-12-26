@@ -13,7 +13,7 @@ const TEXT: Dictionary = {
 	"light": ["MODE LEGER", "LIGHT MODE"],
 	"on": ["OUI", "ON"],
 	"off": ["NON", "OFF"],
-	"controls": ["SOURIS : BOUGER  -  CLIC OU ESPACE : SMASH", "MOUSE: MOVE  -  CLICK OR SPACE: SMASH"],
+	"controls": ["SOURIS : BOUGER  -  ESPACE : SMASH", "MOUSE: MOVE  -  SPACE: SMASH"],
 	"boss": ["CHATGPT, SEIGNEUR DES 12 ETAPES", "CHATGPT, LORD OF THE 12 STEPS"],
 	"hallucination": ["HALLUCINATION", "HALLUCINATION"],
 	"cheat_warning": ["!!  CHATGPT TRICHE  !!", "!!  CHATGPT CHEATS  !!"],

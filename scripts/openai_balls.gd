@@ -51,6 +51,7 @@ func _trade(fight: OverdriveFight, ball: PongBall) -> void:
 		return
 	var y: float = ball.y
 	var vy: float = ball.vy
+	BossCheat.let_go(ball)
 	ball.y = float(fake["y"])
 	ball.vy = float(fake["vy"])
 	ball.trail.clear()

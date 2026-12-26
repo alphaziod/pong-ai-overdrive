@@ -71,6 +71,9 @@ func start(fight: OverdriveFight) -> void:
 func stop(_fight: OverdriveFight) -> void:
 	ads.clear()
 
+func outplayed(_fight: OverdriveFight) -> bool:
+	return true
+
 func clear(_fight: OverdriveFight) -> void:
 	ads.clear()
 

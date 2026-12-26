@@ -36,7 +36,7 @@ func items(save: SaveData, fullscreen: bool) -> Array[Dictionary]:
 	]
 	if from_menu:
 		list.append({"id": "name", "label": "PSEUDO", "value": save.player_name, "raw": true})
-	list.append({"id": "credits", "label": "CREDITS", "value": ""})
+	list.append({"id": "credits", "label": "CREDITS  -  V" + GameUpdater.version(), "value": ""})
 	list.append({"id": "back", "label": "RETOUR", "value": ""})
 	return list
 
@@ -71,5 +71,5 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, save: SaveData, fullscreen: bool, now: fl
 		if it.has("adjust"):
 			gfx.draw_text("-", VALUE_X - 40.0, y + 5.0, col)
 			gfx.draw_text("+", VALUE_X + 36.0, y + 5.0, col)
-	gfx.mid("SOURIS : BOUGER  -  CLIC OU ESPACE : SMASH", 200.0, bottom + 14.0, "#7f8fc0")
+	gfx.mid("SOURIS : BOUGER  -  ESPACE : SMASH", 200.0, bottom + 14.0, "#7f8fc0")
 	gfx.mid("P : PAUSE  -  M : SON  -  F : PLEIN ECRAN", 200.0, bottom + 24.0, "#7f8fc0")

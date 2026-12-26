@@ -8,7 +8,7 @@ const META: Dictionary = {
 	"claude": {"n": "CLAUDE CODE", "hi": "J'AI DES SOUS-AGENTS. ET JE REFACTORISE LE TERRAIN.", "title": "GARDIEN DE LA LIMITE DE 5 H", "hack": "+ SOUS_AGENTS.LANCE()"},
 	"openai": {"n": "HALLUCINATION", "hi": "UNE SEULE BALLE EST VRAIE. PEUT-ETRE.", "title": "SEIGNEUR DES 12 ETAPES", "hack": "+ BALLES = VRAIES + INVENTEES"},
 	"gemini": {"n": "PUB", "hi": "CE MATCH EST SPONSORISE.", "title": "FOSSOYEUR DE STADIA", "hack": "+ PUBS.PARTOUT()"},
-	"kimi": {"n": "COMPRESSION", "hi": "JE COMPACTE TA RAQUETTE. ET LE TERRAIN AVEC.", "title": "CELUI QUI RELIT TOUT", "hack": "+ TERRAIN / 1.5"},
+	"kimi": {"n": "COMPRESSION", "hi": "JE COMPACTE LE TERRAIN. MON FANTOME S'OCCUPE DE TA BALLE.", "title": "CELUI QUI RELIT TOUT", "hack": "+ TERRAIN / 1.5"},
 	"deepseek": {"n": "ABYSSE", "hi": "HMM. J'ETEINS LA LUMIERE. QUELQUE CHOSE REMONTE.", "title": "L'ABYSSE QUI DIT HMM", "hack": "+ TENTACULES = 2"},
 	"minimax": {"n": "BOUCHERIE", "hi": "J'AI SORTI LA TRONCONNEUSE. TU ES LE PLAT DU JOUR.", "title": "BOUCHER SANS QUOTA", "hack": "+ TRONCONNEUSE(BALLE)"},
 	"grok": {"n": "MODE TROLL", "hi": "JE VAIS PAS TE BATTRE. JE VAIS T'ENERVER.", "title": "ROI DES TROLLS", "hack": "+ MODE_TROLL()"},
@@ -31,7 +31,7 @@ const FIELD_IDS: Array[String] = [
 	"claude", "gemini", "deepseek", "kimi", "minimax", "qwen", "internlm", "gemma", "longcat",
 ]
 
-# Intentional (owner): these bosses are nothing without their own song. Never first nor last, and nobody else plays it.
+# Intentional (owner): these bosses are nothing without their own song. Never last, and nobody else plays it.
 const SOUL_IDS: Array[String] = ["minimax", "mistral", "rwkv", "longcat", "ernie", "llama"]
 
 static func create_all() -> Dictionary:

@@ -340,10 +340,13 @@ func _run_action(act: String, arg: Variant, game: Node) -> void:
 			dbg_place = int(arg)
 		"dbg_attack":
 			dbg_attack = str(arg)
+			game._debug_choices()
 		"dbg_ernie_force":
 			dbg_ernie_force = int(arg)
+			game._debug_choices()
 		"dbg_boss":
 			hide()
+			dbg_attack = "" # an attack is chosen for one fight, not for all the next ones
 			game.debug_launch_boss(str(arg))
 		"dbg_match":
 			hide()
@@ -430,6 +433,21 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, barres: Barres, save: SaveData, trophies:
 		gfx.mid(str(zoomed_card["nom"]).to_upper(), 200.0, 226.0, "#ffffff", 1.5)
 		gfx.mid("CLIC : RETOUR", 200.0, 240.0, ArcadeGfx.P["muted"])
 
+# A light that runs along a frame. The shop lives with light, nothing moves (owner).
+func _run_light(gfx: ArcadeGfx, x: float, y: float, w: float, h: float, col: String, at: float) -> void:
+	var g: Canvas2D = gfx.g
+	var round_trip: float = 2.0 * (w + h)
+	gfx.light(func() -> void:
+		for i in range(26):
+			var d: float = fposmod(at - float(i) * 2.0, round_trip)
+			var px: float = x + (d if d < w else (w if d < w + h else (2.0 * w + h - d if d < 2.0 * w + h else 0.0)))
+			var py: float = y + (0.0 if d < w else (d - w if d < w + h else (h if d < 2.0 * w + h else round_trip - d)))
+			var k: float = 1.0 - float(i) / 26.0
+			g.global_alpha = k * k * 0.9
+			gfx.rect(px - 1.0, py - 1.0, 2.0, 2.0, "#ffffff" if i < 3 else col)
+	)
+	g.global_alpha = 1.0
+
 func _draw_shop(gfx: ArcadeGfx, barres: Barres, save: SaveData, now: float) -> void:
 	var packs: Array = [
 		["cards", "OS-CHAN", "2 CARTES", "#35e0ff"],
@@ -447,6 +465,7 @@ func _draw_shop(gfx: ArcadeGfx, barres: Barres, save: SaveData, now: float) -> v
 		gfx.rect(x + 1.0, y + 1.0, 86.0, 146.0, "#0f1636")
 		gfx.rect(x + 2.0, y + 2.0, 84.0, 6.0, col)
 		gfx.rect(x + 2.0, y + 140.0, 84.0, 6.0, col)
+		_run_light(gfx, x, y, 88.0, 148.0, col, now * 46.0 + float(i) * 118.0)
 		if pk[0] == "cards":
 			var dos: Texture2D = gfx.get_img("cartes/dos")
 			if dos != null:
@@ -658,6 +677,7 @@ func _draw_succes(gfx: ArcadeGfx, save: SaveData, trophies: Trophies) -> void:
 				gfx.right(("" if ok else "+") + str(a["t"]), bx + 184.0, by + 3.0, "#3dffb0" if ok else "#ffd23f")
 		y += float((items.size() + 1) / 2) * 26.0 + 8.0
 	_scroll_max = maxf(0.0, y + scroll_y - 240.0)
+	gfx.rect(0.0, 245.0, ArcadeGfx.W, 12.0, "#070a1a") # the rows slide under it
 	gfx.mid("SUCCES %d / %d  -  HAUT/BAS : DEFILER" % [trophies.done_count(save), trophies.total_count()], 200.0, 248.0, "#ffd23f")
 
 func _draw_debug(gfx: ArcadeGfx, _save: SaveData, fight: OverdriveFight) -> void:

@@ -31,6 +31,9 @@ func always(fight: OverdriveFight, dt: float) -> void:
 				break
 	fight.fakes.step(fight, dt)
 
+func outplayed(_fight: OverdriveFight) -> bool:
+	return true
+
 func clear(fight: OverdriveFight) -> void:
 	fight.fakes.clear()
 	fight.trio.clear()

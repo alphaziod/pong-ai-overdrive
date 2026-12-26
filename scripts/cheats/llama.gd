@@ -10,6 +10,7 @@ const COUNT: Array[int] = [1, 1, 1, 2, 3]
 
 var spit: Array[Dictionary] = []
 var reload: float = 0.0
+var clean: float = 0.0 # one volley costs 1 life point, not one per spit
 var mess: Array[Dictionary] = []
 
 func id() -> String:
@@ -27,12 +28,14 @@ func stop(_fight: OverdriveFight) -> void:
 func clear(_fight: OverdriveFight) -> void:
 	spit.clear()
 	reload = 0.0
+	clean = 0.0
 	mess.clear()
 
 func step(fight: OverdriveFight, dt: float) -> void:
 	var lv: int = fight.level()
 	reload -= dt
-	if reload <= 0.0:
+	clean -= dt
+	if reload <= 0.0 and not fight.stuck:
 		reload = EVERY[lv]
 		var v: float = SPEED[lv]
 		var t: float = 346.0 / v
@@ -64,12 +67,16 @@ func step(fight: OverdriveFight, dt: float) -> void:
 				fight.emit_bang(qx, qy, "#b9d66a", 3)
 				fight.emit_sfx("smash")
 				fight.emit_word("RENVOYE !", ArcadeGfx.P["ok"], 4.0, 90.0)
+				fight.feat("spit")
 			else:
 				q["x"] = -99.0
 				mess.append({"y": qy - fight.me, "t": 1.6})
+				fight.feat("beurk")
 				fight.emit_bang(24.0, qy, "#b9d66a", 3)
 				fight.emit_sfx("crush")
-				fight.sting("BEURK  -1 PV")
+				if clean <= 0.0:
+					clean = 0.4
+					fight.sting("BEURK  -1 PV")
 		elif bool(q["back"]) and qx > 374.0:
 			q["x"] = 999.0
 			if absf(qy - fight.them) < fight.half(1) + 14.0:

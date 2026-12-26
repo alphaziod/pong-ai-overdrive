@@ -19,7 +19,7 @@ const WALL: Array[Dictionary] = [
 	{"gap": 6.2, "two": 0.05},
 	{"gap": 6.0, "two": 0.10},
 	{"gap": 5.5, "two": 0.20},
-	{"gap": 4.8, "two": 0.35},
+	{"gap": 4.8, "two": 0.60}, # with the 15 to 20 s of borrow_wait: every 25 s or so
 ]
 
 var forced_variant: int = -1
@@ -28,6 +28,7 @@ var forced_borrow: String = ""
 var run_mode: bool = false
 var pro: bool = false
 var beta: bool = false
+var trial: bool = false # started from the debug menu: it never touches the saved run
 var level_idx: int = 4
 var level_name: String = "MAX X20"
 var level_col: String = "#ff2f4f"
@@ -151,6 +152,7 @@ func level() -> int:
 
 func _calm_down() -> void:
 	_stalled = false
+	borrow_wait = 15.0
 	fury = 2 if pro or beta else (1 if get_rank() > 3 else 0) # a single fight (beta) starts half way
 
 func _rage_up(to: int) -> void:
@@ -350,15 +352,16 @@ func setup_run(save: SaveData, is_pro: bool = false, beta_boss_id: String = "") 
 		else:
 			from_round = 0
 			beaten = 0
-			_free_edge(0)
-		_free_edge(order_ids.size() - 1)
+		_free_last()
 	enter_round(from_round)
 
-# The bosses that keep their song are never first nor last: they trade places with one that is not beaten yet.
-func _free_edge(edge: int) -> void:
+# The last boss plays Liturgical Scrapyard: one that keeps its song trades places with another, not beaten yet.
+# Intentional (owner): anyone can open a run, the first boss plays its own song.
+func _free_last() -> void:
+	var edge: int = order_ids.size() - 1
 	if not CheatRegistry.keeps_song(order_ids[edge]):
 		return
-	for j in range(from_round + 1, order_ids.size() - 1):
+	for j in range(from_round, edge):
 		if not CheatRegistry.keeps_song(order_ids[j]):
 			var moved: String = order_ids[edge]
 			order_ids[edge] = order_ids[j]
@@ -367,15 +370,15 @@ func _free_edge(edge: int) -> void:
 
 # A new song starts its own clock at once. Keeping the time of the previous song made the drop
 # look already past: cheats during the build-up and no drop.
-func _load_song(track_name: String, from_sec: float = -1.0) -> void:
+func _load_song(track_name: String, from_sec: float = -1.0, opens: bool = false) -> void:
 	song_name = track_name
 	_song_loaded = true
 	drop_time = MusicBank.cue(track_name)
-	song_from = from_sec if from_sec >= 0.0 else MusicBank.entry(track_name)
+	song_from = from_sec if from_sec >= 0.0 else (MusicBank.opening(track_name) if opens else MusicBank.entry(track_name))
 	song_time = song_from
 	song_heard_time = song_from
 	dropped = false
-	building = track_name == "roar" and song_from < drop_time
+	building = opens
 	build_t = 0.0
 	build_beat = -1
 	sang = 7.0
@@ -392,8 +395,9 @@ func enter_round(r: int) -> void:
 	miss = -5.0 - (2.0 if pro else 0.0)
 	step_gain = 26.0
 	var next_song: String = MusicBank.song_for_round(order_ids, boss_round, from_round, beta)
-	if next_song != song_name or not _song_loaded:
-		_load_song(next_song)
+	var opens: bool = not beta and boss_round == from_round
+	if next_song != song_name or not _song_loaded or building != opens:
+		_load_song(next_song, -1.0, opens)
 	score = [0, 0]
 	life = [1.0, 1.0]
 	pot.clear()
@@ -446,6 +450,10 @@ func _new_hello() -> void:
 func coming(b: PongBall) -> bool:
 	return b.vx < 0.0
 
+# Intentional (owner): a boss does not take a bonus right in front of the player: FORK() gave 3 balls in 0.2 s.
+func can_take(b: PongBall) -> bool:
+	return not boss or b.vx > 0.0 or ball_left(b) > 0.45
+
 func ball_left(b: PongBall) -> float:
 	return (b.x - 24.0) / maxf(1.0, absf(b.vx))
 
@@ -454,6 +462,17 @@ func emit_sfx(snd_name: String, n: int = 0) -> void:
 
 func emit_word(text: String, col: String, z: float = 3.0, y: float = 90.0) -> void:
 	_event("word", {"text": text, "col": col, "z": z, "y": y})
+
+# The player outplayed the trick of an AI: a trophy. A ball can carry it too, meta "feat": the player only has to send it back.
+func feat(ach: String) -> void:
+	if not auto:
+		_event("feat", {"id": ach})
+
+func _carried_feats() -> void:
+	for b in balls:
+		if b.vx > 0.0 and b.meta.has("feat"):
+			feat(str(b.meta["feat"]))
+			b.meta.erase("feat")
 
 func emit_bang(x: float, y: float, col: String, power: int = 1) -> void:
 	_event("bang", {"x": x, "y": y, "col": col, "power": power})
@@ -489,7 +508,7 @@ func _current_two_chance() -> float:
 		return 0.0
 	var w: Dictionary = WALL[clampi(power(), 0, WALL.size() - 1)]
 	var two: float = float(w["two"])
-	return minf(0.5, two + 0.1) if pro else two
+	return minf(0.8, two + 0.1) if pro else two
 
 func _phase() -> void:
 	rage = true
@@ -523,6 +542,8 @@ func _start_cheat() -> void:
 	shake = 0.45
 	_event("cheat_start", {"ids": ids, "variant": hallu, "duration": active, "aimbot": aimbot})
 
+# Intentional (owner): the trick of another AI is a surprise, every 15 to 20 s at the most. One out of three used to pop in less than 15 s.
+var borrow_wait: float = 15.0
 func _pick_cheat_ids() -> Array[String]:
 	var ids: Array[String] = [ai_id]
 	if CheatRegistry.is_locked(ai_id):
@@ -544,11 +565,13 @@ func _pick_cheat_ids() -> Array[String]:
 			continue
 		if CheatRegistry.is_field(cid) != ai_field and cheats.has(cid):
 			candidates.append(cid)
-	if not candidates.is_empty() and extra_rng.next() < two_chance:
+	if not candidates.is_empty() and borrow_wait <= 0.0 and extra_rng.next() < two_chance:
+		borrow_wait = 15.0 + extra_rng.next() * 5.0
 		ids.append(candidates[extra_rng.next_int(candidates.size())])
 	return ids
 
 func _cheats(dt: float) -> void:
+	borrow_wait -= dt
 	if soon > 0.0:
 		soon -= dt
 		if soon <= 0.0:
@@ -673,7 +696,7 @@ func _finish_over() -> void:
 			if beaten % STAGE == 0:
 				hearts = max_hearts
 				stage_saved_banner = beaten / STAGE
-				if not pro and not beta and save_data != null:
+				if not pro and not beta and not trial and save_data != null:
 					save_data.save_course(order_ids, beaten)
 			over = false
 			ko_next = true
@@ -684,7 +707,7 @@ func _finish_over() -> void:
 			won_all = true
 			outcome = "win"
 			end_t = 0.0
-			if run_mode and not beta and save_data != null:
+			if run_mode and not beta and not trial and save_data != null:
 				save_data.clear_course()
 				save_data.secret["pro" if pro else "won"] = true
 				save_data.write_save()
@@ -706,7 +729,7 @@ func _finish_over() -> void:
 		else:
 			outcome = "lose"
 			end_t = 0.0
-			if run_mode and not beta and save_data != null:
+			if run_mode and not beta and not trial and save_data != null:
 				save_data.clear_course()
 			_event("lose")
 
@@ -897,6 +920,12 @@ func step(dt: float = 1.0 / 260.0) -> void:
 			_speak(str(ev["data"].get("when", "hit")))
 		elif ek == "goal":
 			_speak("point" if int(ev["data"].get("side", 0)) == 1 else "lost")
+			if boss and int(ev["data"].get("side", 1)) == 0:
+				for cid in active_cheat_ids():
+					if cheats.has(cid) and cheats[cid].outplayed(self):
+						feat("m-" + cid)
+	if boss:
+		_carried_feats()
 	if boss and not over and live:
 		_openai(dt)
 		_revert(dt)

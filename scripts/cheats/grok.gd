@@ -51,6 +51,8 @@ func _hips(b: PongBall, dt: float) -> void:
 		b.meta["grok_gag"] = "done"
 
 func always(fight: OverdriveFight, dt: float) -> void:
+	if lie > 0.0 and lie <= dt: # once the joke is over, not before
+		fight.feat("lie")
 	lie -= dt
 	var lv: int = fight.level()
 	var grok_on: bool = fight.is_cheat_active("grok")
@@ -83,6 +85,7 @@ func always(fight: OverdriveFight, dt: float) -> void:
 					elif pick == str(b.meta.get("grok_last", "")) or (pick == "hips" and n < CHAIN[lv] - 1):
 						pick = "turn" if str(b.meta.get("grok_last", "")) == "stop" else "stop"
 				b.meta["grok_last"] = pick
+				b.meta.erase("km_bend")
 				b.meta["grok_gag"] = pick
 				if pick == "hips":
 					b.meta["grok_drunk"] = 0.0

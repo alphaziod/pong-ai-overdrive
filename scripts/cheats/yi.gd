@@ -35,12 +35,17 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		if not fight.coming(b):
 			b.meta["yi_back"] = 0.0
 			b.meta["yi_gone"] = 0
-			if b.fire != 0 and b.x > 60.0 and not (cut > 0.0):
+			if b.fire != 0 and b.x > 60.0 and not (cut > 0.0) and not b.meta.has("yi_tried"):
+				b.meta["yi_tried"] = true # one smash, one chance
+				if not smash_wins(fight):
+					continue
 				cut = 3.0
 				fight.emit_sfx("zap")
 				fight.emit_word("FICELLE COUPEE", ArcadeGfx.P["ok"], 3.0, 90.0)
+				fight.feat("m-yi")
 				fight.emit_bang(b.x, b.y, "#00ff25", 2)
 			continue
+		b.meta.erase("yi_tried")
 		var gone: int = int(b.meta.get("yi_gone", 0))
 		var back: float = float(b.meta.get("yi_back", 0.0))
 		var max_pulls: int = PULLS[lv]
@@ -55,6 +60,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			b.meta["yi_back"] = back
 			b.x = minf(345.0, b.x - 2.0 * b.vx * dt)
 			if back <= 0.0:
+				let_go(b)
 				b.vx = -minf(BACK[lv], minf(-b.vx * 1.25, (b.x - 24.0) / 0.42))
 				var aim_dir: float = -1.0 if fight.me > 146.0 else 1.0
 				var target_y: float = clampf(fight.me + aim_dir * AWAY[lv], 58.0, 234.0)

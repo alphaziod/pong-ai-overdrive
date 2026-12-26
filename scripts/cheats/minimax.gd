@@ -75,7 +75,7 @@ func step(fight: OverdriveFight, _dt: float) -> void:
 	if attack in ["boule", "coupe"]:
 		if not done:
 			hold_open(fight)
-		if held.is_empty() and fight.balls.size() == 1 and inside.is_empty():
+		if held.is_empty() and fight.balls.size() == 1 and inside.is_empty() and not fight.ball_hidden(): # another AI has one in hand: no third ball
 			var b: PongBall = fight.balls[0]
 			if b.was > 0.0 and b.vx < 0.0 and b.x > 340.0 and not b.meta.has("half"):
 				if attack == "boule":
@@ -174,6 +174,9 @@ func _halves(fight: OverdriveFight) -> void:
 		if b.vx > 0.0 and b.x > WALL_X:
 			fight.balls.erase(b)
 			fight.emit_bang(b.x, b.y, BLOOD, 2)
+			for other in halves:
+				if other != b:
+					other.meta["feat"] = "m-minimax" # one is back: only the second one is missing
 			return
 
 func _wall(fight: OverdriveFight, dt: float) -> void:

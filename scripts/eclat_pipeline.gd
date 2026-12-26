@@ -294,7 +294,7 @@ func set_phone(enabled: bool, phone_k: float = 0.0, phone_a: float = 0.0) -> voi
 	post_field_copy.visible = pixelate_rect.visible or phone_rect.visible
 
 # DeepSeek's lantern. Positions in the match; the picture starts 28 px more to the left.
-func set_night(k: float, lamp: Vector2, reach: float, balls: Array[Vector3]) -> void:
+func set_night(k: float, lamp: Vector2, reach: float, balls: Array[Vector3], seen: float = 0.36) -> void:
 	night_rect.visible = k > 0.0
 	if k <= 0.0:
 		return
@@ -309,6 +309,7 @@ func set_night(k: float, lamp: Vector2, reach: float, balls: Array[Vector3]) -> 
 	night_mat.set_shader_parameter("balls", spots)
 	night_mat.set_shader_parameter("lamp", lamp + side)
 	night_mat.set_shader_parameter("reach", reach)
+	night_mat.set_shader_parameter("seen", seen)
 	night_mat.set_shader_parameter("night", k)
 
 func update_uniforms(rings: Array[Vector4], lights: Array[Vector3], light_colors: Array[Vector3], heat: float, split: float, now: float) -> void:

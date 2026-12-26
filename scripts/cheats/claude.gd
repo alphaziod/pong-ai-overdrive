@@ -24,6 +24,8 @@ func hack() -> Array:
 	return ["- AXE = Y", "+ AXE = X"] if attack == "refacto" else ["+ SOUS_AGENTS.LANCE()"]
 
 func start(fight: OverdriveFight) -> void:
+	if not phase.is_empty(): # half his life gone while the arena is turned: it goes on, no sub-agents in it
+		return
 	choose(fight)
 	agents.clear()
 	if attack == "refacto":
@@ -39,6 +41,9 @@ func _hire(fight: OverdriveFight) -> void:
 
 func stop(_fight: OverdriveFight) -> void:
 	agents.clear()
+
+func outplayed(_fight: OverdriveFight) -> bool:
+	return phase == "play"
 
 func clear(fight: OverdriveFight) -> void:
 	agents.clear()
@@ -110,7 +115,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		ay = clampf(ay + clampf(goal_y - ay, -v * dt, v * dt), 58.0, 234.0)
 		a["y"] = ay
 		if target_b != null and target_b.x > ax - 4.0 and absf(target_b.y - ay) < 15.0:
-			target_b.vx = -maxf(fight.pace(), target_b.vx)
+			target_b.vx = -minf(maxf(fight.pace(), target_b.vx), (ax - 29.0) / 0.36) # always time to go there
 			target_b.vy = (target_b.y - ay) * 12.0
 			target_b.x = ax - 5.0
 			target_b.clear_miss()

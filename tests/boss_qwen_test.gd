@@ -65,7 +65,7 @@ func _updates() -> void:
 			_check(not f.stuck and c.stuck.is_empty(), "the paddle is free after the goal")
 	print("UPDATE gap between bar and ball: %.2f to %.2f s" % [gaps.min(), gaps.max()])
 
-# CTRL+Z: cancelled far from the player, never a smash, always time to come back.
+# CTRL+Z: cancelled far from the player, a smash too from level 2, always time to come back.
 func _undos() -> void:
 	var least: float = 9.0
 	for n in range(50):
@@ -103,7 +103,7 @@ func _undos() -> void:
 			f.step(1.0 / 240.0)
 			if b.was < 0.0 and b.x > 340.0 or not f.balls.has(b):
 				break
-		_check(times == (0 if smash else QwenCheat.UNDO_COUNT[lv]), "level %d, smash %s: cancelled %d times" % [lv, smash, times])
+		_check(times == (0 if smash and lv < 2 else QwenCheat.UNDO_COUNT[lv]), "level %d, smash %s: cancelled %d times" % [lv, smash, times])
 		_check(f.score[1] == 0, "every cancelled ball can be returned (level %d)" % lv)
 	print("UNDO least time left: %.2f s" % least)
 

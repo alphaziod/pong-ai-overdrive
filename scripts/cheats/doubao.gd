@@ -31,6 +31,9 @@ func start(fight: OverdriveFight) -> void:
 func stop(_fight: OverdriveFight) -> void:
 	swipe_slide = 0.0
 
+func outplayed(_fight: OverdriveFight) -> bool:
+	return true
+
 func clear(_fight: OverdriveFight) -> void:
 	swipe_t = 0.0
 	swipe_slide = 0.0
@@ -50,6 +53,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 				y -= 192.0
 			if y < 50.0:
 				y += 192.0
+			let_go(b)
 			b.y = y
 			b.trail.clear()
 			b.clear_miss()
