@@ -1,0 +1,103 @@
+# Builds the Linux AppImage and the Windows exe on GitHub, starts both, and publishes them when a v* tag is pushed.
+name: release
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT: 4.8-stable
+  TEMPLATES: 4.8.stable
+  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get Godot
+        run: |
+          mkdir -p ~/tools && cd ~/tools
+          base=https://github.com/godotengine/godot/releases/download/$GODOT
+          for f in Godot_v${GODOT}_linux.x86_64.zip Godot_v${GODOT}_export_templates.tpz SHA512-SUMS.txt; do
+            curl -fsSL --retry 3 -O "$base/$f"
+          done
+          grep -E "Godot_v${GODOT}_(linux.x86_64.zip|export_templates.tpz)$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q Godot_v${GODOT}_linux.x86_64.zip && mv Godot_v${GODOT}_linux.x86_64 godot
+          t=~/.local/share/godot/export_templates/$TEMPLATES && mkdir -p "$t"
+          unzip -q -j Godot_v${GODOT}_export_templates.tpz templates/linux_release.x86_64 templates/linux_debug.x86_64 \
+            templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe templates/version.txt -d "$t"
+          curl -fsSL --retry 3 -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "$APPIMAGETOOL_SHA256  appimagetool" | sha256sum -c -
+          chmod +x appimagetool
+      - name: Import
+        run: ~/tools/godot --headless --path . --import
+      - name: Tests
+        run: packaging/tests.sh ~/tools/godot
+      - name: Export
+        run: |
+          mkdir -p build/linux build/windows dist
+          ~/tools/godot --headless --path . --export-release Linux build/linux/pong-overdrive.x86_64
+          ~/tools/godot --headless --path . --export-release Windows dist/Pong-AI-Overdrive-Windows-x86_64.exe
+          packaging/appimage.sh build/linux/pong-overdrive.x86_64 ~/tools/appimagetool dist/Pong-AI-Overdrive-x86_64.AppImage
+          ls -l dist
+      - name: Start the AppImage
+        run: |
+          chmod +x dist/*.AppImage
+          timeout 120 dist/Pong-AI-Overdrive-x86_64.AppImage --appimage-extract-and-run --headless --quit-after 300 2>&1 | tee start.txt
+          ! grep -E 'SCRIPT ERROR|Failed loading|Parse Error' start.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Start the exe
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/Pong-AI-Overdrive-Windows-x86_64.exe -ArgumentList '--headless','--quit-after','300','--log-file',"$pwd\start.txt" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'the game did not stop' }
+          Get-Content start.txt
+          if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
+          if (Select-String -Path start.txt -Pattern 'SCRIPT ERROR|Failed loading|Parse Error') { throw 'errors in the log' }
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - name: Publish
+        run: |
+          cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
+          notes=packaging/notes/$TAG.md
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --draft --verify-tag --title "Pong AI Overdrive $TAG" --notes-file "$notes"
+          gh release upload "$TAG" dist/* --clobber
+          gh release edit "$TAG" --title "Pong AI Overdrive $TAG" --notes-file "$notes" --draft=false --latest
