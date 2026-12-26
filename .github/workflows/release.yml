@@ -1,10 +1,16 @@
-# Builds the Linux AppImage and the Windows exe on GitHub, starts both, and publishes them when a v* tag is pushed.
+# Builds the Linux AppImage and the Windows exe on GitHub and starts both.
+# To publish: gh workflow run release.yml -f version=v1.0.1 (notes in packaging/notes/v1.0.1.md).
+# Intentional (owner): never push a tag by hand, GitHub makes it together with the release.
 name: release
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (v1.0.1). Empty: build and test only."
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -78,7 +84,7 @@ jobs:
           if (Select-String -Path start.txt -Pattern 'SCRIPT ERROR|Failed loading|Parse Error') { throw 'errors in the log' }
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
     needs: [build, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -87,7 +93,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -96,8 +102,9 @@ jobs:
           path: dist
       - name: Publish
         run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad version"; exit 1; }
           cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ..
           notes=packaging/notes/$TAG.md
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --draft --verify-tag --title "Pong AI Overdrive $TAG" --notes-file "$notes"
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Pong AI Overdrive $TAG" --notes-file "$notes"
           gh release upload "$TAG" dist/* --clobber
           gh release edit "$TAG" --title "Pong AI Overdrive $TAG" --notes-file "$notes" --draft=false --latest
