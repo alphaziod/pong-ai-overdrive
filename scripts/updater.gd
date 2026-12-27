@@ -1,8 +1,9 @@
 class_name GameUpdater
 extends Node
-# Updates the game from its own GitHub releases. One click: download, check, replace the file, restart.
-# At start it only asks GitHub for the latest version number. Nothing is downloaded before the click, or without MAJ AUTO.
-# MAJ AUTO (button at the end of the menu): downloaded by itself, put in place when the game closes. It never restarts the game by surprise.
+# Wallora-style 1-click auto-updater (owner, 2026-12-27): auto-detects Linux (AppImage) / Windows (.exe),
+# always shows a subtle version/check button when up to date and lights up with an unmissable glowing banner
+# when a new GitHub release is available. One click downloads, SHA-256 verifies, replaces the file and restarts.
+# Re-checks automatically every hour while on the menu; MAJ AUTO downloads silently and installs on close.
 # Intentional (owner): his own build holds two bosses that are not public (Mapper, Suno), so it never replaces itself.
 
 const API: String = "https://api.github.com/repos/alphaziod/pong-ai-overdrive/releases/latest"
@@ -11,6 +12,7 @@ const PAGE: String = "https://github.com/alphaziod/pong-ai-overdrive/releases/la
 const ASSETS: Dictionary = {"Linux": "Pong-AI-Overdrive-x86_64.AppImage", "Windows": "Pong-AI-Overdrive-Windows-x86_64.exe"}
 const MOST: int = 1000000000 # bytes
 const STALL: float = 60.0 # seconds without a byte: the connection is dead
+const RECHECK: float = 3600.0 # seconds between background checks (like Wallora)
 
 # off, check, current, found, load, verify, ready, error
 var state: String = "off"
@@ -22,6 +24,9 @@ var testing: bool = false # --update-test=PORT, this computer only
 var on_menu: bool = true
 var auto: bool = false
 var _alone: bool = false # this download was started by MAJ AUTO, not by a click
+var _manual: bool = false # user clicked the button to check manually
+var _flash_ok: float = 0.0 # brief "UP TO DATE" confirmation after manual check
+var _recheck_t: float = 0.0
 var _http: HTTPRequest = null
 var _task: int = -1
 var _hash_ok: bool = false
@@ -34,6 +39,13 @@ static func version() -> String:
 
 static func own_build() -> bool:
 	return ResourceLoader.exists("res://assets/music/move.ogg")
+
+static func os_badge(os_name: String = OS.get_name()) -> String:
+	if os_name == "Linux":
+		return "LINUX"
+	if os_name == "Windows":
+		return "WIN"
+	return ""
 
 static func numbers(tag: String) -> Array[int]:
 	var out: Array[int] = []
@@ -91,27 +103,56 @@ func _ready() -> void:
 			DirAccess.remove_absolute(target + tail)
 	check()
 
-func visible() -> bool:
+func has_update() -> bool:
 	return state in ["found", "load", "verify", "ready", "error"]
+
+func visible() -> bool:
+	return has_update() or (not own_build() and OS.has_feature("template") and ASSETS.has(OS.get_name()))
 
 func label(english: bool) -> String:
 	match state:
-		"found": return ("U : UPDATE TO %s" if english else "U : MISE A JOUR %s") % found["version"]
-		"load": return ("UPDATING %d %%" if english else "MISE A JOUR %d %%") % roundi(progress() * 100.0)
-		"verify": return "CHECKING..." if english else "VERIFICATION..."
-		"ready": return "U : RESTART TO FINISH" if english else "U : REDEMARRER POUR FINIR"
-		"error": return "U : UPDATE FAILED, RETRY" if english else "U : MAJ RATEE, REESSAYER"
+		"found": return ("UPDATE V%s" if english else "MAJ V%s") % found["version"]
+		"load": return ("UPDATING %d %%" if english else "MAJ %d %%") % roundi(progress() * 100.0)
+		"verify": return "VERIFYING..." if english else "VERIF SHA256..."
+		"ready": return "UPDATE READY!" if english else "MAJ PRETE !"
+		"error": return "UPDATE FAILED" if english else "MAJ ECHOUEE"
+		"check": return "CHECKING..." if english else "VERIF MAJ..."
+		"current", "off":
+			if _flash_ok > 0.0:
+				return ("UP TO DATE V%s" if english else "A JOUR V%s") % version()
+			var tag: String = os_badge()
+			return "V%s - %s" % [version(), tag] if not tag.is_empty() else "V%s" % version()
+	return ""
+
+func sublabel(english: bool) -> String:
+	var tag: String = os_badge()
+	var sys: String = (" - " + tag) if not tag.is_empty() else ""
+	match state:
+		"found": return ("1 CLICK" if english else "1 CLIC") + sys
+		"load": return ("DOWNLOADING" if english else "TELECHARGEMENT") + sys
+		"verify": return "AUTO INSTALL" if english else "INSTALLATION AUTO"
+		"ready": return "CLICK : RESTART" if english else "CLIC : REDEMARRER"
+		"error": return "CLICK : RETRY" if english else "CLIC : REESSAYER"
 	return ""
 
 func progress() -> float:
 	return clampf(float(_got) / float(found["size"]), 0.0, 1.0) if not found.is_empty() else 0.0
 
-func check() -> void:
+func check(manual: bool = false) -> void:
+	if state in ["check", "load", "verify", "ready"]:
+		return
+	if own_build() and not testing:
+		return
+	_manual = manual
+	_recheck_t = 0.0
 	state = "check"
 	_open(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 		found = read_release(JSON.parse_string(body.get_string_from_utf8()), OS.get_name(), files_at) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else {}
-		# no connection: the game says nothing and is played as usual
+		# no connection: stay quiet unless user explicitly asked
 		state = "off" if found.is_empty() else ("found" if newer(found["version"], version()) else "current")
+		if _manual and state == "current":
+			_flash_ok = 3.0
+		_manual = false
 		_tell()
 		if auto:
 			_by_itself()
@@ -125,6 +166,7 @@ func check() -> void:
 	_http.body_size_limit = 2000000
 	if _http.request(api, ["User-Agent: Pong-AI-Overdrive", "Accept: application/vnd.github+json"]) != OK:
 		state = "off"
+		_manual = false
 
 func set_auto(on: bool) -> void:
 	auto = on
@@ -141,6 +183,7 @@ func _by_itself() -> void:
 func click() -> void:
 	_alone = false
 	match state:
+		"off", "current": check(true)
 		"found", "error": _download()
 		"ready": restart()
 
@@ -157,12 +200,13 @@ func _can_write() -> bool:
 	if probe == null:
 		return false
 	probe.close()
+	DirAccess.remove_absolute(target + ".part")
 	return true
 
 func _download() -> void:
-	# Started another way than with the AppImage, or from a folder that cannot be written: the page of the release instead.
+	# Started outside AppImage or from a read-only folder: open the direct OS binary download URL directly.
 	if not _can_write():
-		OS.shell_open(PAGE)
+		OS.shell_open(str(found.get("url", PAGE)))
 		return
 	state = "load"
 	_got = 0
@@ -195,6 +239,12 @@ static func _same(path: String, size: int, sha: String) -> bool:
 	return hash.finish().hex_encode() == sha
 
 func _process(delta: float) -> void:
+	if _flash_ok > 0.0:
+		_flash_ok = maxf(0.0, _flash_ok - delta)
+	if on_menu and state in ["current", "off"] and visible() and not testing:
+		_recheck_t += delta
+		if _recheck_t >= RECHECK:
+			check()
 	if state == "load":
 		var now: int = _http.get_downloaded_bytes()
 		_quiet = 0.0 if now != _got else _quiet + delta
@@ -206,7 +256,7 @@ func _process(delta: float) -> void:
 		_task = -1
 		if _hash_ok:
 			state = "ready"
-			_wait = 1.0 if on_menu and not _alone else 0.0 # never in the middle of a fight: then the button waits in the menu
+			_wait = 0.45 if on_menu and not _alone else 0.0 # never in the middle of a fight: then the button waits in the menu
 			_tell()
 		else:
 			_fail("wrong file")
@@ -238,7 +288,7 @@ static func install(path: String, windows: bool) -> bool:
 			DirAccess.rename_absolute(path + ".old", path)
 			return false
 		return true
-	return FileAccess.set_unix_permissions(part, FileAccess.get_unix_permissions(path) | 73) == OK and DirAccess.rename_absolute(part, path) == OK
+	return FileAccess.set_unix_permissions(part, FileAccess.get_unix_permissions(path) | 493) == OK and DirAccess.rename_absolute(part, path) == OK
 
 func restart() -> void:
 	if not install(target, OS.get_name() == "Windows"):

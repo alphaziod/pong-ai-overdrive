@@ -27,6 +27,15 @@ func _init() -> void:
 	for r in [release({"draft": true}), release({"prerelease": true}), release({"tag_name": "../../x"}), release({"assets": []}), release({}, {"digest": ""}), release({}, {"digest": "sha256:zz"}), release({}, {"size": 0}), release({}, {"browser_download_url": "https://example.com/x"}), null, [], "x", {}]:
 		check(GameUpdater.read_release(r, "Linux", GameUpdater.FILES_AT).is_empty(), "refused: %s" % str(r).left(90))
 	check(GameUpdater.read_release(release(), "macOS", GameUpdater.FILES_AT).is_empty(), "no file for this system")
+	check(GameUpdater.os_badge("Linux") == "LINUX" and GameUpdater.os_badge("Windows") == "WIN" and GameUpdater.os_badge("macOS") == "", "OS auto-detection badge")
+	var u := GameUpdater.new()
+	u.found = good
+	u.state = "found"
+	check(u.has_update() and u.label(false).contains("1.2.0") and u.label(true).contains("1.2.0"), "found labels show version")
+	check(u.sublabel(false).contains("1 CLIC") and u.sublabel(true).contains("1 CLICK"), "sublabel shows 1-click OS badge")
+	u.state = "current"
+	check(not u.has_update(), "current state is not an alert")
+	u.free()
 	check(not GameUpdater.own_build(), "the public build can update itself")
 	check(not GameUpdater.numbers(GameUpdater.version()).is_empty(), "the game knows its version")
 	for windows in [false, true]:

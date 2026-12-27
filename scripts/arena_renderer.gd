@@ -92,7 +92,7 @@ func menu_boxes() -> Dictionary:
 		out[row[i]] = ArcadeGfx.cell(i, 3, 213.0, 15.0)
 	out["auto"] = ArcadeGfx.cell(1, 3, 232.0, 13.0) # the last line of the menu (owner, 2026-12-26)
 	if game != null and game.updater != null and game.updater.visible():
-		out["update"] = ArcadeGfx.cell(1, 3, 4.0, 13.0)
+		out["update"] = Rect2(137.0, 2.0, 126.0, 17.0) if game.updater.has_update() else ArcadeGfx.cell(1, 3, 4.0, 13.0)
 	return out
 var player_name: String = "USER"
 var pause_open: bool = false
@@ -726,11 +726,46 @@ func _draw_menu() -> void:
 	if boxes.has("update"):
 		var up: GameUpdater = game.updater
 		var ub: Rect2 = boxes["update"]
-		var up_col: String = "#ff4f5e" if up.state == "error" else "#6bff9e"
-		gfx.frame(ub, up_col, up_col if menu_hot == "update" else "#0a0f26")
-		if menu_hot != "update" and up.state == "load":
-			gfx.rect(ub.position.x + 1.0, ub.position.y + 1.0, (ub.size.x - 2.0) * up.progress(), ub.size.y - 2.0, "#1d6b46")
-		gfx.mid(up.label(game.save.english), 200.0, 8.0, ArcadeGfx.N["ink"] if menu_hot == "update" else up_col)
+		var hot_u: bool = menu_hot == "update"
+		var eng: bool = game.save != null and game.save.english
+		if up.has_update():
+			# Eye-catching Wallora-style 1-click update pill (pulsing neon halo, animated download arrow, detected OS).
+			var err: bool = up.state == "error"
+			var pulse_u: float = 0.5 + 0.5 * sin(now * 5.5)
+			var main_col: String = "#ff4f5e" if err else ("#ffe45c" if (up.state in ["found", "ready"] and fposmod(now * 3.0, 2.0) < 1.0) else "#3dffb0")
+			var glow_col: String = "#ff4f5e" if err else "#3dffb0"
+			g.global_alpha = 0.42 * (0.65 + 0.35 * pulse_u)
+			var halo_u: float = 2.0 + 1.5 * pulse_u
+			gfx.rect(ub.position.x - halo_u, ub.position.y - halo_u, ub.size.x + halo_u * 2.0, ub.size.y + halo_u * 2.0, glow_col)
+			g.global_alpha = 1.0
+			var fill_col: String = glow_col if hot_u else ("#3a0e18" if err else ("#124f3a" if pulse_u > 0.5 else "#0a2e23"))
+			gfx.frame(ub, main_col, fill_col, 2.0)
+			if not hot_u and up.state == "load":
+				var pw: float = (ub.size.x - 4.0) * up.progress()
+				gfx.rect(ub.position.x + 2.0, ub.position.y + 2.0, pw, ub.size.y - 4.0, "#1d8c5a")
+				if pw > 2.0:
+					gfx.rect(ub.position.x + pw, ub.position.y + 2.0, 2.0, ub.size.y - 4.0, "#8cffc8")
+			# Animated bouncing download arrow icon on the left
+			var ax: float = ub.position.x + 11.0
+			var bob: float = sin(now * 7.0) * 1.4 if up.state in ["found", "load"] else 0.0
+			var ic: String = ArcadeGfx.N["ink"] if hot_u else main_col
+			gfx.rect(ax - 1.5, ub.position.y + 3.5 + bob, 3.0, 5.0, ic)
+			g.set_fill(ic)
+			g.begin_path()
+			g.move_to(ax - 4.5, ub.position.y + 8.0 + bob)
+			g.line_to(ax + 4.5, ub.position.y + 8.0 + bob)
+			g.line_to(ax, ub.position.y + 12.2 + bob)
+			g.fill()
+			gfx.rect(ax - 4.5, ub.position.y + 13.5, 9.0, 1.5, ic)
+			var tx: float = ub.position.x + 71.0
+			gfx.mid(up.label(eng), tx, ub.position.y + 4.0, ArcadeGfx.N["ink"] if hot_u else "#ffffff")
+			gfx.mid(up.sublabel(eng), tx, ub.position.y + 11.5, ArcadeGfx.N["ink"] if hot_u else ("#ff9aa2" if err else "#ffe45c"))
+		else:
+			# Subtle Wallora-style version / check button when up to date (click anytime to check GitHub).
+			var ok_flash: bool = up._flash_ok > 0.0
+			var idle_col: String = "#3dffb0" if ok_flash else ("#35e0ff" if hot_u or up.state == "check" else "#4e6d94")
+			gfx.frame(ub, idle_col, "#132347" if hot_u else "#0a0f26")
+			gfx.mid(up.label(eng), ub.get_center().x, ub.position.y + 4.0, "#ffffff" if hot_u else ("#3dffb0" if ok_flash else "#9bb7dc"))
 	elif game.debug_mode:
 		gfx.button(ArcadeGfx.cell(1, 3, 4.0, 13.0), "F2 : DEBUG", "#c8ff3d", false, 1.0, ArcadeGfx.N["ink"])
 	if boxes.has("show"):
