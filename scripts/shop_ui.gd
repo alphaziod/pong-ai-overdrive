@@ -25,7 +25,7 @@ const PAID_INFO: Dictionary = {
 	},
 	"mapper": {
 		"what": "IL MAPPE LE TERRAIN EN DIRECT",
-		"how": ["CERCLE : ESPACE QUAND IL SE FERME", "300 : LA BALLE FONCE SUR LUI", "RATE : -10 DEGATS CUMULES", "REVERSE : CERCLE RATE, GROSSE MINE", "EVENT RELAX : MONTRE TON AIM"],
+		"how": ["CERCLE : ESPACE QUAND IL SE FERME", "300 : LA BALLE FONCE SUR LUI", "RATE : IL REPREND LA BALLE", "REVERSE : CERCLE RATE, GROSSE MINE", "EVENT RELAX : MONTRE TON AIM"],
 	},
 }
 
@@ -608,10 +608,10 @@ func _draw_bosses(gfx: ArcadeGfx, barres: Barres, save: SaveData, now: float) ->
 		for j in range(lines.size()):
 			gfx.mid(str(lines[j]), x + 89.0, y + 82.0 + float(j * 11), "#a9b6e0")
 		if bid == "mapper" and not MapPack.ready():
-			_btn(gfx, x + 28.0, y + 144.0, 122.0, 18.0, "TELECHARGER LA MAP", "#3dffb0", "get_map")
+			_btn(gfx, x + 28.0, y + 144.0, 122.0, 18.0, "TELECHARGER LE .ZIP", "#3dffb0", "get_map")
 		elif mine and bid == "mapper" and GameUpdater.own_build(): # the owner has the song in his build: he can still try the way of the players
 			gfx.mid("DANS TON OVERDRIVE", x + 89.0, y + 139.0, "#3dffb0", 1.2)
-			_btn(gfx, x + 28.0, y + 150.0, 122.0, 18.0, "TELECHARGER LA MAP", "#3dffb0", "get_map")
+			_btn(gfx, x + 28.0, y + 150.0, 122.0, 18.0, "TELECHARGER LE .ZIP", "#3dffb0", "get_map")
 		elif mine:
 			gfx.mid("DANS TON OVERDRIVE", x + 89.0, y + 150.0, "#3dffb0", 1.2)
 		elif save.coins >= cost:
@@ -789,7 +789,7 @@ func _draw_debug(gfx: ArcadeGfx, _save: SaveData, fight: OverdriveFight) -> void
 		var on: bool = typeof(dbg_mapper_force) == typeof(m[1]) and dbg_mapper_force == m[1]
 		maps.append([m[0], "#ff66ab" if on else "#6f7db8", "dbg_mapper_force", m[1], on])
 	maps.append(["CHOISIR LA MAP", "#ff66ab", "dbg_screen", "maps", false])
-	y = _dbg_row(gfx, y, "MAP OSU", "#ff66ab", maps, 5)
+	y = _dbg_row(gfx, y, "MAPPER", "#ff66ab", maps, 5)
 	var songs: Array = []
 	for k in ["", "mel", "gli", "bat", "syn", "acc", "gam", "reb", "squ"]:
 		songs.append(["RND" if k.is_empty() else k.to_upper(), "#ff8a3d" if dbg_suno_force == k else "#6f7db8", "dbg_suno_force", k, dbg_suno_force == k])

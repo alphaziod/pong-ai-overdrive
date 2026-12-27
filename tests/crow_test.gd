@@ -8,7 +8,7 @@ func _init() -> void:
 	var bad: int = 0
 	var crows: int = 0
 	var most: int = 0
-	for n in range(30):
+	for n in range(30) + [61, 63, 79, 104, 117, 118, 169, 237, 283, 309]: # the last ones had an impossible crow
 		var other: String = ["", "", "deepseek", "longcat", "minimax", "kimi"][n % 6]
 		var f := OverdriveFight.new(500 + n, true)
 		f.setup_run(null, false, "rwkv")

@@ -19,7 +19,7 @@ func _initialize() -> void:
 	f.hold = 0.0
 	f.dropped = true
 	_check(CheatRegistry.is_field("internlm"), "internlm must be FIELD family")
-	_check(InternLMCheat.block_size(f) == InternLMCheat.BLOCK[2], "a single fight starts at the third size")
+	_check(InternLMCheat.block_size(f) == InternLMCheat.BLOCK[3], "a single fight starts at the fourth size")
 	f.rage = true
 	_check(InternLMCheat.block_size(f) == InternLMCheat.BLOCK[3], "phase 2: bigger pixels")
 	var f_early := OverdriveFight.new(50, true)

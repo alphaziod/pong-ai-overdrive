@@ -8,6 +8,11 @@ func check(ok: bool, what: String) -> void:
 		print("MENUS FAILED: ", what)
 
 func _init() -> void:
+	# This suite writes in the save: never in the real one (it happened on 2026-12-26). Use ../outils-publication/suites.sh.
+	if OS.get_environment("XDG_DATA_HOME").is_empty() and OS.get_environment("CI").is_empty():
+		print("MENUS FAILED: no XDG_DATA_HOME, it would write in the real save")
+		quit(1)
+		return
 	var g: Node = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
 	root.add_child(g)
 	await process_frame
@@ -28,6 +33,14 @@ func _init() -> void:
 				for b in boxes:
 					check(a == b or not r.intersects(boxes[b]), "%s over %s" % [a, b])
 			check(boxes.has("pro") == bool(s["won"]), "PRO only after a real win")
+	# MAJ AUTO, the last line of the menu (owner): off at first, one click, kept in the save
+	var auto_box: Rect2 = g.renderer.menu_boxes()["auto"]
+	check(not SaveData.new("user://nothing.json").auto_update and g.renderer.menu_boxes().values().all(func(r: Rect2) -> bool: return r.position.y <= auto_box.position.y), "MAJ AUTO is off at first, at the end of the menu")
+	for want in [true, false]:
+		g._handle_menu_click(g._menu_zone_at(auto_box.get_center().x, auto_box.get_center().y))
+		var again := SaveData.new(g.save.path)
+		again.load_save()
+		check(g.save.auto_update == want and g.updater.auto == want and again.auto_update == want, "MAJ AUTO %s" % want)
 	# TEST: level 5 beaten is enough, one click, no chat, the whole way of a run, nothing earned. Never in the debug app.
 	g.save.course_at = 0
 	g.save.pong_open = 2
@@ -64,6 +77,8 @@ func _init() -> void:
 			check(g.maps.open and g.maps_in_run, "TEST: then the card and the choice of the map")
 			g._maps_key(KEY_ENTER)
 			g.maps.step(1.0)
+			check(g.loader.open, "the chosen map loads")
+			g._process(4.0)
 			check(g.state == "fight" and g.fight.tryout and not g.fight.building and g.fight.ai_id == "mapper", "TEST: then the match")
 		g.fight.score[0] = g.fight.limit(0) - 1
 		g.fight.outcome = "win"
@@ -162,6 +177,8 @@ func _init() -> void:
 			g._maps_key(KEY_ENTER)
 			check(g.maps.open and g.maps.leaving >= 0.0, "the maps go out first")
 			g.maps.step(1.0)
+			check(g.loader.open, "the chosen map loads")
+			g._process(4.0)
 			check(not g.maps.open and g.state == "fight" and MapPack.current == key and not g.fight.building and g.fight.intro <= 0.0 and g.fight.ai_id == "mapper", "PLAY: the match, on %s" % MapPack.current)
 			check(is_equal_approx(g.fight.drop_time, MusicBank.cue("move")) and g.fight.song_from < g.fight.drop_time and not g.fight.dropped, "the drop of this song")
 			g._ask_song(5.0)
@@ -171,6 +188,8 @@ func _init() -> void:
 			check(g.maps.open, "another arrival: asked again")
 		g._maps_key(KEY_ESCAPE)
 		g.maps.step(1.0)
+		check(g.loader.open, "the chosen map loads")
+		g._process(4.0)
 		check(g.state == "fight" and g.fight != null and not g.maps.open, "ESC: the match, on the map shown")
 		g.return_to_menu()
 		for key in ["make-a-move", "im-addicted", "make-a-move"]: # the arena shows the picture of the map that plays

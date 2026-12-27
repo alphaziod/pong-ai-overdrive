@@ -16,6 +16,7 @@ func _initialize() -> void:
 	# 1. Rank 3 normal spawns 2 agents & reflects ball with exact Node parity
 	var f := OverdriveFight.new(170, true)
 	f.setup_run(null, false, "claude")
+	f.fury = 2 # the step this test describes
 	f.intro = 0.0
 	f.hold = 0.0
 	f.dropped = true
@@ -85,23 +86,30 @@ func _refacto() -> void:
 		var t: float = 0.0
 		var played: float = 0.0
 		var before: float = 0.0
+		var moved_during_turn: int = 0
 		while t < 25.0 and not c.phase.is_empty():
 			var b: PongBall = f.balls[0] if not f.balls.is_empty() else null
 			var x0: float = b.x if b != null else 0.0
 			if f.turned > 0.0 and f.turned < 1.0 and before == 0.0:
-				_check(b == null or b.vx > 0.0, "it turns while the ball goes to him")
+				_check(b != null and b.vx > 0.0 and b.x < 120.0 and f.hit[0] > 0.0, "it turns right on the player's own shot")
 			before = f.turned
-			if c.phase == "play" and b != null and b.vx < 0.0 and b.x < 60.0:
-				f.mouse(0.0, 200.0 + (clampf(b.y, 64.0, 226.0) - 146.0) * OverdriveFight.TURN_WIDE)
-				_check(absf(f.me - clampf(b.y, 64.0, 226.0)) < 0.1, "the mouse goes from left to right")
+			if b != null and b.vx < 0.0 and b.x < 70.0:
+				var aim_y: float = clampf(b.y, 64.0, 226.0)
+				if f.turned >= 1.0:
+					f.mouse(0.0, 200.0 + (aim_y - 146.0) * OverdriveFight.TURN_WIDE)
+					_check(absf(f.me - aim_y) < 0.1, "the mouse goes from left to right")
+				elif f.turned <= 0.0:
+					f.mouse(aim_y, 265.0)
 			f.step(dt)
 			t += dt
-			if f.freeze > 0.0 and before > 0.0 and before < 1.0 and b != null and f.balls.has(b):
-				_check(b.x == x0, "the ball waits during the turn")
+			_check(f.freeze == 0.0, "Claude never pauses/freezes the game during rotation")
+			if before > 0.0 and before < 1.0 and b != null and f.balls.has(b) and absf(b.x - x0) > 0.01:
+				moved_during_turn += 1
 			if c.phase == "play" and f.turned >= 1.0:
 				played += dt
 			_check(c.agents.is_empty(), "never with the sub-agents")
-		_check(played > 7.9 and played < 12.0 and f.turned == 0.0, "about 8 s, then back (%.1f s, %.1f)" % [played, f.turned])
+		_check(moved_during_turn > 20, "the ball keeps moving live while the arena turns (%d frames)" % moved_during_turn)
+		_check(played > 7.9 and played < 14.0 and f.turned == 0.0, "about 8 s, then back (%.1f s, %.1f)" % [played, f.turned])
 		f.mouse(100.0, 300.0)
 		_check(f.me == 100.0, "the mouse is back to normal")
 	var g := OverdriveFight.new(540, true)

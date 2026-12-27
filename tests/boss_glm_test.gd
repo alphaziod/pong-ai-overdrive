@@ -15,6 +15,7 @@ func _initialize() -> void:
 	# 1. Freeze + exact predicted bounce teleport + Node parity
 	var f := OverdriveFight.new(90, true)
 	f.setup_run(null, false, "glm")
+	f.fury = 2 # the step this test describes
 	f.intro = 0.0
 	f.hold = 0.0
 	f.dropped = true
@@ -41,6 +42,7 @@ func _initialize() -> void:
 	# 2. Phase 2 freezes a second time when x < 232 and left > 0.45
 	var f2 := OverdriveFight.new(91, true)
 	f2.setup_run(null, false, "glm")
+	f2.fury = 2 # the step this test describes
 	f2.intro = 0.0
 	f2.hold = 0.0
 	f2.dropped = true

@@ -53,14 +53,17 @@ func clear(fight: OverdriveFight) -> void:
 	fight.turned = 0.0
 	fight.freeze = 0.0
 
-# He only turns the arena while the ball goes to him: the player always has time to understand.
-func _calm(fight: OverdriveFight) -> bool:
-	if fight.hold > 0.0:
-		return true
+# Intentional (owner, 2026-12-27): Claude turns the arena live (no pause/freeze) right on one of the player's own shots.
+func _player_shot(fight: OverdriveFight) -> bool:
+	if fight.hold > 0.0 or fight.hit[0] <= 0.0 or fight.balls.is_empty():
+		return false
+	var shot: bool = false
 	for b in fight.balls:
-		if b.vx < 0.0 or b.x > 340.0:
+		if b.vx < 0.0 and b.x < 180.0:
 			return false
-	return not fight.balls.is_empty()
+		if b.vx > 0.0 and b.x < 120.0:
+			shot = true
+	return shot
 
 func always(fight: OverdriveFight, dt: float) -> void:
 	if phase.is_empty():
@@ -71,12 +74,12 @@ func always(fight: OverdriveFight, dt: float) -> void:
 			if fight.active_cheat_ids().size() > 1 or not fight.fakes.items.is_empty(): # another boss helps him: no turn
 				phase = ""
 				_hire(fight)
-			elif _calm(fight):
+			elif _player_shot(fight):
 				phase = "in"
 				fight.emit_sfx("quota")
 		"in":
-			fight.freeze = 0.3
-			fight.turned = minf(1.0, fight.turned + dt / lerpf(0.75, 0.5, hardness(fight)))
+			fight.turned = minf(1.0, fight.turned + dt / lerpf(0.65, 0.45, hardness(fight)))
+			_grab(fight)
 			if fight.turned >= 1.0:
 				phase = "play"
 				left = REFACTO
@@ -85,13 +88,13 @@ func always(fight: OverdriveFight, dt: float) -> void:
 				fight.emit_sfx("crush")
 		"play":
 			left -= dt
-			if left <= 0.0 and _calm(fight):
+			if left <= 0.0 and _player_shot(fight):
 				phase = "out"
 				fight.talk = {"t": "TU AS ABSOLUMENT RAISON, JE CORRIGE.", "left": 2.4}
 				fight.emit_sfx("quota")
 		"out":
-			fight.freeze = 0.25
-			fight.turned = maxf(0.0, fight.turned - dt / 0.5)
+			fight.turned = maxf(0.0, fight.turned - dt / 0.45)
+			_grab(fight)
 			if fight.turned <= 0.0:
 				phase = ""
 				_grab(fight)

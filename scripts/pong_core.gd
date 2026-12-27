@@ -125,7 +125,7 @@ func felt(v: float) -> float:
 
 func lead() -> float:
 	if boss:
-		return (float(score[0]) / limit(0) - float(score[1]) / 25.0) * 5.0
+		return (float(score[0]) / limit(0) - float(score[1]) / limit(1)) * 5.0
 	return float(score[0] - score[1])
 
 func lag_speed() -> float:
@@ -141,7 +141,7 @@ func half(side: int) -> float:
 
 func limit(side: int) -> int:
 	if boss:
-		return 25 if side == 1 else 125
+		return 35 if side == 1 else 200
 	return 9
 
 func stake() -> int:
@@ -151,9 +151,6 @@ func stake() -> int:
 	return total
 
 func mercy(_value: int) -> int:
-	return 0
-
-func pot_bonus(_side: int) -> int:
 	return 0
 
 func nearest(side: int) -> PongBall:
@@ -195,6 +192,8 @@ func think(dt: float, top: float, bottom: float) -> void:
 		goal = landing + eye.miss * clampf(half(1) / 18.0, 1.0, 1.4) * 0.9
 	goal = clampf(goal, top + half(1), bottom - half(1))
 	var top_speed: float = lag_speed() if lag > 0.0 else clampf(bot + lead() * 14.0, 190.0, cap)
+	if eye != null:
+		top_speed *= PaddleBrain.legs(eye)
 	var want: float = clampf((goal - them) * 9.0, -top_speed, top_speed)
 	speed += clampf(want - speed, -2200.0 * dt, 2200.0 * dt)
 	them = clampf(them + speed * dt, top + half(1), bottom - half(1))
@@ -324,7 +323,7 @@ func step(dt: float = 1.0 / 260.0) -> void:
 			hit[side] = 0.15
 			rally += 1
 			if boss:
-				pot.append((2 if smash else 1) + pot_bonus(side))
+				pot.append(2 if smash else 1) # Intentional (owner): 1 and 2 against every boss, Mapper too
 			_event("paddle", {"side": side, "smash": smash, "x": ball.x, "y": ball.y, "chain": chain, "rally": rally, "boss": boss})
 			if smash and side == 0:
 				strike = 0.0

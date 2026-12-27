@@ -64,7 +64,7 @@ func _initialize() -> void:
 		"back": float(f_par.balls[0].meta.get("yi_back", 0.0)),
 	}))
 
-	# 2. Smash cuts the string for 3 s
+	# 2. Smash no longer cuts the string (owner, 2026-12-27)
 	var f2 := _make_yi(11, false)
 	f2.balls.clear()
 	var fire_b := PongBall.new(70.0, 140.0, 320.0, 0.0)
@@ -73,11 +73,10 @@ func _initialize() -> void:
 	f2.cheats["yi"].sure_smash = true
 	f2.step(dt)
 	var yi2: YiCheat = f2.cheats["yi"]
-	_check(yi2.cut > 2.9, "smash fire ball > 60px should cut string (cut=%f)" % yi2.cut)
-	# Incoming ball while cut > 0 must NOT be pulled back
+	_check(yi2.cut <= 0.0, "smash must not cut string (cut=%f)" % yi2.cut)
 	f2.balls[0] = PongBall.new(190.0, 140.0, -250.0, 0.0)
 	f2.step(dt)
-	_check(int(f2.balls[0].meta.get("yi_gone", 0)) == 0, "string cut must prevent pull-back")
+	_check(int(f2.balls[0].meta.get("yi_gone", 0)) == 1, "string still pulls ball back after smash")
 
 	# 3. Phase 2 (rage & rank > 1): pulls back twice
 	var f3 := _make_yi(12, true)

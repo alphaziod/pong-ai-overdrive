@@ -78,15 +78,20 @@
     },
     {
       "data": {
-        "vx": -608.0,
-        "vy": -165.151296638728
+        "vx": -798.0,
+        "vy": -216.76107683833
       },
-      "name": "Trio shot position and capped speed",
+      "name": "Trio laser shot position and speed",
       "ok": true
     },
     {
       "data": {},
-      "name": "Phase 2 at 75 damage with exact speed gains",
+      "name": "No phase 2 with 76 HP left",
+      "ok": true
+    },
+    {
+      "data": {},
+      "name": "Phase 2 with 75 HP left with exact speed gains",
       "ok": true
     },
     {
@@ -96,7 +101,7 @@
     },
     {
       "data": {
-        "them": 73.0
+        "them": 68.0
       },
       "name": "Aimbot jumps once onto a missed ball",
       "ok": true
@@ -115,7 +120,17 @@
     },
     {
       "data": {
-        "score": 88
+        "score": [
+          105,
+          17
+        ]
+      },
+      "name": "The player keeps the HP they had when the boss gets up",
+      "ok": true
+    },
+    {
+      "data": {
+        "score": 105
       },
       "name": "Revival restores 30 percent life",
       "ok": true
@@ -129,336 +144,336 @@
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "openai pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "openai is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "yi pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "yi is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "doubao pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "doubao is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "llama pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "llama is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "hunyuan pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "hunyuan is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "internlm pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "internlm is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "minimax pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "minimax is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "longcat pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "longcat is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "nova pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "nova is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "glm pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "glm is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "ernie pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "ernie is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "grok pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "grok is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "rwkv pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "rwkv is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "qwen pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "qwen is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "mistral pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "mistral is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "kimi pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "kimi is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "deepseek pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "deepseek is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "claude pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "claude is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "gemini pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "gemini is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 125
+        "limit": 150,
+        "score": 150
       },
       "name": "gemma pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 125,
-        "score": 88
+        "limit": 150,
+        "score": 105
       },
       "name": "gemma is back",
       "ok": true
     },
     {
       "data": {
-        "limit": 100,
-        "score": 100
+        "limit": 150,
+        "score": 150
       },
       "name": "mapper pretends to lose",
       "ok": true
     },
     {
       "data": {
-        "limit": 100,
-        "score": 70
+        "limit": 150,
+        "score": 105
       },
       "name": "mapper is back",
       "ok": true

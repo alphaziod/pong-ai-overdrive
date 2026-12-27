@@ -73,7 +73,7 @@ func fight_of(boss: String, other: String, lv: int, sd: int, gifts: bool, second
 		if r.next() < 0.002:
 			f.swing()
 		if r.next() < 0.00004: # dies in the middle of anything
-			f.score[1] = 24
+			f.score[1] = f.limit(1) - 1
 		var before: Array = f.score.duplicate()
 		var bar_to: float = float(f.cheats["qwen"].bar.get("to", -1.0)) if f.cheats.has("qwen") else -1.0
 		f.step(DT)
@@ -136,7 +136,7 @@ func fight_of(boss: String, other: String, lv: int, sd: int, gifts: bool, second
 				note("balle hors du terrain : " + who, "%.0f %.0f" % [b.x, b.y])
 			if absf(b.vx) > 1.0 and absf(b.vx) < 60.0:
 				note("balle presque arretee : " + who, "vx %.0f" % b.vx)
-			if absf(b.vx) > (960.0 if "mapper" in [boss, other] else 790.0) or absf(b.vy) > 1500.0:
+			if absf(b.vx) > (960.0 if ("mapper" in [boss, other] or "openai" in [boss, other]) else 790.0) or absf(b.vy) > 1500.0:
 				note("balle trop rapide : " + who, "vx %.0f vy %.0f" % [b.vx, b.vy])
 			var old: Array = seen.get(id, [])
 			if not old.is_empty():

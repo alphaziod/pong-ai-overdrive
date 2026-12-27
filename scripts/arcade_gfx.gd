@@ -110,6 +110,8 @@ var in_pong: bool = false
 
 func _init(canvas: Canvas2D) -> void:
 	g = canvas
+	font_map["["] = PackedStringArray(["##", "#.", "#.", "#.", "##"])
+	font_map["]"] = PackedStringArray(["##", ".#", ".#", ".#", "##"])
 	for entry in FONT_RAW.split(";"):
 		if entry.length() > 1:
 			font_map[entry[0]] = entry.substr(1).split("|")

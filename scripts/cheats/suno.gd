@@ -108,7 +108,7 @@ func _open(s: OverdriveFight, key: String, at_beat: float) -> Dictionary:
 	return {
 		"key": key, "K": K, "G": G_val, "B": B_val, "from": at_beat * B_val, "to": at_beat,
 		"t": 0.0, "L": [], "bg": [], "pops": [], "shots": [],
-		"good": 0, "bad": 0, "clean": 0, "heat": 0, "n": 0, "kind": "", "seen": {},
+		"good": 0, "bad": 0, "clean": 0, "heat": 1, "n": 0, "kind": "", "seen": {},
 		"last": 0.0, "has_last": false, "fresh": false, "mad": false,
 		"left": float(15 - mini(5, s.get_rank()) + s.rng.next_int(4)),
 		"next": next_k, "ready": MusicBank.LOOPS.has(next_k),

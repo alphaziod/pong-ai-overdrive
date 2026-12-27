@@ -50,30 +50,33 @@ func _initialize() -> void:
 			if returned(f, fast):
 				seen += 1
 		check(seen == 40, "%s looked at the wrong ball %d times out of 40" % [who, 40 - seen])
-	# It leaves at once and shows its place early, like the web version.
+	# Human-reactive boss movement (owner, 2026-12-27): bosses read bounces and pull off athletic clutch saves
+	# instead of snapping instantly to the bounce point and freezing motionless for the last 0.2 s.
 	var g := OverdriveFight.new(5, true)
 	g.setup_run(null)
 	g.enter_round(0)
-	var soft: int = 0
-	var hidden: int = 0
+	var bank_saved: int = 0
+	var alive_last: int = 0
 	for n in range(100):
 		var from: float = r.randf_range(70.0, 220.0)
 		ready(g, from)
-		var b := g.make_ball(24.0, clampf(292.0 - from, 60.0, 232.0), r.randf_range(300.0, 440.0), 0.0)
+		g.rally = 4
+		var vy: float = (260.0 if from < 146.0 else -260.0)
+		var b := g.make_ball(24.0, clampf(from + r.randf_range(-20.0, 20.0), 65.0, 227.0), r.randf_range(340.0, 440.0), vy)
 		g.balls.append(b)
-		for i in range(12):
-			g.step(1.0 / 240.0)
-		if absf(b.y - from) > 50.0 and absf(g.them - from) < 2.0:
-			soft += 1
-		var place: float = 0.0
+		var place: float = -1.0
+		var moved_late: bool = false
 		while b.vx > 0.0 and g.balls.has(b):
-			if place == 0.0 and (376.0 - b.x) / b.vx < 0.2:
+			if place < 0.0 and (376.0 - b.x) / b.vx < 0.22:
 				place = g.them
 			g.step(1.0 / 240.0)
-		if absf(place - g.them) > 5.0:
-			hidden += 1
-	check(soft == 0, "the boss waited 50 ms before moving, %d times out of 100" % soft)
-	check(hidden == 0, "the boss still moved in the last 0.2 s, %d times out of 100" % hidden)
+		if b.vx < 0.0:
+			bank_saved += 1
+		if place >= 0.0 and absf(place - g.them) > 3.0:
+			moved_late = true
+		alive_last += int(moved_late)
+	check(bank_saved >= 95, "the boss should still save sharp bank shots with clutch dives: %d / 100" % bank_saved)
+	check(alive_last >= 50, "the boss should stay reactive in the last 0.22 s instead of freezing early: %d / 100" % alive_last)
 	# The level is the one of the web version (values computed with its own code), and every boss is a MAX X20.
 	for row in JSON.parse_string(FileAccess.get_file_as_string("res://tests/web_aim.json")):
 		var w := OverdriveFight.new(3)

@@ -23,6 +23,7 @@ var raid: Dictionary = {} # the crow that dives on the ball: ball, from
 var gone: Dictionary = {} # the crow that flies away: x, y, t
 var echo: Array[Dictionary] = []
 var past: Array = [] # the older ones, the last one first
+var caught: Array[Vector2] = [] # what the player has just caught: seconds (below zero), height
 
 func id() -> String:
 	return "rwkv"
@@ -30,6 +31,7 @@ func id() -> String:
 func start(fight: OverdriveFight) -> void:
 	echo.clear()
 	past.clear()
+	caught.clear()
 	raid.clear()
 	for b in fight.balls:
 		b.meta.erase("rwkv_tape")
@@ -102,6 +104,10 @@ func _hunt(fight: OverdriveFight) -> void:
 func step(fight: OverdriveFight, dt: float) -> void:
 	var lv: int = fight.level()
 	_hunt(fight)
+	for i in range(caught.size() - 1, -1, -1):
+		caught[i].x -= dt
+		if caught[i].x < -0.6:
+			caught.remove_at(i)
 	for b in fight.balls:
 		if fight.coming(b):
 			var age: float = float(b.meta.get("rwkv_age", 0.0)) + dt
@@ -113,6 +119,8 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		var t_arr: Array = b.meta.get("rwkv_tape", [])
 		b.meta.erase("rwkv_tape")
 		b.meta["rwkv_age"] = 0.0
+		if not t_arr.is_empty() and t_arr[-1].x <= 60.0:
+			caught.append(Vector2(0.0, t_arr[-1].y))
 		if t_arr.size() < 8:
 			continue
 		var first_p: Vector3 = t_arr[0]
@@ -146,7 +154,8 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		fight.emit_word("DEJA VU", "#8f7bff", 3.0, 90.0)
 
 	# Intentional (owner): the crow AND the ball can always be caught. A crow that would come at the wrong moment waits in the air.
-	var busy: Array[Vector2] = [] # what comes to the player: seconds, height
+	# What he has just caught counts too: his paddle is still over there (1 crow out of 900 came too soon after the ball).
+	var busy: Array[Vector2] = caught.duplicate() # what comes to the player: seconds, height
 	for b in fight.balls:
 		if fight.coming(b):
 			var wave: float = fposmod(b.y + b.vy * fight.ball_left(b) - 50.0, 384.0)
@@ -180,6 +189,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		if chosen_idx < t_arr.size() - 1:
 			kept.append(e)
 			continue
+		caught.append(Vector2(0.0, q.y))
 		if absf(q.y - fight.me) < fight.half(0) + 6.0:
 			fight.emit_bang(26.0, q.y, "#8f7bff", 3)
 			fight.emit_sfx("combo", 2)
@@ -253,14 +263,13 @@ func draw_always(_fight: OverdriveFight, renderer: PongArenaRenderer, now: float
 		if not b.meta.has("rw_crow"):
 			continue
 		var c: Dictionary = b.meta["rw_crow"]
-		if _fight.level() < 2: # at the beginning its way is shown
-			g.global_alpha = 0.6
-			for i in range(1, 32):
-				var u: float = float(i) / 32.0
-				var x: float = lerpf(float(c["x"]), 24.0, u)
-				if x < b.x - 8.0:
-					gfx.rect(x, clampf(KimiCheat.bend_y(c, u), 50.0, 242.0), 3.0, 1.5, "#8f7bff")
-			g.global_alpha = 1.0
+		g.global_alpha = 0.6
+		for i in range(1, 32):
+			var u: float = float(i) / 32.0
+			var x: float = lerpf(float(c["x"]), 24.0, u)
+			if x < b.x - 8.0:
+				gfx.rect(x, clampf(KimiCheat.bend_y(c, u), 50.0, 242.0), 3.0, 1.5, "#8f7bff")
+		g.global_alpha = 1.0
 		var at: Vector2 = renderer.ball_draw_pos(b)
 		_crow(gfx, at.x + 13.0, at.y - 4.0, sin(now * 26.0))
 		gfx.stamp(at.x, at.y, 4.0, "#ffd34d")

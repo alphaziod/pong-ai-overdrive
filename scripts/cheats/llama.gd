@@ -7,11 +7,13 @@ extends BossCheat
 const EVERY: Array[float] = [1.9, 1.5, 1.2, 0.95, 0.75]
 const SPEED: Array[float] = [165.0, 189.0, 217.0, 245.0, 259.0]
 const COUNT: Array[int] = [1, 1, 1, 2, 3]
+const MAX_VOLLEYS: Array[int] = [2, 2, 2, 3, 3] # owner, 2026-12-27: 2 volleys early, 3 max
 
 var spit: Array[Dictionary] = []
 var reload: float = 0.0
 var clean: float = 0.0 # one volley costs 1 life point, not one per spit
 var mess: Array[Dictionary] = []
+var volleys: int = 0
 
 func id() -> String:
 	return "llama"
@@ -19,6 +21,7 @@ func id() -> String:
 func start(_fight: OverdriveFight) -> void:
 	spit.clear()
 	reload = 0.25
+	volleys = 0
 	mess.clear()
 
 func stop(_fight: OverdriveFight) -> void:
@@ -35,7 +38,8 @@ func step(fight: OverdriveFight, dt: float) -> void:
 	var lv: int = fight.level()
 	reload -= dt
 	clean -= dt
-	if reload <= 0.0 and not fight.stuck:
+	if reload <= 0.0 and not fight.stuck and volleys < MAX_VOLLEYS[lv]:
+		volleys += 1
 		reload = EVERY[lv]
 		var v: float = SPEED[lv]
 		var t: float = 346.0 / v
@@ -89,6 +93,8 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		if qx > -10.0 and qx < 420.0:
 			kept_spit.append(q)
 	spit = kept_spit
+	if volleys >= MAX_VOLLEYS[lv] and spit.is_empty() and fight.active_cheats.has("llama"):
+		fight.active_cheats["llama"] = minf(float(fight.active_cheats["llama"]), 0.05)
 
 	var kept_mess: Array[Dictionary] = []
 	for m in mess:

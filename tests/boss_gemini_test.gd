@@ -15,6 +15,7 @@ func _initialize() -> void:
 
 	var f := OverdriveFight.new(180, true)
 	f.setup_run(null, false, "gemini")
+	f.fury = 2 # the step this test describes
 	f.intro = 0.0
 	f.hold = 0.0
 	f.dropped = true

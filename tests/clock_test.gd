@@ -58,6 +58,14 @@ func _init() -> void:
 	var after_reset: float = c_freeze.sample_at(3000000, 0.002, true, false)
 	check(c_freeze.loop_count == 0 and absf(after_reset - 0.002) < 0.001, "Reset restarts cleanly")
 
+	# 6. Instantaneous input clock (heard_time_now) recovers elapsed time since last _process sample.
+	var c_now := SongClock.new(null, loop_start, loop_end)
+	c_now.avg_latency = 0.030
+	var now_us: int = Time.get_ticks_usec()
+	c_now.sample_at(now_us - 12000, 15.0, true, false)
+	var recovered_ms: float = (c_now.heard_time_now() - c_now.heard_time()) * 1000.0
+	check(recovered_ms > 10.0 and recovered_ms < 25.0, "heard_time_now recovers elapsed ms (got %.2f ms)" % recovered_ms)
+
 	if failures == 0:
 		print("CLOCK OK: monotonic, 3 loops, jitter %.3f ms, pause, freeze, reset" % worst_ms)
 	quit(failures)

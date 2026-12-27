@@ -99,3 +99,10 @@ func sample() -> float:
 
 func heard_time() -> float:
 	return maxf(0.0, smooth_time - avg_latency + offset_ms * 0.001)
+
+# Exact heard time at the current microsecond (for _unhandled_input clicks arriving between _process ticks).
+func heard_time_now() -> float:
+	var extra: float = 0.0
+	if started and last_ticks_usec >= 0 and (player == null or (player.playing and not player.stream_paused)):
+		extra = clampf(float(Time.get_ticks_usec() - last_ticks_usec) / 1000000.0, 0.0, FREEZE_DT)
+	return maxf(0.0, smooth_time + extra - avg_latency + offset_ms * 0.001)

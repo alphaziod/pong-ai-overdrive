@@ -7,12 +7,14 @@ extends BossCheat
 const SWIPE: Array[float] = [40.0, 56.0, 78.0, 78.0, 96.0]
 const EVERY: Array[float] = [1.5, 1.25, 1.0, 0.8, 0.55]
 const LEFT: Array[float] = [0.6, 0.5, 0.46, 0.44, 0.42] # Intentional (owner): never less than 0.42 s
+const MAX_SWIPES: Array[int] = [1, 2, 2, 3, 3] # owner, 2026-12-27: 1..2 early, 3 max
 
 var swipe_t: float = 0.0
 var swipe_d: int = 1
 var swipe_slide: float = 0.0
 var swipe_last: int = 1
 var forced_dir: int = 0
+var swipes_done: int = 0
 
 func id() -> String:
 	return "doubao"
@@ -27,6 +29,7 @@ func start(fight: OverdriveFight) -> void:
 	swipe_d = _pick_dir(fight)
 	swipe_slide = 0.0
 	swipe_last = swipe_d
+	swipes_done = 0
 
 func stop(_fight: OverdriveFight) -> void:
 	swipe_slide = 0.0
@@ -63,7 +66,10 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		fight.emit_sfx("whoosh")
 		swipe_slide = 0.22
 		swipe_last = swipe_d
+		swipes_done += 1
 		fight.emit_word("SWIPE", "#36e2c0", 3.0, 90.0)
+		if swipes_done >= MAX_SWIPES[lv] and fight.active_cheats.has("doubao"):
+			fight.active_cheats["doubao"] = minf(float(fight.active_cheats["doubao"]), 0.25)
 	swipe_t = EVERY[lv]
 	swipe_d = _pick_dir(fight)
 

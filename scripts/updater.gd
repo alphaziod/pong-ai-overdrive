@@ -1,7 +1,8 @@
 class_name GameUpdater
 extends Node
 # Updates the game from its own GitHub releases. One click: download, check, replace the file, restart.
-# At start it only asks GitHub for the latest version number. Nothing is downloaded before the click.
+# At start it only asks GitHub for the latest version number. Nothing is downloaded before the click, or without MAJ AUTO.
+# MAJ AUTO (button at the end of the menu): downloaded by itself, put in place when the game closes. It never restarts the game by surprise.
 # Intentional (owner): his own build holds two bosses that are not public (Mapper, Suno), so it never replaces itself.
 
 const API: String = "https://api.github.com/repos/alphaziod/pong-ai-overdrive/releases/latest"
@@ -19,6 +20,8 @@ var api: String = API
 var files_at: String = FILES_AT
 var testing: bool = false # --update-test=PORT, this computer only
 var on_menu: bool = true
+var auto: bool = false
+var _alone: bool = false # this download was started by MAJ AUTO, not by a click
 var _http: HTTPRequest = null
 var _task: int = -1
 var _hash_ok: bool = false
@@ -110,6 +113,8 @@ func check() -> void:
 		# no connection: the game says nothing and is played as usual
 		state = "off" if found.is_empty() else ("found" if newer(found["version"], version()) else "current")
 		_tell()
+		if auto:
+			_by_itself()
 		if testing:
 			if state == "found":
 				click()
@@ -121,7 +126,20 @@ func check() -> void:
 	if _http.request(api, ["User-Agent: Pong-AI-Overdrive", "Accept: application/vnd.github+json"]) != OK:
 		state = "off"
 
+func set_auto(on: bool) -> void:
+	auto = on
+	if auto:
+		_by_itself()
+
+# Only where the file can be replaced: otherwise the button stays, and the page of the release never opens by itself.
+func _by_itself() -> void:
+	if state != "found" or not _can_write():
+		return
+	_alone = true
+	_download()
+
 func click() -> void:
+	_alone = false
 	match state:
 		"found", "error": _download()
 		"ready": restart()
@@ -134,13 +152,18 @@ func _open(done: Callable) -> void:
 	add_child(_http)
 	_http.request_completed.connect(done)
 
-func _download() -> void:
-	# Started another way than with the AppImage, or from a folder that cannot be written: the page of the release instead.
+func _can_write() -> bool:
 	var probe: FileAccess = null if target.is_empty() else FileAccess.open(target + ".part", FileAccess.WRITE)
 	if probe == null:
+		return false
+	probe.close()
+	return true
+
+func _download() -> void:
+	# Started another way than with the AppImage, or from a folder that cannot be written: the page of the release instead.
+	if not _can_write():
 		OS.shell_open(PAGE)
 		return
-	probe.close()
 	state = "load"
 	_got = 0
 	_quiet = 0.0
@@ -183,7 +206,7 @@ func _process(delta: float) -> void:
 		_task = -1
 		if _hash_ok:
 			state = "ready"
-			_wait = 1.0 if on_menu else 0.0 # never in the middle of a fight: then the button waits in the menu
+			_wait = 1.0 if on_menu and not _alone else 0.0 # never in the middle of a fight: then the button waits in the menu
 			_tell()
 		else:
 			_fail("wrong file")

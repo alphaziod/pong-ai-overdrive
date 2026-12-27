@@ -20,6 +20,7 @@ var fx_glow: bool = true
 var fx_floor: bool = true
 var bubbles: bool = true # what the AI says during the match
 var click_smash: bool = false # Intentional (owner): the space bar only, unless the player asks for the click too
+var auto_update: bool = false # nothing is downloaded before the player asks for it
 var fullscreen: bool = false
 var audio_offset_ms: int = 0
 var arena_size: int = 100 # % of the web size during a match
@@ -88,6 +89,7 @@ func load_save() -> void:
 	fx_floor = bool(d.get("fx_floor", true))
 	bubbles = bool(d.get("bubbles", true))
 	click_smash = bool(d.get("click_smash", false))
+	auto_update = bool(d.get("auto_update", false))
 	fullscreen = bool(d.get("fullscreen", false))
 	audio_offset_ms = clampi(int(d.get("audio_offset_ms", 0)), -200, 200)
 	arena_size = clampi(int(d.get("arena_web", 100)), 45, 100)
@@ -131,6 +133,7 @@ func write_save() -> void:
 		"max_light": max_light,
 		"fx_pulse": fx_pulse, "fx_shake": fx_shake, "fx_glow": fx_glow, "fx_floor": fx_floor,
 		"bubbles": bubbles, "click_smash": click_smash,
+		"auto_update": auto_update,
 		"fullscreen": fullscreen,
 		"audio_offset_ms": audio_offset_ms,
 		"arena_web": arena_size,

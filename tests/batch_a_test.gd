@@ -99,7 +99,7 @@ func _init() -> void:
 		show.step()
 	check(not show.opening and show.intro <= 0.0 and show.is_cheat_active(show.ai_id), "Two bars later the match starts, cheat on")
 	# Dark Souls hard (owner): the trick starts simple, doubles each time it is survived, and never calms down
-	check(show.fury == 0 and show.power() == 0, "The first trick is simple")
+	check(show.fury == 1 and show.power() == 1, "The first trick is readable, not simple (owner)")
 	var ladder: Array = []
 	for i in range(6):
 		show.active_cheats = {show.ai_id: 0.001}
@@ -107,7 +107,7 @@ func _init() -> void:
 		show._trick_lost = show.score[1]
 		show._cheats(0.01)
 		ladder.append(show.power())
-	check(ladder == [1, 3, 6, 6, 6, 6], "The trick explodes in three steps and stays at the top")
+	check(ladder == [3, 6, 6, 6, 6, 6], "The trick explodes in two steps and stays at the top")
 	show.score[1] += 1
 	show.active_cheats = {show.ai_id: 0.001}
 	show._cheats(0.01)
@@ -119,10 +119,15 @@ func _init() -> void:
 		show.active_cheats = {show.ai_id: 0.001}
 		show._cheats(0.01)
 		lost.append(show.fury)
-	check(lost == [0, 1, 1, 2], "Losing on purpose does not keep him easy")
+	check(lost == [1, 2, 2, 3], "Losing on purpose does not keep him easy")
 	show.fury = 4
 	show.pot = [100]
-	check(show.stake() == 30 and show.lag_speed() == 160.0, "No free kill on a boss")
+	check(show.stake() == 20 and show.lag_speed() == 160.0, "No free kill on a boss")
+	for id in CheatRegistry.META: # 150 HP for all, the stack stops at 20 (owner)
+		var one := OverdriveFight.new(9, true)
+		one.setup_run(s2, false, id)
+		one.pot = [100]
+		check(one.limit(0) == 150 and one.limit(1) == 30 and one.stake() == 20, "HP and stack of " + id)
 	for id in CheatRegistry.META:
 		check(EntranceJokes.ALL[id].size() == 3, "Three entrance jokes for " + id)
 	var last_song: String = MusicBank.song_for_round(run.order_ids, run.order_ids.size() - 1, 0, false, 0)
@@ -144,13 +149,31 @@ func _init() -> void:
 	run.step()
 	check(run.ko_next and run.beaten == 5 and run.hearts == 3 and s2.course_at == 5, "Stage 1 saved at boss 5 and restores 3 lives")
 
-	# 4. Pro Overdrive (1 life, rank 6) & BetaFight (rank 3, single boss)
+	# 4. Full Cheat (3 lives, rank 6) & BetaFight (rank 3, single boss)
 	var pro_run := OverdriveFight.new(77, true)
 	pro_run.setup_run(s2, true)
-	check(pro_run.pro and pro_run.hearts == 1 and pro_run.get_rank() == 6, "Pro Overdrive has 1 life and rank 6")
+	check(pro_run.pro and pro_run.hearts == 3 and pro_run.get_rank() == 6, "Full Cheat has 3 lives and rank 6")
+	for fight in [run, pro_run]:
+		fight.ai_id = "glm"
+		fight._calm_down()
+		fight._clear_all_cheats()
+		fight.soon = 0.0
+		fight.soon_ids.clear()
+		var pairs := 0
+		var since := 0.0
+		for i in range(16000):
+			fight._cheats(0.01)
+			since += 0.01
+			for event in fight.take_events():
+				if event.kind == "cheat_start" and event.data.ids.size() == 2:
+					check(fight.pro and since >= 39.98 and since <= 50.02, "40-50 active seconds between double cheats: %.2f" % since)
+					check(fight.is_cheat_active("glm") and fight.is_cheat_active(event.data.ids[1]) and CheatRegistry.is_field("glm") != CheatRegistry.is_field(event.data.ids[1]), "two compatible cheats active")
+					pairs += 1
+					since = 0.0
+		check(pairs >= 3 if fight.pro else pairs == 0, "Full Cheat borrows, normal Overdrive stays solo")
 	var beta_run := OverdriveFight.new(88, true)
 	beta_run.setup_run(s2, false, "mapper")
-	check(beta_run.beta and beta_run.order_ids == ["mapper"] and beta_run.get_rank() == 3 and beta_run.limit(0) == 100, "BetaFight Mapper setup")
+	check(beta_run.beta and beta_run.order_ids == ["mapper"] and beta_run.get_rank() == 3 and beta_run.limit(0) == 150, "BetaFight Mapper setup")
 
 	# Clean up temp save
 	if FileAccess.file_exists(tmp_save):

@@ -19,7 +19,7 @@ func fight_of(id: String, fury: int, seed_val: int) -> OverdriveFight:
 	return f
 
 func _init() -> void:
-	var words := {"mistral": "CHAT VIRE !", "yi": "FICELLE COUPEE", "ernie": "TAXI DETRUIT !", "longcat": ""}
+	var words := {"mistral": "CHAT VIRE !", "ernie": "TAXI DETRUIT !", "longcat": ""}
 	for id in words:
 		for fury in [0, 4]:
 			var wins: int = 0

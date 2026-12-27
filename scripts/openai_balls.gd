@@ -1,37 +1,43 @@
 class_name OpenAIBalls
 extends RefCounted
 
-# By level (owner: easy to understand first, then vile): balls in all, where the lies vanish, and how often the real one
-# trades places with a lie in full flight. The real one is always red.
+# By level (owner: easy to understand first, then vile): balls in all, where the lies vanish.
+# Intentional (owner, 2026-12-27): the real red ball never trades places with a lie mid-flight.
 const COUNT: Array[int] = [2, 3, 5, 5, 7]
 const VANISH: Array[float] = [160.0, 130.0, 95.0, 85.0, 75.0]
-const TRADES: Array[int] = [0, 0, 0, 1, 2]
+const TRADES: Array[int] = [0, 0, 0, 0, 0]
 
 var items: Array[Dictionary] = []
 
 func clear() -> void:
 	items.clear()
 
-func step(fight: OverdriveFight, dt: float) -> void:
+func step(fight: OverdriveFight, dt: float, allow_spawn: bool = true) -> bool:
 	var lv: int = fight.level()
+	var spawned: bool = false
 	for ball in fight.balls:
-		if ball.vx < 0.0 and ball.was > 0.0 and fight.is_cheat_active("openai") and fight.hallu == 0:
+		if allow_spawn and not spawned and ball.vx < 0.0 and ball.was > 0.0 and fight.is_cheat_active("openai") and fight.hallu == 0:
+			spawned = true
 			var count: int = COUNT[lv]
 			var middle: int = fight.rng.next_int(count)
-			ball.meta["openai_trades"] = TRADES[lv]
+			# Intentional (owner, 2026-12-27): hallucination balls slow down and scatter in every direction, once per activation.
+			var slow_v: float = clampf(absf(ball.vx) * 0.68, 220.0, 290.0)
+			ball.vx = -slow_v
+			ball.vy = clampf(ball.vy + (fight.rng.next() - 0.5) * 240.0, -230.0, 230.0)
 			for offset in range(-middle, count - middle):
 				if offset == 0:
 					continue
+				var spread_vy: float = offset * ((68.0 + fight.rng.next() * 44.0) * minf(1.0, 5.0 / float(count)) if count > 3 else (95.0 + fight.rng.next() * 65.0))
+				var raw_vy: float = clampf(ball.vy + spread_vy, -310.0, 310.0)
+				if absf(raw_vy) < 55.0:
+					raw_vy = (1.0 if offset > 0 else -1.0) * (65.0 + fight.rng.next() * 45.0)
+				var fvx: float = -clampf(slow_v * (0.88 + fight.rng.next() * 0.28), 205.0, 325.0)
 				items.append({
 					"x": ball.x, "y": ball.y, "px": ball.x, "py": ball.y,
-					"vx": ball.vx,
-					"vy": ball.vy + offset * ((48.0 + fight.rng.next() * 32.0) * minf(1.0, 5.0 / float(count)) if count > 3 else (70.0 + fight.rng.next() * 50.0)),
+					"vx": fvx,
+					"vy": raw_vy,
 					"fire": ball.fire,
 				})
-		var left: int = int(ball.meta.get("openai_trades", 0))
-		if left > 0 and ball.vx < 0.0 and not items.is_empty() and ball.x < (215.0 if left == 1 else 285.0) and fight.ball_left(ball) > 0.42:
-			ball.meta["openai_trades"] = left - 1
-			_trade(fight, ball)
 	for fake in items:
 		fake["px"] = fake["x"]
 		fake["py"] = fake["y"]
@@ -44,6 +50,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		if float(fake["x"]) < maxf(min_x, 24.0 + absf(float(fake["vx"])) * 0.18):
 			fake["dead"] = true
 	items = items.filter(func(fake: Dictionary) -> bool: return not fake.has("dead"))
+	return spawned
 
 func _trade(fight: OverdriveFight, ball: PongBall) -> void:
 	var fake: Dictionary = items[fight.rng.next_int(items.size())]

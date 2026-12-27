@@ -90,6 +90,7 @@ func menu_boxes() -> Dictionary:
 	var row: Array[String] = ["shop", "album", "settings"]
 	for i in range(3):
 		out[row[i]] = ArcadeGfx.cell(i, 3, 213.0, 15.0)
+	out["auto"] = ArcadeGfx.cell(1, 3, 232.0, 13.0) # the last line of the menu (owner, 2026-12-26)
 	if game != null and game.updater != null and game.updater.visible():
 		out["update"] = ArcadeGfx.cell(1, 3, 4.0, 13.0)
 	return out
@@ -705,11 +706,14 @@ func _draw_menu() -> void:
 	var blink: String = "#ff6fbb" if fposmod(now * 3.0, 2.0) < 1.0 else ArcadeGfx.P["red"]
 	var rich: bool = menu_coins >= ShopOverlay.BOOSTER_COST
 	for row in [["over", "O : OVERDRIVE VAINCU" if menu_won_overdrive else "O : OVERDRIVE", ArcadeGfx.P["sun"] if menu_won_overdrive else blink, 1.0, "#3a0a2a"],
-			["pro", "P : PRO OVERDRIVE, 1 VIE", blink, 1.0, "#3a0a2a"], ["locked", "BATS LE NIVEAU MAX X20...", "#4a568f", 1.0, "#0b102a"], ["test", "T : TEST MAPPERATORINATOR", "#ff8a3d", 1.0, "#2a1408"],
+			["pro", "P : OVERDRIVE FULL CHEAT", blink, 1.0, "#3a0a2a"], ["locked", "BATS LE NIVEAU MAX X20...", "#4a568f", 1.0, "#0b102a"], ["test", "T : TEST MAPPERATORINATOR", "#ff8a3d", 1.0, "#2a1408"],
 			["shop", "B : BOUTIQUE", "#ffffff" if rich and fposmod(now * 2.0, 2.0) < 1.0 else ArcadeGfx.P["sun"], 2.0, ArcadeGfx.N["ink"]],
 			["album", "C : COLLECTION", ArcadeGfx.N["cy"], 2.0, ArcadeGfx.N["ink"]], ["settings", "R : REGLAGES", "#a9b6e0", 2.0, ArcadeGfx.N["ink"]]]:
 		if boxes.has(row[0]):
 			gfx.button(boxes[row[0]], row[1], row[2], menu_hot == row[0], row[3], row[4])
+
+	var auto_on: bool = game != null and game.save != null and game.save.auto_update
+	gfx.button(boxes["auto"], "J : MAJ AUTO OUI" if auto_on else "J : MAJ AUTO NON", "#6bff9e" if auto_on else "#a9b6e0", menu_hot == "auto", 1.0, ArcadeGfx.N["ink"])
 
 	# Top row: tokens, update, trophies
 	gfx.frame(ArcadeGfx.cell(0, 3, 4.0, 13.0), "#33407a", ArcadeGfx.N["ink"])
@@ -740,12 +744,14 @@ func _draw_menu() -> void:
 		gfx.mid("CHOISIR LE BOSS", sb.get_center().x, 70.0, "#080a18" if hot_s else ArcadeGfx.P["sun"])
 	if boxes.has("getmap"):
 		var mb: Rect2 = boxes["getmap"]
-		var here: bool = MapPack.ready() # nothing to download any more: it starts the boss
+		var need_up: bool = MapPack.needs_update()
+		var here: bool = MapPack.ready() and not need_up # nothing to download any more: it starts the boss
 		var hot_g: bool = menu_hot == "getmap"
-		gfx.frame(mb, "#ff66ab", "#ff66ab" if hot_g else "#2a0a20")
+		var border_col: String = "#ffe45c" if need_up and fposmod(now * 2.5, 2.0) < 1.0 else "#ff66ab"
+		gfx.frame(mb, border_col, "#ff66ab" if hot_g else "#2a0a20")
 		gfx.img("mapper", mb.position.x + 3.0, mb.position.y + 6.0, 18.0)
-		gfx.mid("LANCER" if here else "TELECHARGER", mb.position.x + 64.0, mb.position.y + 8.0, "#080a18" if hot_g else "#ffffff")
-		gfx.mid("MAPPERATORINATOR" if here else "SES MAPS OSU!", mb.position.x + 64.0, mb.position.y + 18.0, "#080a18" if hot_g else "#ff9ac4")
+		gfx.mid("MAJ .ZIP DISPO" if need_up else ("LANCER" if here else "DEBLOQUER"), mb.position.x + 64.0, mb.position.y + 8.0, "#080a18" if hot_g else ("#ffe45c" if need_up else "#ffffff"))
+		gfx.mid("RETELECHARGER .ZIP" if need_up else "MAPPERATORINATOR", mb.position.x + 64.0, mb.position.y + 18.0, "#080a18" if hot_g else "#ff9ac4")
 	if menu_show_modal:
 		g.global_alpha = 0.92
 		gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.WW, ArcadeGfx.H, "#05060f")
@@ -774,11 +780,11 @@ func _draw_menu() -> void:
 		g.global_alpha = 1.0
 		gfx.frame(Rect2(64.0, 47.0, 272.0, 152.0), "#ff66ab", "#0a0f26")
 		gfx.img("mapper", 74.0, 56.0, 28.0)
-		gfx.mid("IL LUI FAUT SA MAP OSU!", 218.0, 65.0, "#ff66ab", 2.0)
-		var steps: Array[String] = ["1. TELECHARGE LE .ZIP", "2. GLISSE-LE SUR LA FENETRE DU JEU", "3. CHOISIS TA MAP ET JOUE"]
+		gfx.mid("NOUVEAU .ZIP DISPO !" if MapPack.needs_update() else "DEBLOQUE MAPPERATORINATOR", 218.0, 65.0, "#ffe45c" if MapPack.needs_update() else "#ff66ab", 1.7)
+		var steps: Array[String] = ["1. TELECHARGE LE .ZIP", "2. GLISSE-LE SUR LA FENETRE DU JEU", "3. LANCE LE BOSS ET JOUE"]
 		for i in range(steps.size()):
 			gfx.draw_text(steps[i], 104.0, 94.0 + float(i) * 17.0, "#ffffff")
-		for b in [[MAP_GET, "map-get", "TELECHARGER LA MAP" if not MapPack.LINK.is_empty() else "LIEN BIENTOT", "#3dffb0" if not MapPack.LINK.is_empty() else "#6f7db8"], [MAP_PICK, "map-pick", "CHOISIR LE FICHIER", "#35e0ff"]]:
+		for b in [[MAP_GET, "map-get", "TELECHARGER LE .ZIP" if not MapPack.LINK.is_empty() else "LIEN BIENTOT", "#3dffb0" if not MapPack.LINK.is_empty() else "#6f7db8"], [MAP_PICK, "map-pick", "CHOISIR LE FICHIER", "#35e0ff"]]:
 			var box: Rect2 = b[0]
 			var on_m: bool = menu_hot == str(b[1])
 			gfx.rect(box.position.x, box.position.y, box.size.x, box.size.y, b[3])
@@ -870,7 +876,9 @@ func _draw_turned_paddle(side: int, x: float, y: float, half: float, flash: floa
 	barres.draw_paddle(fight.ai_id if side == 1 else bar, -4.0, 0.0, half * lerpf(1.0, OverdriveFight.TURN_WIDE, t), now, flash, side == 1)
 	g.restore()
 	g.global_alpha = 1.0
-	if side == 0 and fight.freeze > 0.0 and fight.turned > 0.5:
+	var cc: Variant = fight.cheats.get("claude", null)
+	var show_turn_hint: bool = side == 0 and fight.turned > 0.45 and (fight.freeze > 0.0 or (cc is ClaudeCheat and (cc.phase == "in" or (cc.phase == "play" and cc.left > ClaudeCheat.REFACTO - 0.8))))
+	if show_turn_hint:
 		gfx.mid("SOURIS", 200.0, p.y - 26.0, ArcadeGfx.P["ok"], 2.0, "#000000")
 		var push: float = 34.0 + absf(sin(now * 6.0)) * 6.0
 		gfx.arrow(200.0 - push, p.y - 21.0, -1.0, 7.0, ArcadeGfx.P["ok"])
@@ -943,7 +951,7 @@ func _draw_bars() -> void:
 		gfx.rect(x, y, w * clampf(fight.life[s], 0.0, 1.0), bar_h, ArcadeGfx.P["sun"])
 		gfx.rect(x, y, w * v, bar_h, ("#ff3b2f" if fight.rage else "#a3182c") if s == 1 else "#2fae5a")
 		gfx.rect(x, y, w * v, 1.0, "#ff7a6a" if s == 1 else "#8dffb8")
-	for spec in [[60.0, 238.0, 280.0, fight.limit(0), 4.0], [50.0, 35.0, 80.0, 25, 3.0]]:
+	for spec in [[60.0, 238.0, 280.0, fight.limit(0), 4.0], [50.0, 35.0, 80.0, fight.limit(1), 3.0]]:
 		var x: float = spec[0]
 		var y: float = spec[1]
 		var w: float = spec[2]
@@ -1005,7 +1013,7 @@ func _draw_purse() -> void:
 		if fight.turned >= 1.0:
 			gfx.mid("-%d" % t, SIDE_X, 150.0, ArcadeGfx.P["sun"], 3.0, "#000000")
 		return
-	var c: String = gfx.ramp(["#d6f8ff", ArcadeGfx.P["sun"], "#ff7a3d", "#ff2f4f"], clampf(float(t) / 24.0, 0.0, 1.0))
+	var c: String = gfx.ramp(["#d6f8ff", ArcadeGfx.P["sun"], "#ff7a3d", "#ff2f4f"], float(t) / float(OverdriveFight.MOST_DAMAGE))
 	gfx.mid("-%d" % t, 200.0, 30.0, c, 2.0, "#000000")
 
 # overdrive.js:280-282
@@ -1039,7 +1047,7 @@ func _mark_real(at: Vector2) -> void:
 	gfx.stamp(at.x, at.y, 4.0, "#ff2038")
 	gfx.stamp(at.x, at.y, 2.0, "#ff8f9c")
 
-# overdrive.js:158-165 - TRIO.draw
+# overdrive.js:158-165 - TRIO.draw (no red tell; all 3 paddles visibly charge their white-laser spell before firing)
 func _draw_trio() -> void:
 	var g: Canvas2D = canvas
 	var m: float = fight.half(1)
@@ -1048,29 +1056,74 @@ func _draw_trio() -> void:
 		var draw_t: float = lerpf(prev_trio_t, curr_t, interp_alpha) if prev_trio_active else curr_t
 		var real_idx: int = int(fight.trio.current["real"])
 		var end_t: float = float(fight.trio.current["end"])
-		var held_ball: PongBall = fight.trio.current["ball"]
-		var b_col: String = ArcadeGfx.P["sun"] if held_ball.fire != 0 else ArcadeGfx.N["cy"]
+		var k: float = clampf((draw_t - 0.35) / maxf(0.01, end_t - 0.35), 0.0, 1.0)
+		var pulse: float = 0.5 + 0.5 * sin(now * (10.0 + 28.0 * k))
 		for i in range(3):
 			var y: float = fight.trio.paddle_y_at(i, draw_t)
-			var k: float = clampf((draw_t - 0.35) / maxf(0.01, end_t - 0.35), 0.0, 1.0)
+			var jitter: float = sin(now * 67.0 + float(i) * 2.1) * maxf(0.0, k - 0.65) * 3.0
+			var cy: float = y + jitter
 			if i != real_idx:
-				barres.draw_paddle("openai", 378.0, y, m, now, 0.0, true)
-			gfx.light(func() -> void:
-				g.global_alpha = 0.12 + k * 0.2
-				gfx.stamp(366.0, y, 8.0 + roundf(k * 5.0), b_col)
-			)
+				barres.draw_paddle("openai", 378.0, y, m, now, k * 0.55, true)
+			# Spell charge visuals: converging sparks, contracting focus ring, growing white flare, and charge gauge
+			if draw_t > 0.35:
+				gfx.light(func() -> void:
+					g.global_alpha = 0.12 + k * 0.34
+					gfx.stamp(366.0, cy, 8.0 + roundf(k * 9.0), "#d8f8ff")
+					g.global_alpha = 0.2 + k * 0.55
+					g.set_stroke("#ffffff" if pulse > 0.5 else "#9ef6ff")
+					g.line_width = 1.0 + k * 1.4
+					g.begin_path()
+					g.arc(366.0, cy, maxf(4.5, 22.0 * (1.0 - k * 0.78)), 0.0, TAU)
+					g.stroke()
+					# Converging energy sparks pulled into the charging core
+					for sp in range(6):
+						var phase: float = fposmod(now * (2.4 + 3.2 * k) + float(sp) / 6.0 + float(i) * 0.17, 1.0)
+						var ang: float = float(sp) * (TAU / 6.0) + now * (1.8 + 4.0 * k) + float(i)
+						var r_out: float = (1.0 - phase) * (24.0 + 6.0 * k)
+						var r_in: float = maxf(2.0, r_out - 5.5)
+						g.global_alpha = phase * (0.35 + 0.65 * k)
+						g.set_stroke("#ffffff" if sp % 2 == 0 else "#9ef6ff")
+						g.line_width = 1.2
+						g.begin_path()
+						g.move_to(366.0 + cos(ang) * r_out, cy + sin(ang) * r_out)
+						g.line_to(366.0 + cos(ang) * r_in, cy + sin(ang) * r_in)
+						g.stroke()
+					# Vertical & horizontal laser lens flare at high charge
+					if k > 0.45:
+						var fl: float = (k - 0.45) / 0.55
+						g.global_alpha = fl * (0.45 + 0.45 * pulse)
+						gfx.rect(365.0, cy - (6.0 + fl * 18.0), 2.0, 12.0 + fl * 36.0, "#ffffff")
+						gfx.rect(366.0 - (10.0 + fl * 36.0), cy - 0.75, 10.0 + fl * 36.0, 1.5, "#ffffff")
+				)
+				g.line_width = 1.0
+				g.global_alpha = 0.75
+				var bar_h: float = m * 2.0 * k
+				gfx.rect(376.0, y + m - bar_h, 1.5, bar_h, "#ffffff")
 			g.global_alpha = 1.0
-			gfx.stamp(366.0, y, 4.0, b_col)
-			gfx.stamp(366.0, y, 3.0, "#ffffff")
-			if i == real_idx:
-				_mark_real(Vector2(366.0, y))
+			gfx.stamp(366.0, cy, 4.0 + k * 2.0, "#dff8ff")
+			gfx.stamp(366.0, cy, 3.0 + k * 1.5, "#ffffff")
 			if draw_t < 0.4:
 				gfx.tear(376.0, y, 44.0, m * 2.0 + 12.0, 1.0 - draw_t / 0.4, now)
 		if draw_t > 0.35:
-			for py in fight.trio.current["positions"]:
-				gfx.mid("?", 350.0, float(py) - 3.0 + roundf(sin(now * 5.0 + float(py))), "#e8f0ee")
+			for i in range(3):
+				var py: float = fight.trio.paddle_y_at(i, draw_t)
+				gfx.mid("?", 348.0, py - 3.0 + roundf(sin(now * (5.0 + 8.0 * k) + float(i))), "#ffffff" if k > 0.75 and pulse > 0.5 else "#e8f0ee")
 	elif not fight.trio.gone.is_empty():
 		var k: float = float(fight.trio.gone["t"]) / 0.45
+		if fight.trio.gone.has("shot_y"):
+			var sy: float = float(fight.trio.gone["shot_y"])
+			var flash: float = clampf((k - 0.45) / 0.55, 0.0, 1.0)
+			if flash > 0.01:
+				gfx.light(func() -> void:
+					g.global_alpha = flash * 0.75
+					g.set_stroke("#ffffff")
+					g.line_width = 2.0 * flash
+					g.begin_path()
+					g.arc(370.0, sy, 6.0 + (1.0 - flash) * 28.0, 0.0, TAU)
+					g.stroke()
+					gfx.rect(368.0, sy - 24.0 * flash, 4.0, 48.0 * flash, "#ffffff")
+				)
+				g.line_width = 1.0
 		for py in fight.trio.gone["positions"]:
 			var y: float = float(py)
 			if k > 0.5:
@@ -1144,7 +1197,7 @@ func _draw_fight() -> void:
 	var sub_right: String = ("TRICHE %d %%" % fight.triche_pct) if fight.boss else ("UN BOT, PROMIS  -  " + fight.level_name)
 	gfx.right(sub_right, ArcadeGfx.W - 45.0, 27.0, ArcadeGfx.P["muted"])
 
-	var left_tally: int = (25 - fight.score[1]) if fight.boss else fight.score[0]
+	var left_tally: int = (fight.limit(1) - fight.score[1]) if fight.boss else fight.score[0]
 	var right_tally: int = (fight.limit(0) - fight.score[0]) if fight.boss else fight.score[1]
 	gfx.right(str(left_tally), 190.0, 9.0, ArcadeGfx.P["text"], 5.0)
 	gfx.draw_text(str(right_tally), 210.0, 9.0, ArcadeGfx.P["text"], 5.0)
@@ -1208,8 +1261,32 @@ func _draw_fight() -> void:
 	for b in fight.balls:
 		if own_ball:
 			break
-		var n_tr: int = 24 if b.fire != 0 else 16
 		var pos: Vector2 = ball_draw_pos(b)
+		if bool(b.meta.get("openai_laser", false)) and b.vx < 0.0:
+			var from_p: Vector2 = b.meta.get("openai_laser_from", Vector2(370.0, b.y))
+			var dir: Vector2 = Vector2(b.vx * WIDE, b.vy).normalized()
+			var back_len: float = minf(195.0, pos.distance_to(at(from_p.x, from_p.y)))
+			var tail: Vector2 = pos - dir * back_len
+			gfx.light(func() -> void:
+				g.global_alpha = 0.35
+				g.set_stroke("#c8f6ff")
+				g.line_width = 9.0
+				g.begin_path()
+				g.move_to(tail.x, tail.y)
+				g.line_to(pos.x, pos.y)
+				g.stroke()
+				g.global_alpha = 0.95
+				g.set_stroke("#ffffff")
+				g.line_width = 3.5
+				g.begin_path()
+				g.move_to(tail.x, tail.y)
+				g.line_to(pos.x, pos.y)
+				g.stroke()
+			)
+			g.line_width = 1.0
+			g.global_alpha = 1.0
+			continue
+		var n_tr: int = 24 if b.fire != 0 else 16
 		var pts: Array[Vector2] = [pos]
 		for p in b.trail:
 			if pts.size() >= n_tr:
@@ -1276,20 +1353,21 @@ func _draw_fight() -> void:
 	if not own_ball and (not fight.over and fight.outcome.is_empty() and fight.hold <= 0.0) or (not own_ball and fight.hold > 0.0 and fposmod(now * 8.0, 2.0) < 1.0):
 		for b in fight.balls:
 			var pos: Vector2 = ball_draw_pos(b)
-			var c: String = "#ff2038" if _is_real(b) else str(b.meta.get("tint", ArcadeGfx.P["sun"] if b.fire != 0 else ArcadeGfx.N["cy"]))
+			var is_laser: bool = bool(b.meta.get("openai_laser", false)) and b.vx < 0.0
+			var c: String = "#ffffff" if is_laser else ("#ff2038" if _is_real(b) else str(b.meta.get("tint", ArcadeGfx.P["sun"] if b.fire != 0 else ArcadeGfx.N["cy"])))
 			var z: float = float(b.meta.get("size", 1.0))
-			var k: float = clampf(Vector2(b.vx, b.vy).length() / 1500.0, 0.0, 0.42)
+			var k: float = 0.55 if is_laser else clampf(Vector2(b.vx, b.vy).length() / 1500.0, 0.0, 0.42)
 			var a: float = atan2(b.vy, b.vx)
 			if fight.turned > 0.0:
 				a = (at(200.0 + b.vx, 146.0 + b.vy) - Vector2(200.0, 146.0)).angle()
-			if not glow_on:
+			if is_laser or not glow_on:
 				gfx.light(func() -> void:
-					g.global_alpha = 0.14
-					gfx.oval(pos.x, pos.y, 10.0, 10.0, 0.0, c)
+					g.global_alpha = 0.35 if is_laser else 0.14
+					gfx.oval(pos.x, pos.y, 12.0 if is_laser else 10.0, 12.0 if is_laser else 10.0, 0.0, "#dff8ff" if is_laser else c)
 				)
 				g.global_alpha = 1.0
 			gfx.oval(pos.x, pos.y, 5.0 * z * (1.0 + k), 5.0 * z * (1.0 - k * 0.5), a, c)
-			gfx.oval(pos.x, pos.y, 3.7 * z * (1.0 + k), 3.7 * z * (1.0 - k * 0.5), a, "#ff5a6c" if _is_real(b) else "#ffffff")
+			gfx.oval(pos.x, pos.y, 3.7 * z * (1.0 + k), 3.7 * z * (1.0 - k * 0.5), a, "#ff5a6c" if _is_real(b) and not is_laser else "#ffffff")
 
 	g.solid = false
 	# Intro box (arcade.js:381 + overdrive.js:278)
@@ -1495,7 +1573,7 @@ func _draw_fight() -> void:
 			gfx.plate("PALIER %d SAUVE  -  %d VIES" % [fight.stage_saved_banner, OverdriveFight.LIVES], 200.0, 204.0, ArcadeGfx.P["ok"])
 	elif fight.outcome == "win":
 		var k: float = clampf(maxf(fight.end_t, 1.2) * 0.9, 0.0, 1.0)
-		var win_title: String = ("PRO OVERDRIVE VAINCU" if fight.pro else "ANTI-CHEAT VAINCU") if fight.run_mode else "IA VAINCUE"
+		var win_title: String = ("FULL CHEAT VAINCU" if fight.pro else "ANTI-CHEAT VAINCU") if fight.run_mode else "IA VAINCUE"
 		_draw_verdict(win_title, ArcadeGfx.P["sun"], k)
 		gfx.mid(ai_name + " : \"" + fight.last_quote + "\"", 200.0, 150.0, ArcadeGfx.P["text"])
 		_draw_ladder(172.0)
@@ -1672,6 +1750,7 @@ func render_frame() -> void:
 			gfx.rect(0.0, 246.0, ArcadeGfx.W, 10.0, "#05060f")
 	else:
 		gfx.rect(0.0, 0.0, ArcadeGfx.W, ArcadeGfx.H, "#05060f")
+	var result_visible: bool = game.result.open or (game.maps.open and not game.maps.done.is_empty() and not game.maps.covers() and not game.result.score.is_empty())
 	if backdrop == "mur" and page: # nothing shows through any more
 		canvas = hud_canvas
 		gfx = hud_gfx
@@ -1689,7 +1768,10 @@ func render_frame() -> void:
 		gfx = hud_gfx
 		barres.gfx = hud_gfx
 		barres.g = hud_canvas
-	elif game.maps.open: # the song is picked in the middle of a run: the maps are drawn over everything, below
+	elif game.loader.open or result_visible or (game.maps.open and game.maps.covers()): # the song is picked in the middle of a run: the maps are drawn over everything, below
+		if result_visible:
+			fight.cheats["mapper"]._draw_back(gfx, canvas, 0.0, 0)
+			canvas.copy_strips.clear() # the broken floor must not displace the result above it
 		canvas = hud_canvas
 		gfx = hud_gfx
 		barres.gfx = hud_gfx
@@ -1705,7 +1787,12 @@ func render_frame() -> void:
 			EntranceScene.draw(self, fight, now)
 	else:
 		_draw_fight()
-	if backdrop != "mur":
+		if game.maps.open: # the end of the first map, while the maps come in over it
+			canvas = hud_canvas
+			gfx = hud_gfx
+			barres.gfx = hud_gfx
+			barres.g = hud_canvas
+	if backdrop != "mur" and not result_visible and not game.loader.open:
 		_draw_juice()
 	if pause_open and not (backdrop == "mur" and page):
 		_draw_pause()
@@ -1713,9 +1800,13 @@ func render_frame() -> void:
 		game.settings.draw(gfx, canvas, game.save, game.is_fullscreen(), now)
 	if menu_info_modal:
 		_draw_credits()
-	if game.maps.open:
+	if result_visible:
+		game.result.draw(hud_gfx, hud_canvas)
+	if game.loader.open:
+		game.loader.draw(hud_gfx, hud_canvas, game.light_mode)
+	elif game.maps.open:
 		game.maps.draw(gfx, canvas, j_glow, func(k: float, land: Vector2) -> void: EntranceScene.draw(self, fight, now, k, land))
-	elif game.maps.veil > 0.0:
+	elif game.maps.veil > 0.0 and not game.result.open:
 		game.maps.draw_picture(canvas, gfx, MapSelect._ease(game.maps.veil))
 	if game.shop != null and game.shop.open:
 		game.shop.draw(hud_gfx, hud_canvas, barres, game.save, game.trophies, now, fight)

@@ -16,11 +16,13 @@ const GAP: float = 17.0 # two gags on one ball need this much room, else he play
 var lied: bool = false
 var lie: float = 0.0
 var forced_gag: String = ""
+var done_balls: int = 0
 
 func id() -> String:
 	return "grok"
 
 func start(fight: OverdriveFight) -> void:
+	done_balls = 0
 	if fight.rage and not lied:
 		lied = true
 		lie = 1.5
@@ -30,6 +32,7 @@ func start(fight: OverdriveFight) -> void:
 func clear(fight: OverdriveFight) -> void:
 	lied = false
 	lie = 0.0
+	done_balls = 0
 	for b in fight.balls:
 		b.meta.erase("grok_stuck")
 		b.meta.erase("grok_gag")
@@ -59,10 +62,13 @@ func always(fight: OverdriveFight, dt: float) -> void:
 		fight.feat("lie")
 	lie -= dt
 	var lv: int = fight.level()
+	var max_balls: int = 1 if lv < 3 else 2
 	var grok_on: bool = fight.is_cheat_active("grok")
+	var any_active: bool = false
 	for b in fight.balls:
 		var stuck: float = float(b.meta.get("grok_stuck", 0.0))
 		if stuck > 0.0:
+			any_active = true
 			b.x -= b.vx * dt
 			b.y -= b.vy * dt
 			stuck -= dt
@@ -83,9 +89,11 @@ func always(fight: OverdriveFight, dt: float) -> void:
 			b.meta["grok_n"] = 0
 		elif grok_on and str(b.meta.get("grok_gag", "")).is_empty():
 			var n: int = int(b.meta.get("grok_n", 0))
-			if n == 0 and b.x < 310.0:
+			if n == 0 and (b.x < 310.0 or done_balls >= max_balls):
 				b.meta["grok_gag"] = "none"
 			else:
+				if n == 0:
+					done_balls += 1
 				var pool: Array = ["stop", "turn", "hips"]
 				var pick: String = forced_gag if not forced_gag.is_empty() else str(pool[fight.rng.next_int(KNOWN[lv])])
 				if forced_gag.is_empty() and CHAIN[lv] > 1: # never the same twice, and the drunk one comes last
@@ -103,7 +111,10 @@ func always(fight: OverdriveFight, dt: float) -> void:
 					fight.emit_sfx("laugh")
 		var gag: String = str(b.meta.get("grok_gag", ""))
 		if gag == "hips":
+			any_active = true
 			_hips(b, dt)
+		elif gag == "stop" or gag == "turn":
+			any_active = true
 		if CHAIN[lv] > 1:
 			at = lerpf(at, maxf(at, FAR), maxf(0.0, float(chain - 1 - int(b.meta.get("grok_n", 0)))) / float(chain))
 		if (gag == "stop" or gag == "turn") and b.x < at:
@@ -120,6 +131,8 @@ func always(fight: OverdriveFight, dt: float) -> void:
 			b.meta["grok_gag"] = "" if grok_on and forced_gag.is_empty() and int(b.meta["grok_n"]) < chain else "done"
 			fight.emit_sfx("laugh")
 			fight.emit_bang(b.x, b.y, "#aeb9c9", 2)
+	if grok_on and lie <= 0.0 and done_balls >= max_balls and not any_active and fight.active_cheats.has("grok"):
+		fight.active_cheats["grok"] = minf(float(fight.active_cheats["grok"]), 0.05)
 
 func draw_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: float) -> void:
 	var gfx: ArcadeGfx = renderer.gfx

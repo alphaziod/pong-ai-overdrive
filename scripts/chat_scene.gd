@@ -295,7 +295,7 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, now: float, _fx_rng: PongRNG) -> void:
 		var hot: bool = fposmod(now * 3.0, 2.0) < 1.0
 		gfx.rect(258.0, 168.0, 130.0, 48.0, "#ff6fbb" if hot else ArcadeGfx.P["red"])
 		gfx.rect(260.0, 170.0, 126.0, 44.0, "#3a0a2a")
-		gfx.mid("PRO OVERDRIVE", 323.0, 176.0, ArcadeGfx.P["red"], 2.0)
-		gfx.mid("1 VIE", 323.0, 192.0, "#ffffff", 3.0)
+		gfx.mid("OVERDRIVE", 323.0, 176.0, ArcadeGfx.P["red"], 2.0)
+		gfx.mid("FULL CHEAT", 323.0, 192.0, "#ffffff", 3.0)
 		gfx.mid("DEBLOQUE : CLIQUE", 323.0, 222.0, ArcadeGfx.P["sun"])
-		gfx.mid("OVERDRIVE X2 : EN PREPARATION", 323.0, 238.0, ArcadeGfx.P["muted"])
+		gfx.mid("3 VIES, CUMUL TOUTES LES 40-50 S", 323.0, 238.0, ArcadeGfx.P["muted"])

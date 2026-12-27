@@ -19,21 +19,31 @@ func boss_title() -> String:
 func hack_line() -> String:
 	return "+ BALLES = VRAIES + INVENTEES"
 
+var used: bool = false
+
 func start(fight: OverdriveFight) -> void:
 	fight.hallu = fight.forced_variant if fight.forced_variant >= 0 else fight.rng.next_int(2)
+	used = false
 
 func always(fight: OverdriveFight, dt: float) -> void:
 	fight.trio.step(fight, dt)
-	if fight.is_cheat_active("openai") and fight.hallu == 1 and not fight.trio.active():
+	if fight.is_cheat_active("openai") and fight.hallu == 1 and not used and not fight.trio.active():
 		for ball in fight.balls:
 			if ball.vx < 0.0 and ball.was > 0.0 and ball.x > 340.0:
+				used = true
 				fight.trio.start(fight, ball)
+				if fight.active_cheats.has("openai"):
+					fight.active_cheats["openai"] = minf(float(fight.active_cheats["openai"]), 0.05)
 				break
-	fight.fakes.step(fight, dt)
+	if fight.fakes.step(fight, dt, not used):
+		used = true
+		if fight.active_cheats.has("openai"):
+			fight.active_cheats["openai"] = minf(float(fight.active_cheats["openai"]), 0.05)
 
 func outplayed(_fight: OverdriveFight) -> bool:
 	return true
 
 func clear(fight: OverdriveFight) -> void:
+	used = false
 	fight.fakes.clear()
 	fight.trio.clear()

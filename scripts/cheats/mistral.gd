@@ -7,7 +7,7 @@ extends BossCheat
 # Intentional (owner): once a cat is done with the ball he leaves by himself, by the nearest side, without delay. He does not care, he is a cat.
 const RUN: Array[float] = [220.0, 270.0, 310.0, 350.0, 390.0]
 const KEEP: Array[float] = [0.85, 0.55, 0.4, 0.3, 0.22] # seconds he keeps the ball
-const LITTER: Array[int] = [1, 2, 3, 4, 5] # hunters in one trick, one after the other
+const LITTER: Array[int] = [1, 1, 2, 2, 2] # hunters in one trick, one after the other (owner, 2026-12-27: 1..2 max)
 const THROW: Array[float] = [340.0, 440.0, 480.0, 520.0, 560.0]
 const FEINT: Array[float] = [0.0, 0.2, 0.45, 0.7, 0.9]
 # Intentional (owner): the way of the ball is shown at the very beginning only, to understand. After that the player reads the throw.
@@ -182,6 +182,8 @@ func _relay(fight: OverdriveFight, dt: float) -> void:
 				fight.emit_word("MIAOU !", "#ff8205", 4.0, 90.0)
 				fight.emit_bang(b.x, b.y, "#ff8205", 3)
 				_leave(fight)
+				if fight.active_cheats.has(id()):
+					fight.active_cheats[id()] = minf(float(fight.active_cheats[id()]), 0.05)
 				return
 	b.trail.clear()
 	b.fire = 0
@@ -212,7 +214,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 	var lv: int = fight.level()
 	if attack == "passe":
 		var shot: PongBall = follow(fight)
-		if shot != null and turn in [1, 3] and duo.is_empty() and shot.x > GRAB_X[lv] + 20.0: # a real shot of Mistral, not a ball sent back from the middle
+		if shot != null and turn == 1 and duo.is_empty() and shot.x > GRAB_X[lv] + 20.0: # one pass per activation (owner, 2026-12-27)
 			var x: float = GRAB_X[lv]
 			duo = {"ball": shot, "at": "fly", "t": 0.0, "feint": false,
 				"one": _pop(fight, x, _fold(shot.y + shot.vy * (shot.x - x) / maxf(1.0, absf(shot.vx))))}

@@ -13,13 +13,13 @@ const CHEH: float = 0.2
 
 # overdrive.js:110-118 - WALL[0..6]
 const WALL: Array[Dictionary] = [
-	{"gap": 6.0, "two": 0.00},
-	{"gap": 5.6, "two": 0.00},
-	{"gap": 6.5, "two": 0.00},
-	{"gap": 6.2, "two": 0.05},
-	{"gap": 6.0, "two": 0.10},
-	{"gap": 5.5, "two": 0.20},
-	{"gap": 4.8, "two": 0.60}, # with the 15 to 20 s of borrow_wait: every 25 s or so
+	{"gap": 6.0},
+	{"gap": 5.6},
+	{"gap": 6.5},
+	{"gap": 6.2},
+	{"gap": 6.0},
+	{"gap": 5.5},
+	{"gap": 4.8},
 ]
 
 var forced_variant: int = -1
@@ -84,6 +84,8 @@ var song_from: float = 0.0
 const SHOW: float = 3.28
 const CARD_UP: float = 0.32 # the card of the boss still covers everything
 var await_song: bool = false # it stays up until the maps open
+var map_after: bool = false # another map of Mapper waits after this one
+var map_switched: bool = false # already switched map once in this fight
 const CRASH_HITS: Array[float] = [0.0, 0.19, 0.43, 0.84, 1.25, 1.66, 2.07, 2.48, 2.925, 3.03, 3.13, 3.185]
 var building: bool = false
 var opening: bool = false
@@ -115,6 +117,7 @@ var locale: PongLocale = null
 var god_mode: bool = false
 var paid_awarded: bool = false
 var cur_pos: Vector2 = Vector2(200.0, 146.0)
+var cur_path: Array[Vector2] = []
 var has_cursor: bool = false
 var top_y: float = TOP # Kimi's press moves the walls
 var low_y: float = BOTTOM
@@ -141,11 +144,13 @@ func get_rank() -> int:
 	var final_idx: int = maxi(1, order_ids.size() - 1)
 	return roundi(float(boss_round) * 6.0 / float(final_idx))
 
-# Intentional (owner): the paddle is brutal from the first ball, the trick starts simple so the player can learn it,
-# then explodes. Every trick survived without a goal doubles it. It never goes back down during a fight.
+# Intentional (owner): the paddle is brutal from the first ball, the trick starts readable, then explodes.
+# 2026-12-26: "the start is too simple, it does not get hard fast enough", for every boss: they all start one step higher.
+# Every trick survived without a goal doubles it. It never goes back down during a fight.
 # Mapper and Suno keep their own ramp.
 const FURY_POWER: Array[int] = [0, 1, 3, 6, 6]
 const FURY_GAP: float = 0.75
+const CLIMB: float = 0.75 # until he is at the top, his tricks also follow each other faster (owner, 2026-12-26). The top itself does not change.
 var fury: int = 0
 var _trick_lost: int = 0
 var _stalled: bool = false
@@ -160,10 +165,10 @@ func level() -> int:
 
 func _calm_down() -> void:
 	_stalled = false
-	borrow_wait = 15.0
+	borrow_wait = 40.0 + extra_rng.next() * 10.0 if pro else 0.0
 	if cheats.has("mapper"):
 		cheats["mapper"].new_fight()
-	fury = 2 if pro or beta else (1 if get_rank() > 3 else 0) # a single fight (beta) starts half way
+	fury = 3 if pro or beta else (2 if get_rank() > 3 else 1) # a single fight (beta) starts just under the top
 
 func _rage_up(to: int) -> void:
 	if not run_mode or CheatRegistry.is_locked(ai_id) or mini(to, FURY_POWER.size() - 1) <= fury:
@@ -187,42 +192,44 @@ func active_cheat_ids() -> Array[String]:
 		ids.append(ai_id)
 	return ids
 
+# Intentional (owner, 2026-12-26): every boss has 150 HP, Mapper and Suno too (200 for one evening: too long). Phase 2 when 75 are left, half of it (100 came too soon).
+# The player went from 25 to 35: less than the boss (x1.4 against x1.6), the game stays hard.
+const BOSS_HP: int = 150
+const PLAYER_HP: int = 30
+const PHASE_AT: int = 75
 func limit(side: int) -> int:
 	if not boss:
 		return 9
-	if side == 1:
-		return 25
-	if ai_id == "mapper":
-		return 100
-	if ai_id == "suno":
-		return 150
-	return 125
+	return PLAYER_HP if side == 1 else BOSS_HP
 
-# The movement of the web version, with the aim of PaddleBrain.
+# The movement of the web version for normal Pong; human-reactive movement for bosses (PaddleBrain).
 func think(dt: float, top: float, bottom: float) -> void:
 	var high: float = maxf(top, top_y)
 	var low: float = minf(bottom, low_y)
 	eye = PaddleBrain.pick(self, high, low)
 	if eye != null and not eye.has_miss:
 		PaddleBrain.aim(self, eye)
-	super.think(dt, high, low)
+	if boss:
+		PaddleBrain.move(self, dt, high, low)
+	else:
+		super.think(dt, high, low)
 
 # Intentional (owner): no pity. A boss that leads does not get slower nor sloppier.
 func lead() -> float:
 	return maxf(0.0, super.lead()) if boss else super.lead()
 
 # Two leaks that killed bosses for free, however well they played (owner: Dark Souls hard).
-# The LAG bonus froze them on the spot, and one goal after a long rally took up to 114 of their 125 life points.
+# The LAG bonus froze them on the spot, and one goal after a long rally took up to 114 of the 125 life points they had.
 # Intentional (Saya): a goal costs the player 1 life point, a smash 2, never more. The tricks are what gets hard.
 const LAG_SPEED: float = 160.0
-const MOST_DAMAGE: int = 30
-const MAPPER_DAMAGE: int = 12 # he had no limit at all: 3 or 4 goals after long rallies and he was dead
+# Intentional (owner, 2026-12-26): the stack of a rally stops at 20 for every boss, Mapper too: what makes him hard is his tricks, not this.
+const MOST_DAMAGE: int = 20
 func _own_ramp() -> bool:
 	return not boss or CheatRegistry.is_locked(ai_id) # normal Pong, Mapper, Suno
 
-# Intentional (Saya): the serve stays kind, then the ball takes its speed fast. After 3 exchanges it goes at 500 instead of 390.
+# Intentional (Saya): the serve stays kind, then the ball takes its speed fast. After 3 exchanges it goes at 445, after 6 at 560.
 # The top speed (700) does not change. Mapper and Suno follow their music, normal Pong its own levels.
-const QUICK: float = 7.0
+const QUICK: float = 5.0 # 7, then 6: the start was still too slow (owner, 2026-12-26)
 func pace() -> float:
 	var slow: float = super.pace()
 	return slow if _own_ramp() else maxf(slow, 700.0 - (700.0 - calm) * exp(-float(rally) / QUICK))
@@ -243,9 +250,7 @@ func lag_speed() -> float:
 	return super.lag_speed() if _own_ramp() and ai_id != "mapper" else LAG_SPEED
 
 func stake() -> int:
-	if ai_id == "mapper" and boss:
-		return mini(MAPPER_DAMAGE, super.stake())
-	return super.stake() if _own_ramp() else mini(MOST_DAMAGE, super.stake())
+	return mini(MOST_DAMAGE, super.stake()) if boss else super.stake()
 
 func half(side: int) -> float:
 	for cid in active_cheat_ids():
@@ -260,9 +265,11 @@ func mouse(y: float, x: float = -9999.0) -> void:
 		if x > -9000.0:
 			cur_pos = Vector2(x, y)
 			has_cursor = true
+			if cur_path.size() < 64:
+				cur_path.append(cur_pos)
 		return
-	if turned >= 1.0 and x > -9000.0: # the mouse goes from left to right
-		super.mouse(146.0 + (x - 200.0) / TURN_WIDE)
+	if turned > 0.0 and x > -9000.0: # smoothly blends from vertical (Y) to horizontal (X) during live rotation
+		super.mouse(lerpf(y, 146.0 + (x - 200.0) / TURN_WIDE, smoothstep(0.0, 1.0, turned)))
 	else:
 		super.mouse(y)
 	if not auto and (top_y > TOP or low_y < BOTTOM):
@@ -270,6 +277,8 @@ func mouse(y: float, x: float = -9999.0) -> void:
 	if x > -9000.0:
 		cur_pos = Vector2(x, y)
 		has_cursor = true
+		if cur_path.size() < 64:
+			cur_path.append(cur_pos)
 
 func swing() -> void:
 	if boss:
@@ -281,13 +290,6 @@ func swing() -> void:
 func mercy(value: int) -> int:
 	if boss and cheats.has(ai_id):
 		return cheats[ai_id].mercy_keep(self, value)
-	return 0
-
-func pot_bonus(side: int) -> int:
-	if side == 0 and cheats.has("mapper"):
-		var mc: Variant = cheats["mapper"]
-		if mc.has_method("get_gear") and int(mc.get_gear()) > 0:
-			return 1
 	return 0
 
 func on_beat() -> bool:
@@ -330,6 +332,9 @@ func setup_normal(lv_index: int, opponent_id: String = "") -> void:
 	them = 140.0
 	score = [0, 0]
 	pot.clear()
+	cur_path.clear()
+	map_after = false
+	map_switched = false
 	over = false
 	outcome = ""
 	handled = false
@@ -345,7 +350,7 @@ func setup_run(save: SaveData, is_pro: bool = false, beta_boss_id: String = "") 
 	run_mode = true
 	pro = is_pro
 	beta = not beta_boss_id.is_empty()
-	max_hearts = 1 if pro else LIVES
+	max_hearts = LIVES
 	hearts = max_hearts
 	deaths = save.deaths if save != null else 0
 	won_all = false
@@ -420,6 +425,16 @@ func start_with_song() -> void:
 	soon = 0.05 # Intentional (owner): you serve, and his very first return is already a map
 	soon_ids = [ai_id]
 
+# His first map is over and the other one is taken: the same match goes on (HP, hearts, stack, phase 2), on the new song.
+func next_song() -> void:
+	map_after = false
+	map_switched = true
+	# Intentional (owner, 2026-12-27): every map starts just before its first circle (arena rebuilds into entry), never in pre-song silence.
+	var entry_s: float = MusicBank.entry(song_name)
+	var floor_s: float = maxf(0.0, float(MapPack.info().get("g", 0.0)) - 0.15) if song_name == "move" and entry_s >= float(MapPack.info().get("g", 0.0)) - 0.25 else 0.0
+	_load_song(song_name, maxf(floor_s, entry_s - MapperCheat.BACK_FOR - MapperCheat.BACK_HOLD))
+	cheats["mapper"].next_map(self)
+
 func enter_round(r: int) -> void:
 	boss_round = clampi(r, 0, order_ids.size() - 1)
 	ai_id = order_ids[boss_round]
@@ -438,6 +453,9 @@ func enter_round(r: int) -> void:
 	score = [0, 0]
 	life = [1.0, 1.0]
 	pot.clear()
+	cur_path.clear()
+	map_after = false
+	map_switched = false
 	rage = false
 	over = false
 	handled = false
@@ -539,15 +557,9 @@ func _current_gap() -> float:
 	if not run_mode:
 		return CHEAT_GAP
 	var w: Dictionary = WALL[clampi(power(), 0, WALL.size() - 1)]
-	return float(w["gap"]) * (0.85 if pro else 1.0) * (1.0 if CheatRegistry.is_locked(ai_id) else pow(FURY_GAP, fury))
+	return float(w["gap"]) * (0.85 if pro else 1.0) * (1.75 if ai_id == "longcat" else 1.0) * (1.0 if CheatRegistry.is_locked(ai_id) else pow(FURY_GAP, fury) * (CLIMB if fury < FURY_POWER.size() - 1 else 1.0))
 
-func _current_two_chance() -> float:
-	if not run_mode:
-		return 0.0
-	var w: Dictionary = WALL[clampi(power(), 0, WALL.size() - 1)]
-	var two: float = float(w["two"])
-	return minf(0.8, two + 0.1) if pro else two
-
+# Intentional (owner, 2026-12-27): normal Overdrive is 1v1 pure boss cheat (no borrowed cheats); PRO is chaos mode with borrowed cheats.
 func _phase() -> void:
 	rage = true
 	bot += 6.0
@@ -560,7 +572,7 @@ func _phase() -> void:
 	soon = 0.9
 	soon_ids = [ai_id]
 	shake = 0.8
-	_rage_up(maxi(2, fury + 1))
+	_rage_up(maxi(3, fury + 1))
 	say("phase", 1.8)
 	_event("phase", {"x": 378.0, "y": them, "bot": bot, "cap": cap})
 
@@ -570,7 +582,12 @@ func _start_cheat() -> void:
 	_trick_lost = score[1]
 	var dur: float = 4.0 + float(power()) * 0.35 if run_mode else CHEAT_DURATION
 	active = dur
+	if pro and ids.size() > 1:
+		borrow_wait = 40.0 + extra_rng.next() * 10.0
 	for cid in ids:
+		if pro and ids.size() > 1 and active_cheats.has(cid):
+			active_cheats[cid] = maxf(active_cheats[cid], dur)
+			continue # keep the boss attack already in flight
 		active_cheats[cid] = dur
 		if cheats.has(cid):
 			cheats[cid].start(self)
@@ -580,36 +597,39 @@ func _start_cheat() -> void:
 	shake = 0.45
 	_event("cheat_start", {"ids": ids, "variant": hallu, "duration": active, "aimbot": aimbot})
 
-# Intentional (owner): the trick of another AI is a surprise, every 15 to 20 s at the most. One out of three used to pop in less than 15 s.
-var borrow_wait: float = 15.0
-func _pick_cheat_ids() -> Array[String]:
+# Intentional (owner, 2026-12-27): the trick of another AI is a rare surprise, every 40 to 50 s at the most.
+var borrow_wait: float = 40.0
+func _pick_cheat_ids(borrow := false) -> Array[String]:
 	var ids: Array[String] = [ai_id]
 	if CheatRegistry.is_locked(ai_id):
 		return ids
 	if not forced_borrow.is_empty() and forced_borrow != ai_id:
 		ids.append(forced_borrow)
 		return ids
-	if not run_mode:
-		return ids
-	var two_chance: float = _current_two_chance()
-	if two_chance <= 0.0:
+	if not pro or not borrow:
 		return ids
 	var candidates: Array[String] = []
-	var pool_end: int = order_ids.size() if pro else boss_round
 	var ai_field: bool = CheatRegistry.is_field(ai_id)
-	for i in range(pool_end):
-		var cid: String = order_ids[i]
+	for cid in order_ids:
 		if cid == ai_id or CheatRegistry.is_locked(cid):
 			continue
 		if CheatRegistry.is_field(cid) != ai_field and cheats.has(cid):
 			candidates.append(cid)
-	if not candidates.is_empty() and borrow_wait <= 0.0 and extra_rng.next() < two_chance:
-		borrow_wait = 15.0 + extra_rng.next() * 5.0
+	if not candidates.is_empty():
 		ids.append(candidates[extra_rng.next_int(candidates.size())])
 	return ids
 
 func _cheats(dt: float) -> void:
-	borrow_wait -= dt
+	if pro and not CheatRegistry.is_locked(ai_id):
+		borrow_wait -= dt
+		if borrow_wait <= 0.9 and soon_ids.size() < 2:
+			var pair := _pick_cheat_ids(true)
+			if pair.size() == 2:
+				soon_ids = pair
+				soon = 0.9
+				_event("cheat_warning", {"delay": soon, "ids": pair.duplicate()})
+			else:
+				borrow_wait = 40.0
 	if soon > 0.0:
 		soon -= dt
 		if soon <= 0.0:
@@ -775,7 +795,7 @@ func _finish_over() -> void:
 func _rise() -> void:
 	rising = false
 	handled = false
-	score = [roundi(float(limit(0)) * 0.7), 0]
+	score[0] = roundi(float(limit(0)) * 0.7) # Intentional (owner, 2026-12-26): the player keeps the HP they had, or the revival does not matter
 	life[1] = 0.3
 	pot.clear()
 	balls.clear()
@@ -813,6 +833,9 @@ func _retry() -> void:
 	end_t = 0.0
 	talk = {}
 	pot.clear()
+	cur_path.clear()
+	map_after = false
+	map_switched = false
 	rage = false
 	revived = false
 	bot = 382.0 * (1.06 if pro else 1.0)
@@ -826,6 +849,9 @@ func _retry() -> void:
 	soon_ids.clear()
 	dropped = song_time >= drop_time
 	rest = 1.2 if pro else (2.5 if dropped else 99.0)
+	if ai_id == "mapper":
+		soon = 0.05
+		soon_ids = [ai_id]
 	me = 146.0
 	them = 146.0
 	speed = 0.0
@@ -942,7 +968,7 @@ func step(dt: float = 1.0 / 260.0) -> void:
 				enter_round(boss_round + 1)
 		return
 	if boss:
-		if not rage and not over and freeze <= 0.0 and float(score[0]) >= float(limit(0)) * 0.6: # never in the middle of an arena that turns or builds itself
+		if not rage and not over and freeze <= 0.0 and (turned <= 0.0 or turned >= 1.0) and score[0] >= limit(0) - PHASE_AT: # never in the middle of an arena that turns or builds itself
 			_phase()
 	var live: bool = not over and intro <= 0.0 and hold <= 0.0
 	if boss and live:

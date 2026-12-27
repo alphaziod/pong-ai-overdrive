@@ -1,12 +1,13 @@
 class_name OpenAITrio
 extends RefCounted
 
-# By level: how long before the shot, its speed, and how often the paddles are shuffled like cups (the red ball stays on the real one).
+# By level: how long before the shot, its white-laser speed, and how often the paddles are shuffled like cups (no red tell).
 const LEAD: Array[float] = [1.45, 1.2, 0.95, 0.95, 0.85]
-const SLOW: Array[float] = [380.0, 430.0, 460.0, 480.0, 500.0]
-const FAST: Array[float] = [440.0, 540.0, 640.0, 640.0, 640.0]
+const SLOW: Array[float] = [620.0, 680.0, 740.0, 800.0, 860.0]
+const FAST: Array[float] = [700.0, 760.0, 820.0, 860.0, 900.0]
 const SHUFFLES: Array[int] = [0, 0, 0, 2, 3]
 const SHUFFLE: float = 0.26
+const CHARGE_CUES: Array[float] = [0.18, 0.38, 0.58, 0.76, 0.9]
 
 var current: Dictionary = {}
 var gone: Dictionary = {}
@@ -45,7 +46,7 @@ func start(fight: OverdriveFight, ball: PongBall) -> void:
 	current = {
 		"swaps": swaps, "level": lv,
 		"ball": ball, "from": fight.them, "positions": positions,
-		"real": fight.rng.next_int(3), "t": 0.0,
+		"real": fight.rng.next_int(3), "t": 0.0, "charge": 0,
 		"end": LEAD[lv] + float(swaps.size()) * SHUFFLE + fight.extra_rng.next() * (0.75 if lv < 3 else 0.35),
 		"speed": maxf(absf(ball.vx), fight.pace()),
 	}
@@ -54,6 +55,10 @@ func start(fight: OverdriveFight, ball: PongBall) -> void:
 	fight._event("trio_start", {"real": current["real"], "positions": positions.duplicate()})
 
 func step(fight: OverdriveFight, dt: float) -> void:
+	for b in fight.balls:
+		if b.vx >= 0.0 and b.meta.has("openai_laser"):
+			b.meta.erase("openai_laser")
+			b.meta.erase("openai_laser_from")
 	if not gone.is_empty():
 		gone["t"] = float(gone["t"]) - dt
 		if float(gone["t"]) <= 0.0:
@@ -67,10 +72,19 @@ func step(fight: OverdriveFight, dt: float) -> void:
 	fight.eye = null
 	fight.lag = 0.0
 	fight.hit[1] = 0.0
-	if float(current["t"]) < float(current["end"]):
+	var end_t: float = float(current["end"])
+	var charge_k: float = clampf((float(current["t"]) - 0.35) / maxf(0.01, end_t - 0.35), 0.0, 1.0)
+	var cue_i: int = int(current.get("charge", 0))
+	while cue_i < CHARGE_CUES.size() and charge_k >= CHARGE_CUES[cue_i]:
+		fight.emit_sfx("note", 2 + cue_i * 2)
+		if cue_i >= 3:
+			fight.shake = maxf(fight.shake, 0.08 + 0.04 * float(cue_i - 3))
+		cue_i += 1
+	current["charge"] = cue_i
+	if float(current["t"]) < end_t:
 		return
 	var ball: PongBall = current["ball"]
-	var velocity: float = clampf(float(current["speed"]) * 1.6, SLOW[int(current["level"])], FAST[int(current["level"])])
+	var velocity: float = clampf(float(current["speed"]) * 2.1, SLOW[int(current["level"])], FAST[int(current["level"])])
 	var target: float = 62.0 + fight.rng.next() * 168.0
 	ball.x = 370.0
 	ball.y = fight.them
@@ -79,12 +93,17 @@ func step(fight: OverdriveFight, dt: float) -> void:
 	ball.clear_miss()
 	ball.was = -1.0
 	ball.trail.clear()
+	ball.meta["openai_laser"] = true
+	ball.meta["openai_laser_from"] = Vector2(ball.x, ball.y)
 	fight.balls.append(ball)
 	var remaining: Array = []
 	for i in range(3):
 		if i != real:
 			remaining.append(paddle_y(i))
-	gone = {"positions": remaining, "t": 0.45}
+	gone = {"positions": remaining, "t": 0.45, "shot_y": ball.y, "target": target}
 	current.clear()
 	fight.hit[1] = 0.15
+	fight.shake = maxf(fight.shake, 0.45)
+	fight.emit_sfx("zap")
+	fight.emit_bang(ball.x, ball.y, "#ffffff", 3)
 	fight._event("trio_shot", {"x": ball.x, "y": ball.y, "speed": velocity, "target": target})

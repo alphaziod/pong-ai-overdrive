@@ -12,12 +12,14 @@ const RUSH: Array[float] = [1.0, 1.0, 1.0, 1.12, 1.25]
 var jumps: Array[Dictionary] = []
 var forced_rand_dx: int = -1
 var forced_dur: float = -1.0
+var done_balls: int = 0
 
 func id() -> String:
 	return "glm"
 
 func start(fight: OverdriveFight) -> void:
 	jumps.clear()
+	done_balls = 0
 	for b in fight.balls:
 		b.meta.erase("glm_hangs")
 		b.meta.erase("glm_hang")
@@ -34,6 +36,8 @@ func clear(fight: OverdriveFight) -> void:
 
 func step(fight: OverdriveFight, dt: float) -> void:
 	var lv: int = fight.level()
+	var max_balls: int = 1 if lv < 3 else 2
+	var any_hang: bool = false
 	for b in fight.balls:
 		if not fight.coming(b):
 			b.meta["glm_hangs"] = 0
@@ -41,7 +45,10 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			continue
 		var hangs: int = int(b.meta.get("glm_hangs", 0))
 		var hang: Dictionary = b.meta.get("glm_hang", {})
-		if hang.is_empty() and ((hangs == 0 and b.x > 300.0) or (hangs > 0 and hangs < LAGS[lv] and b.x < (240.0 if hangs == 1 else 185.0) and fight.ball_left(b) > 0.45)):
+		var can_start: bool = hangs == 0 and b.x > 300.0 and done_balls < max_balls
+		if hang.is_empty() and (can_start or (hangs > 0 and hangs < LAGS[lv] and b.x < (240.0 if hangs == 1 else 185.0) and fight.ball_left(b) > 0.45)):
+			if hangs == 0:
+				done_balls += 1
 			var v: float = maxf(1.0, absf(b.vx))
 			var rush: float = minf(RUSH[lv], maxf(1.0, 780.0 / v)) if hangs == 0 else 1.0
 			var r_dx: float = float(forced_rand_dx) if forced_rand_dx >= 0 else float(fight.rng.next_int(JUMP[lv]))
@@ -65,6 +72,7 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			fight.emit_word("503", "#5f8dff", 4.0, 90.0)
 		if hang.is_empty():
 			continue
+		any_hang = true
 		var q_t: float = float(hang["t"])
 		var k: float = clampf(1.15 - q_t / 0.5, 0.3, 1.0)
 		b.x = float(hang["x"]) + (fight.extra_rng.next() - 0.5) * 9.0 * k
@@ -86,6 +94,10 @@ func step(fight: OverdriveFight, dt: float) -> void:
 		fight.emit_bang(b.x, b.y, "#ffffff", 2)
 		fight.emit_glitch(0.12)
 		fight.emit_sfx("zap")
+	if done_balls >= max_balls and not any_hang and fight.active_cheats.has("glm"):
+		var still_mid: bool = fight.balls.any(func(o: PongBall) -> bool: return fight.coming(o) and int(o.meta.get("glm_hangs", 0)) > 0 and int(o.meta.get("glm_hangs", 0)) < LAGS[lv])
+		if not still_mid:
+			fight.active_cheats["glm"] = minf(float(fight.active_cheats["glm"]), 0.05)
 
 	var kept: Array[Dictionary] = []
 	for j in jumps:

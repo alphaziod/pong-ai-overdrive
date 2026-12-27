@@ -12,6 +12,7 @@ func _check(cond: bool, msg: String) -> void:
 func _make_llama(seed_val: int = 30, rage_on: bool = false) -> OverdriveFight:
 	var f := OverdriveFight.new(seed_val, true)
 	f.setup_run(null, false, "llama")
+	f.fury = 2 # the step this test describes
 	f.intro = 0.0
 	f.hold = 0.0
 	f.dropped = true
@@ -36,15 +37,15 @@ func _initialize() -> void:
 	var q0: Dictionary = lc_par.spit[0]
 	print("PARITY_LLAMA_JSON=" + JSON.stringify({"x": q0["x"], "y": q0["y"], "vx": q0["vx"], "vy": q0["vy"]}))
 
-	# 2. Spit hits player (no smash): -1 PV + mess, never kills (clamps to 24)
+	# 2. Spit hits player (no smash): -1 PV + mess, never kills (clamps to 1 HP left)
 	var f2 := _make_llama(31, false)
 	f2.me = 146.0
-	f2.score[1] = 24
+	f2.score[1] = f2.limit(1) - 1
 	var lc2: LlamaCheat = f2.cheats["llama"]
 	lc2.reload = 5.0
 	lc2.spit.append({"x": 28.0, "y": 146.0, "vx": -200.0, "vy": 0.0, "r": 6.0, "back": false})
 	lc2.step(f2, dt)
-	_check(f2.score[1] == 24, "spit sting must never kill player (score[1]=%d)" % f2.score[1])
+	_check(f2.score[1] == f2.limit(1) - 1, "spit sting must never kill player (score[1]=%d)" % f2.score[1])
 	_check(lc2.mess.size() == 1, "spit hit should add mess on player paddle")
 	f2.score[1] = 10
 	lc2.clean = 0.0 # one volley costs 1 point

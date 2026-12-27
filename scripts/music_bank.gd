@@ -139,6 +139,7 @@ var _rate: float = 1.0
 var _muffle: float = 18000.0
 var rate_target: float = 1.0
 var muffled: bool = false
+var loader_fade: float = 1.0
 var _filter: AudioEffectLowPassFilter
 var _out_filter: AudioEffectLowPassFilter
 var _mix_len: float = 0.0
@@ -329,9 +330,15 @@ func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = f
 	if song_name == "chainsaw" and from_sec <= 0.0:
 		# Intentional (owner): the menu always starts straight on the drop, no build-up, even at launch.
 		from_sec = current_loop_start
-	_fade_time = 0.7 if LOOPS.has(song_name) else 0.4
+	var clean_handoff: bool = loader_fade < 0.25
+	loader_fade = 1.0
+	_fade_time = 0.06 if clean_handoff else (0.7 if LOOPS.has(song_name) else 0.4)
 	if from_sec > 0.0 and (from_sec == cue(song_name) or song_name == "roar"):
 		_fade_time = 0.04 # menu, shop, start of a run: it hits at once
+	if clean_handoff:
+		_muffle = 18000.0
+		if _filter != null:
+			_filter.cutoff_hz = _muffle
 	fade = 0.0
 	_brake = -1.0
 	_rate = 1.0
@@ -472,7 +479,7 @@ func beat(delta: float) -> float:
 	return clampf((v - _bass) * 5.0, 0.0, 1.0)
 
 func fade_db() -> float:
-	return linear_to_db(maxf(0.0001, fade))
+	return linear_to_db(maxf(0.0001, fade * loader_fade))
 
 func _process(delta: float) -> void:
 	if _old.playing and _mix_len > 0.0:
@@ -506,10 +513,12 @@ func _process(delta: float) -> void:
 		fade = minf(1.0, fade + delta / _fade_time)
 		_rate = lerpf(_rate, rate_target, 1.0 - exp(-delta / 0.2))
 		player.pitch_scale = _rate
-	_muffle = lerpf(_muffle, 1500.0 if muffled else 18000.0, 1.0 - exp(-delta / 0.2))
+	var target_muffle: float = 1500.0 if muffled else lerpf(1600.0, 18000.0, loader_fade)
+	_muffle = lerpf(_muffle, target_muffle, 1.0 - exp(-delta / (0.1 if loader_fade < 0.99 else 0.2)))
 	_filter.cutoff_hz = _muffle
 
 func stop_song() -> void:
+	loader_fade = 1.0
 	_tape.clear()
 	player.stop()
 	current_song = ""

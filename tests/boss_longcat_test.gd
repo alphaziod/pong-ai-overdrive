@@ -16,6 +16,7 @@ func _initialize() -> void:
 	# 1. Stretch + plain bounce + exact Node parity
 	var f := OverdriveFight.new(70, true)
 	f.setup_run(null, false, "longcat")
+	f.fury = 2 # the step this test describes
 	f.intro = 0.0
 	f.hold = 0.0
 	f.dropped = true
@@ -35,6 +36,7 @@ func _initialize() -> void:
 	# 2. Fire/smash ball passes right through & still shrinks cat
 	var f2 := OverdriveFight.new(71, true)
 	f2.setup_run(null, false, "longcat")
+	f2.fury = 2 # the step this test describes
 	f2.intro = 0.0
 	f2.hold = 0.0
 	f2.dropped = true

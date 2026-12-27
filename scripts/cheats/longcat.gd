@@ -5,8 +5,8 @@ extends BossCheat
 
 # By level: how long he is, how fast he grows back, and the speed of the ball he returns (aimed from level 3).
 const LONG: Array[float] = [2.4, 3.0, 4.0, 4.6, 4.7]
-const REGROW: Array[float] = [0.0, 0.0, 0.0, 0.25, 0.5]
-const BACK: Array[float] = [330.0, 430.0, 430.0, 480.0, 540.0]
+const REGROW: Array[float] = [0.0, 0.0, 0.0, 0.08, 0.15]
+const BACK: Array[float] = [310.0, 380.0, 390.0, 430.0, 470.0]
 
 var seg_n: float = 0.0
 var h: float = 0.0
@@ -19,6 +19,8 @@ func start(fight: OverdriveFight) -> void:
 	seg_n = LONG[fight.level()]
 	h = 0.0
 	squash = 0.0
+	if fight.active_cheats.has("longcat"):
+		fight.active_cheats["longcat"] = minf(float(fight.active_cheats["longcat"]), 3.5)
 	for b in fight.balls:
 		b.meta.erase("lc_over")
 

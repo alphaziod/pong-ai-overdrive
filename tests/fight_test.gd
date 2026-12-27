@@ -19,21 +19,21 @@ func live_fight(variant: int = -1) -> OverdriveFight:
 	return fight
 
 func boss_goal(fight: OverdriveFight) -> void:
-	fight.score[0] = 124
+	fight.score[0] = fight.limit(0) - 1
 	fight.pot = [1]
 	fight.balls = [PongBall.new(408.5, 146.0, 235.0, 0.0)]
 	fight.step()
 
 func _init() -> void:
 	var basics := OverdriveFight.new()
-	check(basics.score == [0, 0] and basics.limit(0) == 125 and basics.limit(1) == 25 and basics.hearts == 3, "PV and three hearts")
+	check(basics.score == [0, 0] and basics.limit(0) == 150 and basics.limit(1) == 30 and basics.hearts == 3, "PV and three hearts")
 	var speeds: Array[int] = []
 	for hits in [0, 3, 6, 18]:
 		basics.rally = hits
 		speeds.append(roundi(basics.pace()))
 	basics.rally = 0
 	print("SPEED after 0, 3, 6, 18 hits: ", speeds)
-	check(speeds[0] == 235 and speeds[1] > 380 and speeds[2] > 480 and speeds[2] < 560 and speeds[3] <= 700, "kind serve, fast after 3 exchanges, same top speed")
+	check(speeds[0] == 235 and speeds[1] > 430 and speeds[2] > 540 and speeds[2] < 600 and speeds[3] <= 700, "kind serve, fast after 3 exchanges, same top speed")
 	check(is_equal_approx(basics.calm, 235.0) and is_equal_approx(basics.bot, 382.0) and is_equal_approx(basics.cap, 415.0), "Rank 3 without borrowed cheats")
 
 	var waiting := live_fight()
@@ -90,12 +90,15 @@ func _init() -> void:
 	check(not triple.trio.active() and triple.balls.size() == 1, "Real paddle shoots after the pause")
 	if triple.balls.size() == 1:
 		var shot: PongBall = triple.balls[0]
-		check(is_equal_approx(shot.x, 370.0) and shot.vx <= -460.0 and shot.vx >= -640.0, "Trio shot position and capped speed", {"vx": shot.vx, "vy": shot.vy})
+		check(is_equal_approx(shot.x, 370.0) and shot.vx <= -700.0 and shot.vx >= -900.0 and bool(shot.meta.get("openai_laser", false)), "Trio laser shot position and speed", {"vx": shot.vx, "vy": shot.vy})
 
 	var phase := live_fight()
+	phase.score[0] = 74
+	phase.step()
+	check(not phase.rage, "No phase 2 with 76 HP left")
 	phase.score[0] = 75
 	phase.step()
-	check(phase.rage and is_equal_approx(phase.bot, 388.0) and is_equal_approx(phase.cap, 423.0), "Phase 2 at 75 damage with exact speed gains")
+	check(phase.rage and is_equal_approx(phase.bot, 388.0) and is_equal_approx(phase.cap, 423.0), "Phase 2 with 75 HP left with exact speed gains")
 	phase._start_cheat()
 	check(phase.aimbot == 1, "Phase 2 grants one limited aimbot use")
 	phase.them = 146.0
@@ -111,11 +114,13 @@ func _init() -> void:
 
 	var rising := live_fight()
 	rising.forced_revival = 1
+	rising.score[1] = 17
 	boss_goal(rising)
 	check(rising.revived and rising.rising and rising.outcome.is_empty(), "Forced revival starts once")
 	for i in range(885):
 		rising.step()
-	check(rising.score[0] == 88 and rising.hearts == 3 and not rising.rising, "Revival restores 30 percent life", {"score": rising.score[0]})
+	check(rising.score[1] == 17, "The player keeps the HP they had when the boss gets up", {"score": rising.score})
+	check(rising.score[0] == 105 and rising.hearts == 3 and not rising.rising, "Revival restores 30 percent life", {"score": rising.score[0]})
 
 	var everyone: Array = OverdriveFight.new().cheats.keys()
 	check(everyone.size() == 21, "21 bosses", {"n": everyone.size()})
@@ -138,10 +143,10 @@ func _init() -> void:
 
 	var won := live_fight()
 	boss_goal(won)
-	check(won.outcome == "win" and won.score[0] == 125, "Boss goal deals the whole pile and wins")
+	check(won.outcome == "win" and won.score[0] == 150, "Boss goal deals the whole pile and wins")
 
 	var retry := live_fight()
-	retry.score[1] = 24
+	retry.score[1] = retry.limit(1) - 1
 	retry.balls = [PongBall.new(-8.5, 146.0, -235.0, 0.0)]
 	retry.balls[0].fire = 1
 	retry.step()
@@ -158,7 +163,7 @@ func _init() -> void:
 
 	var lost := live_fight()
 	lost.hearts = 1
-	lost.score[1] = 24
+	lost.score[1] = 34
 	lost.balls = [PongBall.new(-8.5, 146.0, -235.0, 0.0)]
 	lost.step()
 	check(lost.outcome == "lose" and lost.hearts == 0, "Third lost heart opens the defeat screen")

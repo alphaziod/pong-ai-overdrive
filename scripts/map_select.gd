@@ -17,6 +17,8 @@ const FACE := Vector2(-14.0, 11.0)
 const PLAY := Rect2(330.0, 226.0, 98.0, 30.0)
 
 var open: bool = false
+# Intentional (owner, 2026-12-26): the map of Sotarks ends with its RELAX, then he comes back here and the player must take the other one.
+var done: String = "" # the map just played: it stays in the list, it cannot be taken
 var maps: Array[String] = []
 var at: int = 0
 var roll: float = 0.0 # where the list really is, it follows "at"
@@ -34,6 +36,7 @@ var _was: String = "" # the picture before this one
 var since: float = 0.0 # since this map was chosen
 var hot: String = ""
 var _art: Dictionary = {}
+var floors: Dictionary = {}
 
 func show() -> void:
 	open = true
@@ -43,11 +46,23 @@ func show() -> void:
 	from_card = false
 	pace = clampf(float(MapPack.info()["beat"]), 0.25, 0.36)
 	_was = ""
+	done = ""
 	refresh()
 	roll = float(at)
 
+func show_next(played: String) -> void:
+	show()
+	done = played
+	refresh()
+	roll = float(at)
+
+# Its picture hides everything: only then may the arena behind change.
+func covers() -> bool:
+	return done.is_empty() or age > pace * 2.0
+
 func hide() -> void:
 	open = false
+	done = ""
 	leaving = -1.0
 	veil = 0.0
 
@@ -60,9 +75,14 @@ func leave(after: Callable, long: float = 0.5) -> void:
 		hot = ""
 
 # The pictures are ready before the screen opens.
-func warm() -> void:
+func warm(refresh_art := false) -> void:
+	if refresh_art:
+		_art.clear()
+		floors.clear()
 	for key in MapPack.list():
 		_tex(key)
+		if not floors.has(key):
+			floors[key] = MapPack.floor_art(key)
 
 static func _ease(u: float) -> float:
 	return u * u * (3.0 - 2.0 * u)
@@ -77,6 +97,8 @@ func _in(start: float, long: float = 1.1) -> float:
 func refresh() -> void:
 	maps = MapPack.list()
 	at = maxi(0, maps.find(MapPack.current))
+	if maps.size() > 1 and maps[at] == done:
+		at = 0 if at > 0 else 1
 	since = 0.0
 
 func step(dt: float) -> void:
@@ -92,7 +114,9 @@ func step(dt: float) -> void:
 
 func move(by: int) -> bool:
 	var to: int = clampi(at + by, 0, maps.size() - 1)
-	if to == at:
+	if to != at and maps[to] == done:
+		to = clampi(to + signi(by), 0, maps.size() - 1)
+	if to == at or maps[to] == done:
 		return false
 	_was = maps[at]
 	at = to
@@ -111,7 +135,7 @@ func zone(gx: float, gy: float) -> String:
 	if leaving >= 0.0:
 		return ""
 	for b in [[BACK, "back"], [ADD, "add"], [RANDOM, "random"], [PLAY, "play"]]:
-		if b[0].has_point(Vector2(gx, gy)):
+		if b[0].has_point(Vector2(gx, gy)) and (done.is_empty() or b[1] == "play" or b[1] == "add"):
 			return b[1]
 	if gy > 24.0 and gy < 226.0:
 		for i in range(maps.size()):
@@ -179,7 +203,7 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, glow: float, card: Callable = Callable())
 	gfx.rect(x0, 0.0, wide, 22.0, "#140d22")
 	g.global_alpha = 1.0
 	gfx.rect(x0, 22.0, wide, 1.0, PINK)
-	gfx.draw_text("CHOIX DE LA MAP", 0.0, 6.0, "#ffffff", 2.0)
+	gfx.draw_text("CHOIX DE LA MAP" if done.is_empty() else "MAP SUIVANTE", 0.0, 6.0, "#ffffff", 2.0)
 	gfx.right("%d MAP%s" % [maps.size(), "S" if maps.size() > 1 else ""], 420.0, 8.0, PINK)
 	g.restore()
 	var landed: float = clampf((age / pace - CARD_OUT * 0.75) / (CARD_OUT * 0.25), 0.0, 1.0) # his face, where the card has thrown it
@@ -196,9 +220,11 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, glow: float, card: Callable = Callable())
 	g.global_alpha = 0.92
 	gfx.rect(x0, 236.0, wide, 20.0, "#140d22")
 	g.global_alpha = 1.0
-	_button(gfx, g, BACK, "RETOUR", "#c2185b" if hot != "back" else PINK, "back")
+	if done.is_empty(): # else there is no way back
+		_button(gfx, g, BACK, "RETOUR", "#c2185b" if hot != "back" else PINK, "back")
 	_button(gfx, g, ADD, "+ AJOUTER", "#2b2142" if hot != "add" else "#4a3a70", "add")
-	_button(gfx, g, RANDOM, "HASARD", "#2b2142" if hot != "random" else "#4a3a70", "random")
+	if done.is_empty():
+		_button(gfx, g, RANDOM, "HASARD", "#2b2142" if hot != "random" else "#4a3a70", "random")
 	g.restore()
 	g.save()
 	g.translateXY(130.0 * (1.0 - _in(1.5, 1.0)), 0.0)
@@ -251,7 +277,7 @@ func _draw_map(gfx: ArcadeGfx, g: Canvas2D) -> void:
 		var v: float = float(m[c[1]])
 		gfx.draw_text(c[0], x + 8.0 - float(row), y, "#c9bce6")
 		gfx.rect(x + 98.0, y + 2.0, 66.0, 3.0, "#38295a")
-		gfx.rect(x + 98.0, y + 2.0, 66.0 * clampf(v / 11.0, 0.0, 1.0) * u * _in(1.4, 1.4), 3.0, PINK if c[1] != "ar" else "#66ccff")
+		gfx.rect(x + 98.0, y + 2.0, 66.0 * clampf(v / 10.0, 0.0, 1.0) * u * _in(1.4, 1.4), 3.0, PINK if c[1] != "ar" else "#66ccff")
 		gfx.draw_text(("%.1f" % v).trim_suffix(".0"), x + 169.0, y, "#ffffff")
 		row += 1
 	g.global_alpha = 1.0
@@ -293,3 +319,8 @@ func _draw_list(gfx: ArcadeGfx, g: Canvas2D, glow: float) -> void:
 		gfx.draw_raw_text(_cut(gfx, str(m["title"]), w), tx + 3.0, y + 5.0, "#ffffff")
 		gfx.draw_raw_text(_cut(gfx, str(m["artist"]), w), tx + 1.0, y + 15.0, "#b8a8dc")
 		gfx.draw_raw_text(_cut(gfx, str(m["diff"]), w), tx - 1.0, y + 25.0, "#ffd36b" if on else "#8d7cb8")
+		if maps[i] == done:
+			g.global_alpha = 0.72
+			_lean(g, x, y, b.size.x + 20.0, CARD_H, "#0b0713")
+			g.global_alpha = 1.0
+			gfx.mid("FINIE", (x + 430.0) * 0.5, y + 11.0, PINK, 2.0)

@@ -11,23 +11,68 @@ const HOME: String = "user://maps/"
 const SETS: Array[String] = ["normal", "soft", "drum"]
 const LINK: String = "https://mega.nz/folder/xi8lhQiB#NgLHp2psbKlw_rgboI8oaw" # hosted by the owner; empty: the button says that it comes soon
 const SONG_END: float = 49.624333 # the song loops there, to the sample
-const MOST_BYTES: int = 64 * 1024 * 1024
+const MOST_BYTES: int = 128 * 1024 * 1024
 # Intentional (owner): only his own .zip is accepted. It is known by what is inside, never by its name or its date.
-# A new .zip: add its fingerprint here, and its maps to KNOWN. Keep the older ones, players still have them.
-const ZIPS: Array[String] = ["d12e3f92aaa07458d3cccfb920937af9311b63ffb3c5e689deae72c99085161c"]
+# A new .zip: replace ZIPS with its fingerprint and move old ones to OLD_ZIPS so players with an older .zip are prompted to re-download.
+const ZIPS: Array[String] = ["ff7b9141f980fe2b3013bebb6300ca0d3b157ef87680b67f75a029acbab3b43c"]
+const OLD_ZIPS: Array[String] = ["37ad5e754be02966ab41c8f32bd797dfa23b30cffcb88559cfb16922f9e09585", "e25daf964010d51b99bff61eb7a38b68d03b893055553579fd6cd36503c45f9a", "760058f9f327ceb768d4844dddf16c7273368d7b5b14da733e40b321ad5c1967", "d76fd5455390b3b31503788b34670edfd5f974fb255b1ec42501a6c332bba7ae", "b92352a347229a680aa8048e0ecf359c23e1310c976d1d65533b12a86133c7f1", "1aa5e3618513c3ad63681748a82489b282c9548769507fb61fe5ad105ac39e17", "b245132484af78f0fcf161ac8be6158121baa86306c7e1f3cf79fc79e3cb19da", "3bcfd26f387c7de1bf363b82dce07e9670633e061f9a9ba1eb7c3e548378d121", "d6a0e381553f04fc58cca04b573993889de544d08cce26829d59230aaa986f61", "0b99d11de450e62441e486729fbb1bc8b68d0d7f326bb00695b066b8fe144589", "d12e3f92aaa07458d3cccfb920937af9311b63ffb3c5e689deae72c99085161c"]
 # md5: every note, its time, place and curve, to find the right difficulty in the .osz.
 const KNOWN: Array[Dictionary] = [
 	{"key": "make-a-move", "title": "Make a Move (Speed Up Ver.)", "artist": "Icon For Hire", "mapper": "Sotarks", "diff": "Endless Fear",
 		"md5": "45e1311c85e0a8a3d1a0223213b55dd7", "gain": 0.475,
-		"beat": 0.296237780191567, "g": 3.422, "lag": 0.027, "from": 9.336, "end": 49.624333, "drop": 30.675, "entry": 20.01, "kiai": 30.6, "kiai_end": 49.0,
-		"rx": 29.376, "out": 20.0, "bpm": 202.5, "ar": 9.5, "cs": 4.0, "od": 8.0, "count": 206, "air": [0.44, 0.31], "tell": 0.0},
+		"beat": 0.296237780191567, "g": 3.422, "lag": 0.027, "from": 9.336, "end": 49.624333, "drop": 30.675, "entry": 8.0, "kiai": 30.6, "kiai_end": 49.0,
+		"rx": 29.376, "out": 20.0, "bpm": 202.5, "ar": 9.5, "cs": 4.0, "od": 8.0, "count": 206, "air": [0.44, 0.3], "tell": 0.0},
 	# Intentional (owner): his map surprises more. His shots end harder, his runs have no fixed length, and the arrow comes late.
 	# The owner's own difficulty, in half beats, full of jump sliders. The loop goes back to the first drop; RELAX is the drop he chose: 00:55:666 to 01:18:666.
 	{"key": "im-addicted", "title": "im addicted (cut ver.)", "artist": "Lieless", "mapper": "Saya", "diff": "SAYA'S EXTRA",
 		"md5": "331f4d403aa197b5e7c115ed2b86147f", "gain": 0.351,
 		"beat": 0.333333333333333, "g": 0.023, "lag": 0.023, "from": 10.678667, "end": 78.678667, "drop": 10.69, "entry": 0.0, "kiai": 55.6, "kiai_end": 78.6,
-		"rx": 54.366, "out": 24.8, "bpm": 180.0, "ar": 9.7, "cs": 3.0, "od": 9.0, "count": 390, "air": [0.46, 0.28], "tell": 0.5,
-		"shots": [26666, 28333, 56999, 61999]} # Intentional (owner): the sliders he chose himself, the ball is shot at their end,
+		"rx": 54.366, "out": 24.8, "bpm": 180.0, "ar": 9.7, "cs": 3.0, "od": 9.0, "count": 390, "air": [0.46, 0.27], "tell": 0.5,
+		"shots": [26666, 28333, 56999, 61999]}, # Intentional (owner): the sliders he chose himself, the ball is shot at their end,
+	{"key": "no-title", "title": "No title", "artist": "Reol", "mapper": "VINXIS", "diff": "jieusieu's Lemur", "art": "Insanae.jpg",
+		"md5": "00c7f9e9faa4d845baabbdb85fa107c1", "gain": 0.48,
+		"beat": 0.3, "g": 2.407, "lag": 0.01, "from": 12.007, "end": 70.807, "drop": 50.407, "entry": 10.21, "kiai": 50.35, "kiai_end": 69.65,
+		"rx": 49.107, "out": 21.0, "bpm": 200.0, "ar": 9.6, "cs": 4.0, "od": 9.0, "count": 298, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "airman", "title": "Can't Defeat Airman", "artist": "Team Nekokan", "mapper": "Blue Dragon", "diff": "Holy Shit! It's Airman!!",
+		"md5": "51bc0b52e1060dae9380f357b05c5cdb", "gain": 0.4,
+		"beat": 0.3, "g": 3.655, "lag": -0.005, "from": 4.255, "end": 202.255, "drop": 42.055, "entry": 2.91, "kiai": 42.0, "kiai_end": 66.0,
+		"rx": 40.755, "out": 22.0, "bpm": 200.0, "ar": 10.0, "cs": 4.0, "od": 8.0, "count": 827, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "cyaegha", "title": "Cyaegha", "artist": "USAO", "mapper": "- AzRaeL -", "diff": "Drop's Extra",
+		"md5": "6374fa444327c1a184cef75147d66b65", "gain": 0.4,
+		"beat": 0.3, "g": 2.435, "lag": 0.0, "from": 7.235, "end": 139.235, "drop": 117.635, "entry": 5.885, "kiai": 117.6, "kiai_end": 136.85,
+		"rx": 116.335, "out": 20.9, "bpm": 200.0, "ar": 9.6, "cs": 4.0, "od": 8.8, "count": 653, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "love-of-the-game", "title": "For The Love Of The Game (Nightcore & Cut Ver.)", "artist": "Take Us To Vegas", "mapper": "browiec", "diff": "Extreme",
+		"md5": "43054bb3f0bd7a718782c91f57c98ad9", "gain": 0.43,
+		"beat": 0.289785076068582, "g": 6.721, "lag": 0.005, "from": 11.358, "end": 79.747, "drop": 50.768, "entry": 10.012, "kiai": 50.75, "kiai_end": 78.6,
+		"rx": 56.423, "out": 22.6, "bpm": 207.05, "ar": 9.4, "cs": 3.8, "od": 9.3, "count": 344, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "fuego", "title": "fuego (sakuraburst remix)", "artist": "KOAN Sound & Asa", "mapper": "Shiirn", "diff": "Dreaming of Embers",
+		"md5": "15f25c3bbf6fc9c5d4df33d816f6c9db", "gain": 0.39,
+		"beat": 0.3, "g": 0.01, "lag": 0.005, "from": 38.41, "end": 174.01, "drop": 115.21, "entry": 37.06, "kiai": 115.15, "kiai_end": 134.45,
+		"rx": 113.91, "out": 20.9, "bpm": 200.0, "ar": 9.4, "cs": 4.4, "od": 9.0, "count": 604, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "heart-attack", "title": "Heart Attack (Rock Ver.) (Nightcore & Cut Ver.)", "artist": "Demi Lovato", "mapper": "Smoke", "diff": "Broken Love",
+		"md5": "d95852173f7c88ec5532d18321c81f9b", "gain": 0.36,
+		"beat": 0.28735632183908, "g": 0.21, "lag": 0.005, "from": 9.405, "end": 124.348, "drop": 92.164, "entry": 8.05, "kiai": 92.15, "kiai_end": 117.5,
+		"rx": 95.462, "out": 22.4, "bpm": 208.8, "ar": 9.5, "cs": 3.8, "od": 9.5, "count": 467, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "ischezayu", "title": "ischezayu (Lieless Frenchcore Bootleg)", "artist": "bilbordy", "mapper": "namriee", "diff": "Alvearia's Expert",
+		"md5": "4c893af3d9818636c20a5f91558f6043", "gain": 0.33,
+		"beat": 0.3, "g": 1.189, "lag": 0.005, "from": 10.789, "end": 116.389, "drop": 87.589, "entry": 9.439, "kiai": 87.55, "kiai_end": 116.35,
+		"rx": 86.289, "out": 21.0, "bpm": 200.0, "ar": 9.6, "cs": 3.4, "od": 9.4, "count": 693, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "pika-girl", "title": "Pika Girl (Nightcore & Cut Ver.)", "artist": "S3RL", "mapper": "Sotarks", "diff": "PIKACHU!!! USE THUNDERBOLT!!!!!",
+		"md5": "350b18814148d5469fecbd6e97e9ccda", "gain": 0.33,
+		"beat": 0.298136645962733, "g": 5.996, "lag": 0.0, "from": 5.996, "end": 94.244, "drop": 73.971, "entry": 5.996, "kiai": 73.9, "kiai_end": 93.0,
+		"rx": 72.671, "out": 20.8, "bpm": 201.25, "ar": 9.4, "cs": 4.2, "od": 9.4, "count": 364, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "say-goodbye", "title": "Say Goodbye (Nightcore & Cut Ver.)", "artist": "Krewella", "mapper": "A r M i N", "diff": "Broken Promises",
+		"md5": "16605dc7ef2048145b07946ac8064ac2", "gain": 0.42,
+		"beat": 0.3, "g": 0.097, "lag": 0.005, "from": 4.897, "end": 70.897, "drop": 48.097, "entry": 3.55, "kiai": 48.05, "kiai_end": 69.45,
+		"rx": 46.797, "out": 23.0, "bpm": 200.0, "ar": 9.4, "cs": 4.0, "od": 9.4, "count": 261, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "seedy-try", "title": "seedy try", "artist": "t+pazolite", "mapper": "Down", "diff": "-kevincela-'s Xtra",
+		"md5": "80a0ced1f8e14c0e4364cf9cb92cc893", "gain": 0.47,
+		"beat": 0.285714285714286, "g": 0.035, "lag": 0.005, "from": 9.178, "end": 185.178, "drop": 155.463, "entry": 7.82, "kiai": 155.4, "kiai_end": 172.65,
+		"rx": 154.163, "out": 19.0, "bpm": 210.0, "ar": 9.3, "cs": 4.0, "od": 8.0, "count": 1032, "air": [0.44, 0.3], "tell": 0.0},
+	{"key": "angry-birds", "title": "Angry Birds Epic (Remix)", "artist": "Thaehan", "mapper": "Icekalt", "diff": "RRRRR!!!!",
+		"md5": "334e79ae78c4e98473183cd2a58280df", "gain": 0.56, "pace": 1.04,
+		"beat": 0.307692307692308, "g": 0.343, "lag": 0.005, "from": 6.497, "end": 72.958, "drop": 50.805, "entry": 5.266, "kiai": 50.75, "kiai_end": 71.73,
+		"rx": 49.505, "out": 22.65, "bpm": 195.0, "ar": 9.2, "cs": 3.6, "od": 8.6, "count": 345, "air": [0.44, 0.3], "tell": 0.0},
 ]
 
 static var no_bundle: bool = false # tests: as if the song was not in the game
@@ -65,6 +110,10 @@ static func list() -> Array[String]:
 
 static func ready() -> bool:
 	return not list().is_empty()
+
+# True when a player installed an older .zip that does not include the current map pack yet.
+static func needs_update() -> bool:
+	return not asking and not bundled() and ready() and (not _on_disk("no-title") or not _on_disk("airman") or not _on_disk("cyaegha") or not _on_disk("love-of-the-game") or not _on_disk("fuego") or not _on_disk("heart-attack") or not _on_disk("ischezayu") or not _on_disk("pika-girl") or not _on_disk("say-goodbye") or not _on_disk("seedy-try") or not _on_disk("angry-birds"))
 
 # The map the boss will play. One that is not there any more gives its place to the first of the list.
 static func select(key: String) -> void:
@@ -119,18 +168,25 @@ static func install(path: String) -> String:
 		zip.close()
 		return "CE N'EST PAS LE .ZIP DU JEU"
 	var tmp: String = "user://import.tmp" # our name, never one written in the file
-	if not ZIPS.has(fingerprint(zip)): # MEGA packs a whole folder in a .zip: ours is then inside that one
+	var fp: String = fingerprint(zip)
+	if not ZIPS.has(fp): # MEGA packs a whole folder in a .zip: ours is then inside that one
+		var saw_old: bool = OLD_ZIPS.has(fp)
 		for f in names:
 			if f.get_extension().to_lower() == "zip" and _copy(zip.read_file(f), tmp):
 				var inner := ZIPReader.new()
-				if inner.open(tmp) == OK and ZIPS.has(fingerprint(inner)):
-					zip.close()
-					var said: String = _add_all(inner)
-					DirAccess.remove_absolute(tmp)
-					return said
+				if inner.open(tmp) == OK:
+					var ifp: String = fingerprint(inner)
+					if ZIPS.has(ifp):
+						zip.close()
+						var said: String = _add_all(inner)
+						DirAccess.remove_absolute(tmp)
+						return said
+					if OLD_ZIPS.has(ifp):
+						saw_old = true
+					inner.close()
 		zip.close()
 		DirAccess.remove_absolute(tmp)
-		return "CE N'EST PAS LE .ZIP DU JEU"
+		return "ANCIEN .ZIP : RETELECHARGE-LE" if saw_old else "CE N'EST PAS LE .ZIP DU JEU"
 	return _add_all(zip)
 
 static func _add_all(zip: ZIPReader) -> String:
@@ -161,7 +217,7 @@ static func _add(path: String) -> String:
 		zip.close()
 		return ""
 	var song: PackedByteArray = _file(zip, _value(text, "AudioFilename"))
-	var picture: String = _picture(text)
+	var picture: String = str(it["art"]) if it.has("art") else _picture(text)
 	var art: PackedByteArray = _file(zip, picture) if not picture.is_empty() else PackedByteArray()
 	var noises: Dictionary = {} # our own names again: only a hitsound can be written
 	var allowed := RegEx.create_from_string("^(normal|soft|drum)-hit(normal|whistle|finish|clap)[0-9]{0,3}\\.(wav|ogg)$")
@@ -203,19 +259,47 @@ static func _picture(text: String) -> String:
 			return e[2].strip_edges().trim_prefix("\"").trim_suffix("\"")
 	return ""
 
+static func _tone_down(pic: Image, max_mean: float, max_p90: float, contrast: float, sat: float) -> Image:
+	var vals: Array[float] = []
+	var sum: float = 0.0
+	var w: int = pic.get_width()
+	var h: int = pic.get_height()
+	for y in range(0, h, 12):
+		for x in range(0, w, 12):
+			var c: Color = pic.get_pixel(x, y)
+			var l: float = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+			vals.append(l)
+			sum += l
+	if vals.is_empty():
+		return pic
+	vals.sort()
+	var mean_l: float = sum / float(vals.size())
+	var p90_l: float = vals[vals.size() * 9 / 10]
+	var k: float = minf(1.0, minf(max_mean / maxf(0.01, mean_l), max_p90 / maxf(0.01, p90_l)))
+	if k < 0.99 or sat < 0.99:
+		pic.adjust_bcs(k, contrast if k < 0.85 else 1.0, sat)
+	return pic
+
 static func art(key: String) -> Texture2D:
 	if FileAccess.file_exists(HOME + key + "/art.png"):
 		var pic: Image = Image.load_from_file(HOME + key + "/art.png")
 		if pic != null:
+			if key != "make-a-move":
+				_tone_down(pic, 0.28, 0.48, 1.08, 0.92)
 			return ImageTexture.create_from_image(pic)
 	return load("res://assets/img/bg-mapper.jpg") if key == "make-a-move" and ResourceLoader.exists("res://assets/img/bg-mapper.jpg") else null
 
-# The same picture for the floor of the match, twice as wide as high. None in the file: the one of the boss.
+# The same picture for the floor of the match, twice as wide as high, toned down to match Make a Move's arena luminance.
 static func floor_art(key: String) -> Texture2D:
-	var tex: Texture2D = art(key)
-	if tex == null or key == "make-a-move":
-		return load("res://assets/img/bg-mapper.jpg") if ResourceLoader.exists("res://assets/img/bg-mapper.jpg") else tex
-	return ImageTexture.create_from_image(tex.get_image().get_region(Rect2i(0, 28, 912, 456)))
+	if key == "make-a-move" and ResourceLoader.exists("res://assets/img/bg-mapper.jpg"):
+		return load("res://assets/img/bg-mapper.jpg")
+	if FileAccess.file_exists(HOME + key + "/art.png"):
+		var pic: Image = Image.load_from_file(HOME + key + "/art.png")
+		if pic != null:
+			var crop: Image = pic.get_region(Rect2i(0, 28, 912, 456))
+			_tone_down(crop, 0.19, 0.34, 1.12, 0.78)
+			return ImageTexture.create_from_image(crop)
+	return art(key)
 
 # The boss thinks in steps near 0.3 s: a slow song is counted twice as fast, a very fast one twice as slow.
 static func step_of(beat: float) -> float:
@@ -252,7 +336,8 @@ static func notes_md5(text: String) -> String:
 
 # The song as samples: it then loops without a gap, at the same place as the one of the owner's build.
 static func decode(bytes: PackedByteArray, it: Dictionary) -> AudioStreamWAV:
-	var song := AudioStreamMP3.load_from_buffer(bytes)
+	var is_ogg: bool = bytes.size() >= 4 and bytes.slice(0, 4).get_string_from_ascii() == "OggS"
+	var song: AudioStream = AudioStreamOggVorbis.load_from_buffer(bytes) if is_ogg else AudioStreamMP3.load_from_buffer(bytes)
 	if song == null or song.get_length() < float(it["drop"]) + 4.0:
 		return null
 	var rate: int = int(AudioServer.get_mix_rate())
@@ -273,6 +358,21 @@ static func decode(bytes: PackedByteArray, it: Dictionary) -> AudioStreamWAV:
 			at += 4
 		left -= part.size()
 	pb.stop()
+	# Clean pre-loop raised-cosine crossfade (40 ms) so end -> from loops seamlessly with zero click and intact downbeat attack.
+	var end_frames: int = at / 4
+	var from_i: int = roundi(float(it["from"]) * float(rate))
+	var xfade: int = roundi(0.04 * float(rate))
+	if from_i >= xfade and end_frames > from_i + xfade:
+		for k in range(xfade):
+			var w: float = 0.5 - 0.5 * cos(PI * float(k) / float(xfade))
+			var a_off: int = (end_frames - xfade + k) * 4
+			var b_off: int = (from_i - xfade + k) * 4
+			var al: int = pcm.decode_s16(a_off)
+			var ar: int = pcm.decode_s16(a_off + 2)
+			var bl: int = pcm.decode_s16(b_off)
+			var br: int = pcm.decode_s16(b_off + 2)
+			pcm.encode_s16(a_off, clampi(roundi(lerpf(float(al), float(bl), w)), -32768, 32767))
+			pcm.encode_s16(a_off + 2, clampi(roundi(lerpf(float(ar), float(br), w)), -32768, 32767))
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.stereo = true
@@ -393,6 +493,10 @@ static func _walk(line: Array[Vector2], length: float, n: int) -> Array[Vector2]
 # jump_sliders: a slider so short that it is played like a circle belongs to a run of jumps, and stays a slider on the screen (owner).
 static func read(text: String, jump_sliders: bool = false) -> Dictionary:
 	var speed: float = float(_value(text, "SliderMultiplier"))
+	var stack_raw: String = _value(text, "StackLeniency")
+	var stack_len: float = float(stack_raw) if not stack_raw.is_empty() else 0.7
+	var tick_raw: String = _value(text, "SliderTickRate")
+	var tick_rate: float = maxf(0.5, float(tick_raw)) if not tick_raw.is_empty() else 1.0
 	var timing: Array[PackedStringArray] = _section(text, "TimingPoints")
 	var beat: float = 0.0
 	var start: float = 0.0
@@ -411,6 +515,13 @@ static func read(text: String, jump_sliders: bool = false) -> Dictionary:
 	var hs: Array = []
 	var base: int = maxi(1, ["None", "Normal", "Soft", "Drum"].find(_value(text, "SampleSet")))
 	var jumps: Array = []
+	var breaks: Array = []
+	for e in _section(text, "Events"):
+		if e.size() >= 3 and e[0] == "2":
+			breaks.append([float(e[1]), float(e[2])])
+	var timing_at := 0
+	var rate := 1.0
+	var tempos: Array[Vector2] = []
 	var run: Array = []
 	var circle_before: bool = false
 	var combo: int = 0
@@ -419,9 +530,26 @@ static func read(text: String, jump_sliders: bool = false) -> Dictionary:
 		if kind & 8: # a spinner
 			continue
 		var ms: float = roundf(float(h[2]))
+		while timing_at < timing.size() and float(timing[timing_at][0]) <= ms + 0.5:
+			var point := timing[timing_at]
+			timing_at += 1
+			if point.size() < 7:
+				continue
+			if int(point[6]) == 1:
+				if not run.is_empty():
+					_keep_run(jumps, run, start, step)
+					run = []
+					circle_before = false
+				start = float(point[0])
+				beat = float(point[1])
+				step = step_of(beat / 1000.0) * 1000.0
+				tempos.append(Vector2(start / 1000.0, beat / 1000.0))
+				rate = 1.0
+			else:
+				rate = clampf(-100.0 / float(point[1]), 0.1, 10.0)
 		var p := Vector2(roundf(float(h[0])), roundf(float(h[1])))
 		combo = 0 if kind & 4 or n.is_empty() else combo + 1
-		if circle_before and absf((ms - float(n[-1])) / step - 0.5) < 0.04:
+		if circle_before and not run.is_empty() and absf((ms - float(n[-1])) / step - 0.5) < 0.04:
 			run.append([ms, p.x, p.y, []])
 		else:
 			_keep_run(jumps, run, start, step)
@@ -439,10 +567,6 @@ static func read(text: String, jump_sliders: bool = false) -> Dictionary:
 				if xy.size() == 2:
 					pts.append(Vector2(float(xy[0]), float(xy[1])))
 			var length: float = float(h[7])
-			var rate: float = 1.0
-			for t in timing:
-				if float(t[0]) <= ms + 0.5 and t.size() > 6 and int(t[6]) == 0:
-					rate = clampf(-100.0 / float(t[1]), 0.1, 10.0)
 			var line: Array[Vector2] = _curve(bits[0], pts, length)
 			var times: int = int(h[6])
 			row.append(roundf(ms + length / (speed * 100.0 * rate) * beat * float(times)))
@@ -468,7 +592,7 @@ static func read(text: String, jump_sliders: bool = false) -> Dictionary:
 		rx.append(row)
 		hs.append(_hitsounds(h, row, timing, base))
 	_keep_run(jumps, run, start, step)
-	return {"MOVE": {"n": n, "s": shapes}, "MOVE_AT": at, "MOVE_RX": rx, "MOVE_HS": hs, "JUMPS": jumps}
+	return {"MOVE": {"n": n, "s": shapes}, "MOVE_AT": at, "MOVE_RX": rx, "MOVE_HS": hs, "JUMPS": jumps, "BREAKS": breaks, "STACK": stack_len, "TICK_RATE": tick_rate, "TEMPOS": tempos if tempos.size() > 1 else []}
 
 # What each click of an object sounds like, as its author wrote it: [volume, "soft-hitnormal2", "soft-hitclap2"...]. One row for a circle,
 # one for the head, each turn and the end of a slider.

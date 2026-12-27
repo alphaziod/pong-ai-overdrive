@@ -23,6 +23,7 @@ const OUT_X: float = 172.0
 const HOLE: float = 21.0
 
 var forced_k: int = -1
+var done_count: int = 0
 var rift: Dictionary = {} # the ball on its way through, one at a time
 var scars: Array[Dictionary] = [] # holes that are closing
 
@@ -40,6 +41,7 @@ func holds_ball() -> bool:
 
 func start(fight: OverdriveFight) -> void:
 	choose(fight)
+	done_count = 0
 	stop(fight)
 
 func stop(fight: OverdriveFight) -> void:
@@ -49,6 +51,7 @@ func stop(fight: OverdriveFight) -> void:
 
 func clear(fight: OverdriveFight) -> void:
 	stop(fight)
+	done_count = 0
 	attack = ""
 	_last_attack = ""
 	rift.clear()
@@ -117,6 +120,8 @@ func always(fight: OverdriveFight, dt: float) -> void:
 		b.meta["feat"] = "m-hunyuan"
 		b.fire = 0 # not a smash: a goal costs one PV
 		fight.emit_bang(x, y, "#ffd34d", 1)
+		if fight.active_cheats.has("hunyuan"):
+			fight.active_cheats["hunyuan"] = minf(float(fight.active_cheats["hunyuan"]), 0.05)
 	else: # out on the other side of his own half, and straight into the next hole
 		shoot(fight, b, x, y, 420.0, y)
 		b.fire = 0
@@ -125,12 +130,14 @@ func always(fight: OverdriveFight, dt: float) -> void:
 func step(fight: OverdriveFight, dt: float) -> void:
 	var lv: int = fight.level()
 	if attack == "faille":
-		if rift.is_empty():
+		if rift.is_empty() and done_count < 1:
 			for b in fight.balls:
 				if b.was > 0.0 and b.vx < 0.0 and b.x > IN_X + 30.0: # he has just hit it
+					done_count += 1
 					_open(fight, b, IN_X, fight.rng.next_int(MORE[lv] + 1))
 					break
 		return
+	var active_drawn: bool = false
 	for b in fight.balls:
 		var luck: int = int(b.meta.get("hy_luck", 0))
 		if not fight.coming(b):
@@ -142,8 +149,13 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			var wave: float = float(b.meta.get("hy_wave", 0.0)) + dt * 10.0
 			b.meta["hy_wave"] = wave
 			b.y = clampf(b.y + cos(wave) * WAVE[lv] * dt, 50.0, 242.0)
-		if luck != 0 or b.x < 300.0:
+		if luck > 0:
+			active_drawn = true
 			continue
+		if done_count >= 2 or b.x < 300.0:
+			continue
+		done_count += 1
+		active_drawn = true
 		var roll: float = fight.rng.next()
 		var k: int = forced_k if forced_k >= 0 else (0 if roll < float(ODDS[lv][0]) else (1 if roll < float(ODDS[lv][0]) + float(ODDS[lv][1]) else 2))
 		b.meta["hy_luck"] = k + 1
@@ -154,6 +166,8 @@ func step(fight: OverdriveFight, dt: float) -> void:
 			b.fire = 1
 		fight.emit_word(LABELS[k], COLORS[k], 3.0, 90.0)
 		fight.emit_sfx("combo" if k > 1 else "power", 1)
+	if done_count >= 2 and not active_drawn and fight.active_cheats.has("hunyuan"):
+		fight.active_cheats["hunyuan"] = minf(float(fight.active_cheats["hunyuan"]), 0.05)
 
 func _draw_hole(g: Canvas2D, x: float, y: float, open: float, col: String) -> void:
 	g.save()

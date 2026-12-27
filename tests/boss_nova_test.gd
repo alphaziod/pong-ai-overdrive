@@ -16,6 +16,7 @@ func _initialize() -> void:
 	# 1. Catch -> shuffle -> release (normal rank 3 = 3 swaps)
 	var f := OverdriveFight.new(80, true)
 	f.setup_run(null, false, "nova")
+	f.fury = 2 # the step this test describes
 	f.intro = 0.0
 	f.hold = 0.0
 	f.dropped = true
@@ -42,6 +43,7 @@ func _initialize() -> void:
 	# 2. Early stop (e.g. phase 2) MUST free the ball so it is never lost
 	var f2 := OverdriveFight.new(81, true)
 	f2.setup_run(null, false, "nova")
+	f2.fury = 2 # the step this test describes
 	f2.intro = 0.0
 	f2.hold = 0.0
 	f2.dropped = true
