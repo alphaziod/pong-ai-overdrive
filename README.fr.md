@@ -66,9 +66,9 @@ Ouvre `project.godot` avec Godot 4.8 et appuie sur **F5**.
 
 ## Les responsables
 
-Saya : les idées, les règles, la musique, les décisions, et chaque « non, encore pire » de ce projet.
-Le code a été écrit avec Claude, Codex et Gemini, qui ont accepté de construire un jeu où ils se font taper dessus. 100 % vibe codé, et certifié par personne.
-
-Les musiques ont été faites par Saya avec Suno. La sélection d'origine comprend aussi « 0 to 100 », « Ganxta » et « No Time » de [Of Far Different Nature](https://opengameart.org/users/of-far-different-nature), utilisés sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) avec égalisation du volume et atténuation des aigus.
+- **Saya** : les idées, les règles, la musique, les décisions, et toutes les conneries dans le jeu (dont chaque « non, encore pire »).
+- **Dev** : **Claude Opus 5.6**, **Gemini Neon**, **Gemini Carbon** et **GPT Astra**, qui ont accepté de construire un jeu où ils se font taper dessus. 100 % vibe codé, et certifié par personne.
+- **Images** : générées avec **MiniMax** et **Kimi**.
+- **Musiques** : faites par Saya avec Suno. La sélection d'origine comprend aussi « 0 to 100 », « Ganxta » et « No Time » de [Of Far Different Nature](https://opengameart.org/users/of-far-different-nature), utilisés sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) avec égalisation du volume et atténuation des aigus.
 
 Pong AI Overdrive est une parodie indépendante. Les marques et logos appartiennent à leurs propriétaires, qui n'ont rien demandé.

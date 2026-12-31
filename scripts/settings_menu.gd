@@ -3,8 +3,8 @@ extends RefCounted
 
 # One settings screen, shared by the main menu and the pause.
 
-const TOP: float = 54.0
-const ROW: float = 14.0
+const TOP: float = 32.0
+const ROW: float = 12.0
 const LEFT: float = 72.0 # inside ArcadeGfx.WINDOW
 const RIGHT: float = 328.0
 # The value sits here: a click on its left half lowers it, on its right half raises it.
@@ -13,22 +13,76 @@ const VALUE_X: float = 268.0
 var open: bool = false
 var at: int = 0
 var from_menu: bool = true
-var effects: bool = false # the page of the graphics
+var effects: bool = false # GRAPHISMES sub-page
+var controls: bool = false # COMMANDES sub-page
+var osu_page: bool = false # OSU! sub-page
+var chats: bool = false # LORE (AI chat replays) sub-page
+var binding_slot: int = 0 # 1 = osu_key_1 (2-key rhythm), 2 = osu_key_2 (2-key rhythm), 3 = osu_key_pong (1-button action)
 
 func show(in_menu: bool) -> void:
 	open = true
 	at = 0
 	effects = false
+	controls = false
+	osu_page = false
+	chats = false
+	binding_slot = 0
 	from_menu = in_menu
 
 func hide() -> void:
 	open = false
+	binding_slot = 0
 
 func turn(to_effects: bool) -> void:
 	effects = to_effects
-	at = 0 if to_effects else 5
+	controls = false
+	osu_page = false
+	chats = false
+	binding_slot = 0
+	at = 0 if to_effects else 3
 
-func items(save: SaveData, fullscreen: bool) -> Array[Dictionary]:
+func turn_controls(to_controls: bool) -> void:
+	controls = to_controls
+	effects = false
+	osu_page = false
+	chats = false
+	binding_slot = 0
+	at = 0 if to_controls else 4
+
+func turn_osu(to_osu: bool) -> void:
+	osu_page = to_osu
+	effects = false
+	controls = false
+	chats = false
+	binding_slot = 0
+	at = 0 if to_osu else 5
+
+func turn_chats(to_chats: bool) -> void:
+	chats = to_chats
+	effects = false
+	controls = false
+	osu_page = false
+	binding_slot = 0
+	at = 0 if to_chats else 8
+
+func _has_any_chat(save: SaveData, debug_all: bool) -> bool:
+	return debug_all or bool(save.secret.get("seen", false)) or bool(save.secret.get("mapper_chat", false)) or bool(save.secret.get("final_chat", false)) or bool(save.secret.get("after_chat", false)) or bool(save.secret.get("won", false)) or bool(save.secret.get("pro", false))
+
+func items(save: SaveData, fullscreen: bool, debug_all: bool = false) -> Array[Dictionary]:
+	if chats:
+		var clist: Array[Dictionary] = []
+		if debug_all or bool(save.secret.get("seen", false)):
+			clist.append({"id": "chat_intro", "label": "CHAT OVERDRIVE (INTRO)", "value": ""})
+		if debug_all or bool(save.secret.get("mapper_chat", false)):
+			clist.append({"id": "chat_mapper", "label": "CHAT MAPPERATORINATOR", "value": ""})
+		if debug_all or bool(save.secret.get("final_chat", false)):
+			clist.append({"id": "chat_final", "label": "CHAT BOSS FINAL", "value": ""})
+		if debug_all or bool(save.secret.get("won", false)) or bool(save.secret.get("after_chat", false)):
+			clist.append({"id": "chat_after", "label": "CHAT VICTOIRE OVERDRIVE", "value": ""})
+		if debug_all or bool(save.secret.get("pro", false)):
+			clist.append({"id": "chat_pro", "label": "CHAT VICTOIRE FULL CHEAT", "value": ""})
+		clist.append({"id": "chats_back", "label": "RETOUR", "value": ""})
+		return clist
 	if effects:
 		var off: bool = save.light_mode
 		return [
@@ -41,19 +95,38 @@ func items(save: SaveData, fullscreen: bool) -> Array[Dictionary]:
 			{"id": "bubbles", "label": "BULLES DES IA", "value": "OUI" if save.bubbles else "NON"},
 			{"id": "effects_back", "label": "RETOUR", "value": ""},
 		]
+	if controls:
+		return [
+			{"id": "key_pong", "label": "TOUCHE ACTION", "value": "..." if binding_slot == 3 else SaveData.key_label(save.osu_key_pong), "raw": true},
+			{"id": "smash", "label": "CLIC SOURIS", "value": "OUI" if save.click_smash else "NON"},
+			{"id": "controls_back", "label": "RETOUR", "value": ""},
+		]
+	if osu_page:
+		var sign_o: String = "+" if save.audio_offset_ms > 0 else ""
+		var olist: Array[Dictionary] = [
+			{"id": "offset", "label": "DECALAGE SON", "value": "%s%d MS" % [sign_o, save.audio_offset_ms], "adjust": true},
+		]
+		# Intentional (owner, 2026-12-29): hide 2-key rhythm bindings until the final boss has been played (zero spoiler).
+		if debug_all or bool(save.secret.get("s20_played", false)):
+			olist.append({"id": "key1", "label": "RYTHME K1", "value": "..." if binding_slot == 1 else SaveData.key_label(save.osu_key_1), "raw": true})
+			olist.append({"id": "key2", "label": "RYTHME K2", "value": "..." if binding_slot == 2 else SaveData.key_label(save.osu_key_2), "raw": true})
+		olist.append({"id": "osu_back", "label": "RETOUR", "value": ""})
+		return olist
 	var sign_txt: String = "+" if save.audio_offset_ms > 0 else ""
+	var osu_summary: String = "%s / %s" % [SaveData.key_label(save.osu_key_1), SaveData.key_label(save.osu_key_2)] if (debug_all or bool(save.secret.get("s20_played", false))) else "%s%d MS" % [sign_txt, save.audio_offset_ms]
 	var list: Array[Dictionary] = [
-		{"id": "sound", "label": "SON", "value": "NON" if save.sound_off else "OUI"},
-		{"id": "volume", "label": "VOLUME", "value": "%d %%" % roundi(save.sound_vol * 100.0), "adjust": true},
-		{"id": "offset", "label": "DECALAGE SON", "value": "%s%d MS" % [sign_txt, save.audio_offset_ms], "adjust": true},
+		{"id": "volume", "label": "VOLUME", "value": "%d %%" % (0 if save.sound_off else roundi(save.sound_vol * 100.0)), "adjust": true},
+		{"id": "voice", "label": "VOIX DE TETO", "value": {"ja": "JAPONAIS", "en": "ANGLAIS", "off": "COUPEE"}[save.voice]},
 		{"id": "full", "label": "PLEIN ECRAN", "value": "OUI" if fullscreen else "NON"},
-		{"id": "arena", "label": "TAILLE ARENE", "value": "%d %%" % save.arena_size, "adjust": true},
 		{"id": "effects", "label": "GRAPHISMES", "value": save.graphics()},
-		{"id": "smash", "label": "SMASH", "value": "ESPACE + CLIC" if save.click_smash else "ESPACE"},
+		{"id": "controls", "label": "COMMANDES", "value": SaveData.key_label(save.osu_key_pong), "raw": true},
+		{"id": "osu_page", "label": "OSU!", "value": osu_summary, "raw": true},
 		{"id": "lang", "label": "LANGUE", "value": "ENGLISH" if save.english else "FRANCAIS"},
 	]
-	list.append({"id": "voice", "label": "VOIX DE TETO", "value": {"ja": "JAPONAIS", "en": "ANGLAIS", "off": "COUPEE"}[save.voice]})
 	if from_menu:
+		list.append({"id": "auto", "label": "MAJ AUTO", "value": "OUI" if save.auto_update else "NON"})
+		if _has_any_chat(save, debug_all):
+			list.append({"id": "chats", "label": "REPLAY CHATS", "value": "VOIR"})
 		list.append({"id": "name", "label": "PSEUDO", "value": save.player_name, "raw": true})
 	list.append({"id": "credits", "label": "CREDITS  -  V" + GameUpdater.version(), "value": ""})
 	list.append({"id": "back", "label": "RETOUR", "value": ""})
@@ -65,32 +138,58 @@ func row_at(gx: float, gy: float, count: int) -> int:
 	var i: int = int(floor((gy - TOP) / ROW))
 	return i if i >= 0 and i < count else -1
 
-func draw(gfx: ArcadeGfx, g: Canvas2D, save: SaveData, fullscreen: bool, now: float) -> void:
-	var list: Array[Dictionary] = items(save, fullscreen)
+func draw(gfx: ArcadeGfx, g: Canvas2D, save: SaveData, fullscreen: bool, now: float, debug_all: bool = false) -> void:
+	var list: Array[Dictionary] = items(save, fullscreen, debug_all)
+	if not list.is_empty():
+		at = clampi(at, 0, list.size() - 1)
 	var bottom: float = TOP + float(list.size()) * ROW
 	g.global_alpha = 0.0 if gfx.on_wall else 0.97
 	gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.W + ArcadeGfx.SIDE * 2.0, ArcadeGfx.H, "#05060f")
 	g.global_alpha = 1.0
-	gfx.frame(Rect2(LEFT - 8.0, 16.0, RIGHT - LEFT + 16.0, bottom - 10.0), ArcadeGfx.N["vi"], "#0a0f26")
-	gfx.mid("GRAPHISMES" if effects else "REGLAGES", 200.0, 27.0, ArcadeGfx.N["cy"], 3.0, "#000000")
+	gfx.frame(Rect2(LEFT - 8.0, 10.0, RIGHT - LEFT + 16.0, bottom - 4.0), ArcadeGfx.N["vi"], "#0a0f26")
+	gfx.rect(LEFT - 7.0, 11.0, RIGHT - LEFT + 14.0, 2.0, ArcadeGfx.N["cy"])
+	var title_s: String = "REPLAY CHATS" if chats else ("OSU!" if osu_page else ("COMMANDES" if controls else ("GRAPHISMES" if effects else "REGLAGES")))
+	gfx.mid(title_s, 200.0, 16.0, ArcadeGfx.N["cy"], 2.5, "#000000")
+	gfx.rect(LEFT, TOP - 3.0, RIGHT - LEFT, 1.0, "#26305f")
 	for i in range(list.size()):
 		var it: Dictionary = list[i]
+		var it_id: String = str(it["id"])
 		var y: float = TOP + float(i) * ROW
 		var on: bool = i == at
-		var col: String = "#ffffff" if on else "#a9b6e0"
+		var is_back: bool = it_id.ends_with("back")
+		var col: String = ("#ff6fbb" if is_back else "#ffffff") if on else ("#c77dff" if is_back else "#a9b6e0")
 		if on:
-			gfx.rect(LEFT, y, RIGHT - LEFT, ROW - 2.0, "#231a56")
-			gfx.rect(LEFT, y, 2.0, ROW - 2.0, ArcadeGfx.N["mg"])
+			gfx.rect(LEFT, y, RIGHT - LEFT, ROW - 2.0, "#2b163c" if is_back else "#231a56")
+			gfx.rect(LEFT, y, 2.0, ROW - 2.0, "#ff3fa4" if is_back else ArcadeGfx.N["mg"])
+			gfx.draw_text(">", LEFT + 5.0, y + 3.0, "#ff3fa4" if is_back else ArcadeGfx.N["mg"])
 		if str(it["value"]).is_empty():
-			gfx.mid(it["label"], 200.0, y + 5.0, col)
+			gfx.mid(it["label"], 200.0, y + 3.0, col)
 			continue
-		gfx.draw_text(it["label"], LEFT + 12.0, y + 5.0, col)
-		gfx.mid(it["value"], VALUE_X, y + 5.0, ArcadeGfx.P["sun"] if on else ArcadeGfx.N["cy"])
+		gfx.draw_text(it["label"], LEFT + 13.0, y + 3.0, col)
+		var val_s: String = str(it["value"])
+		var val_col: String = ArcadeGfx.P["sun"] if on else ("#3dffb0" if val_s == "OUI" else ("#ff6b8a" if val_s == "NON" else ArcadeGfx.N["cy"]))
+		if bool(it.get("raw", false)):
+			gfx.draw_raw_text(val_s, VALUE_X - gfx.raw_text_width(val_s) * 0.5, y + 3.0, val_col)
+		else:
+			gfx.mid(val_s, VALUE_X, y + 3.0, val_col)
 		if it.has("adjust"):
-			gfx.draw_text("-", VALUE_X - 40.0, y + 5.0, col)
-			gfx.draw_text("+", VALUE_X + 36.0, y + 5.0, col)
-	gfx.mid("SOURIS : BOUGER  -  ESPACE OU CLIC : SMASH" if save.click_smash else "SOURIS : BOUGER  -  ESPACE : SMASH", 200.0, bottom + 14.0, "#7f8fc0")
-	if not effects and str(list[at]["id"]) == "smash": # Intentional (owner): aiming and clicking at once is hard against the big ones
-		gfx.mid("CONSEIL : GARDE ESPACE CONTRE LES GROS BOSS", 200.0, bottom + 24.0, ArcadeGfx.P["sun"])
+			gfx.draw_text("-", VALUE_X - 40.0, y + 3.0, ArcadeGfx.P["sun"] if on else col)
+			gfx.draw_text("+", VALUE_X + 36.0, y + 3.0, ArcadeGfx.P["sun"] if on else col)
+	gfx.mid("SOURIS : BOUGER  -  ESPACE OU CLIC : SMASH" if save.click_smash else "SOURIS : BOUGER  -  ESPACE : SMASH", 200.0, bottom + 10.0, "#7f8fc0")
+	var cur_item: Dictionary = list[at] if not list.is_empty() else {}
+	var cur_id: String = str(cur_item.get("id", ""))
+	if binding_slot > 0:
+		var prompt_s: String = "APPUIE SUR UNE TOUCHE (ECHAP : ANNULER)" if binding_slot == 3 else ("APPUIE SUR UNE TOUCHE POUR K1 (ECHAP : ANNULER)" if binding_slot == 1 else "APPUIE SUR UNE TOUCHE POUR K2 (ECHAP : ANNULER)")
+		gfx.mid(prompt_s, 200.0, bottom + 19.0, ArcadeGfx.P["sun"])
+	elif cur_id == "smash": # Intentional (owner): aiming and clicking at once is hard against the big ones
+		gfx.mid("CONSEIL : GARDE LE CLAVIER CONTRE LES GROS BOSS", 200.0, bottom + 19.0, ArcadeGfx.P["sun"])
+	elif cur_id == "key_pong":
+		gfx.mid("PONG + MAPS CLASSIQUES (1 BOUTON)", 200.0, bottom + 19.0, ArcadeGfx.N["cy"])
+	elif cur_id in ["key1", "key2"]:
+		gfx.mid("MODE 2 TOUCHES UNIQUEMENT (ZERO CONFLIT)", 200.0, bottom + 19.0, ArcadeGfx.N["cy"])
+	elif cur_id == "offset":
+		gfx.mid("AJUSTE LA SYNCHRO MUSIQUE / NOTES", 200.0, bottom + 19.0, ArcadeGfx.N["cy"])
+	elif cur_item.has("adjust"):
+		gfx.mid("GAUCHE / DROITE : REGLER  -  ECHAP : RETOUR", 200.0, bottom + 19.0, ArcadeGfx.N["cy"])
 	else:
-		gfx.mid("P : PAUSE  -  M : SON  -  F : PLEIN ECRAN", 200.0, bottom + 24.0, "#7f8fc0")
+		gfx.mid("ECHAP : RETOUR  -  M : SON  -  F : PLEIN ECRAN", 200.0, bottom + 19.0, "#7f8fc0")

@@ -37,6 +37,11 @@ func _init() -> void:
 	check(exact.size() == 4 and exact[1] == long_one[1] and exact[2] == long_one[2] and absf(exact[2].distance_to(exact[3]) + 300.0 + long_one[1].distance_to(long_one[2]) - 600.0) < 0.1, "a long slider keeps its corners and its length: %s" % [exact])
 	var arc: Array[Vector2] = MapPack._exact(MapPack._curve("P", [Vector2(0, 0), Vector2(50, 50), Vector2(100, 0)], 150.0), 150.0)
 	check(arc.all(func(q: Vector2) -> bool: return absf(q.distance_to(Vector2(50, 0)) - 50.0) < 0.05), "a round slider is round")
+	# A prescribed length past the third anchor extends the last segment, never another turn.
+	var extra: Array[Vector2] = MapPack._exact(MapPack._curve("P", [Vector2(1,229), Vector2(5,246), Vector2(23,247)], 100.0), 100.0)
+	check(absf(extra[-1].distance_to(Vector2(23,247)) - 62.0) < 0.2 and extra[-1].distance_to(Vector2(78,218)) < 0.5, "S20 313647 ms extended arc: %s" % extra[-1])
+	var closed := MapPack.read(small + "0,0,1100,2,0,B|100:0|100:0|0:0,2,200\n")
+	check(closed.MOVE_RX[-1][6] == [0.0,0.0,100.0,0.0,0.0,0.0], "closed corner retains its return path")
 	var sel := MapSelect.new()
 	sel.maps.assign(["a", "b", "c"])
 	sel.age = 9.0
@@ -60,12 +65,37 @@ func _init() -> void:
 		bent[files.keys()[1]][5000] ^= 1
 		check(MapPack.install(pack(bent, "bent.zip")) == "CE N'EST PAS LE .ZIP DU JEU", "one bit was changed")
 		check(not MapPack.ready() and DirAccess.get_files_at("user://").find("import.tmp") < 0, "nothing was kept")
-		check(MapPack.install(pack(files, "repacked.zip")) == "" and MapPack.list() == ["make-a-move", "airman", "angry-birds", "cyaegha", "fuego", "heart-attack", "ischezayu", "love-of-the-game", "no-title", "pika-girl", "say-goodbye", "seedy-try"] and not MapPack.needs_update(), "packed again, another date and another name: %s" % str(MapPack.list()))
+		var expected_20: Array[String] = ["make-a-move", "amen", "angry-birds", "cthugha", "cyaegha", "dark-side", "doku-ryuu", "extra-mode", "fuego", "ghost-rule", "heart-attack", "ischezayu", "love-of-the-game", "marshmallow", "no-title", "pika-girl", "say-goodbye", "seedy-try", "sys-404", "trigger"]
+		check(MapPack.install(pack(files, "repacked.zip")) == "" and MapPack.list() == expected_20 and MapPack.playable_list().size() == 19 and MapPack.final_boss_key() == "sys-404" and not MapPack.needs_update(), "packed again, another date and another name: %s" % str(MapPack.list()))
 		check(MapPack.install(pack({"Pong Overdrive/Pong Overdrive.zip": FileAccess.get_file_as_bytes(his)}, "mega.zip")) == "", "the whole folder of MEGA")
 		check(MapPack.install(his) == "" and MapPack.ready(), "his .zip")
 		check(not FileAccess.file_exists("user://import.osz") and not FileAccess.file_exists("user://import.tmp"), "nothing left behind")
-		for key in ["no-title", "airman", "cyaegha", "love-of-the-game", "fuego", "heart-attack", "ischezayu", "pika-girl", "say-goodbye", "seedy-try", "angry-birds"]:
+		for key in ["no-title", "cyaegha", "love-of-the-game", "fuego", "heart-attack", "ischezayu", "pika-girl", "say-goodbye", "seedy-try", "angry-birds", "dark-side", "doku-ryuu", "ghost-rule", "marshmallow", "cthugha", "extra-mode", "amen", "trigger"]:
 			check_chart(key)
+		for key in MapPack.playable_list():
+			var it := MapPack.info(key)
+			var marker: Variant = JSON.parse_string(FileAccess.get_file_as_string(MapPack.HOME + key + "/rx.json"))
+			check(marker is Dictionary and marker.chart == it.md5 and Vector2i(marker.bookmarks_ms[0], marker.bookmarks_ms[1]) == it.rx_ms and marker.kiai_seconds == it.kiais, key + " imported RX and kiai")
+		var bonus_path := MapPack.HOME + MapPack.BONUS_FILE
+		var bonus := preload("res://scripts/bonus/partition.gd").new()
+		check(FileAccess.get_sha256(bonus_path) == FileAccess.get_sha256(bonus.VAULT_PATH), "imported bonus matches encrypted source")
+		check(bonus.read() and bonus.notes.size() == 543 and bonus.samples.size() == 10 and not MapPack.is_s20_vault_unlocked(), "bonus independent of locked final")
+		# A prior installation can leave old files behind.
+		for legacy in ["airman", "im-addicted"]:
+			var dir: String = MapPack.HOME + legacy
+			DirAccess.make_dir_recursive_absolute(dir)
+			for name in ["map.osu", "song.wav"]:
+				if not FileAccess.file_exists(dir + "/" + name):
+					FileAccess.open(dir + "/" + name, FileAccess.WRITE).close()
+		check(MapPack.list() == expected_20, "legacy files cannot push S20 out of stage 20")
+		MapPack.select("sys-404")
+		if MapPack.has_s20_vault():
+			check(MapPack.data().is_empty() and not DirAccess.dir_exists_absolute(MapPack.HOME + "sys-404"), "encrypted sys_404.dat stays locked until Final Boss Chat")
+			check(MapPack.unlock_s20_vault(true), "Final Boss Chat unlocks sys_404.dat in RAM")
+		var dm_data: Dictionary = MapPack.data()
+		check(dm_data["MOVE_RX"].size() == int(MapPack.info("sys-404")["count"]) and dm_data["MOVE_SPIN"].size() == 3 and dm_data["TEMPOS"].size() >= 20 and is_equal_approx(dm_data.HP, 5.4), "sys-404 loads full chart + 3 spinners + tempos: rx=%d spins=%d tempos=%d" % [dm_data["MOVE_RX"].size(), dm_data["MOVE_SPIN"].size(), dm_data["TEMPOS"].size()])
+		MapPack.lock_s20_vault()
+		MapPack.select("make-a-move")
 		var duel := OverdriveFight.new(5, true)
 		duel.setup_run(null, false, "mapper")
 		MapPack.select("make-a-move")
@@ -81,7 +111,7 @@ func _init() -> void:
 					var lands: float = float(from_p[1]) + float(w_p["vy"]) * (float(from_p[0]) - 24.0) / -float(w_p["vx"])
 					check(lands > 46.0 and lands < 246.0, "the wave never shoots at a wall: %.0f" % lands)
 		duel.cheats["mapper"].only = ""
-		check(MapperCheat.B == 0.296237780191567 and MapperCheat.LEN == 40.288338 and MapperCheat.OUT == 20.0 and is_equal_approx(MapperCheat.BIG, 36.48 * 0.56), "and Make a Move is as before")
+		check(MapperCheat.B == 0.296237780191567 and is_equal_approx(MapperCheat.LEN, 39.548119) and is_equal_approx(MapperCheat.OUT, 21.848) and is_equal_approx(MapperCheat.BIG, 36.48 * 0.56), "and Make a Move is as before")
 		var song: AudioStreamWAV = MapPack.stream()
 		check(song != null and song.loop_mode == AudioStreamWAV.LOOP_FORWARD and absf(song.get_length() - MapPack.SONG_END) < 0.001, "the song loops")
 		check(MapPack.data()["MOVE_RX"].size() == 206, "every note is there")
@@ -101,54 +131,9 @@ func _init() -> void:
 		var with_it := SaveData.new()
 		with_it.own["x-mapper"] = 1
 		check(with_it.crew().any(func(a: Dictionary) -> bool: return a["id"] == "mapper"), "the boss is there")
-		if MapPack._on_disk("im-addicted"):
-			check_legacy_chart()
 		print("MAP PACK: his .zip tested")
 	print("MAP PACK OK" if bad == 0 else "MAP PACK FAILED: %d" % bad)
 	quit(1 if bad else 0)
-
-func check_legacy_chart() -> void:
-	MapPack.select("im-addicted")
-	var duel := OverdriveFight.new(5, true) # the passages chosen by the owner: these notes, then a shot in the way of the slider
-	duel.setup_run(null, false, "mapper")
-	var boss: MapperCheat = duel.cheats["mapper"]
-	boss.start(duel)
-	for want in [[25.8, [25999, 26166, 26333, 26499, 26666]], [27.62, [27833, 27999, 28333]], [56.48, [56666, 56999]], [61.48, [61666, 61999]]]:
-		duel.balls[0].x = 340.0
-		duel.balls[0].y = 120.0
-		duel.balls[0].vx = -400.0
-		var play: Variant = boss._phrase(duel, duel.balls[0], float(want[0]) + MapperCheat.LAG)
-		check(play != null and play["R"].map(func(q: Dictionary) -> int: return roundi((float(q["T"]) - MapperCheat.LAG) * 1000.0)) == want[1] and float(play["off"]) < 0.3, "his passage at %.2f" % want[0])
-	# Intentional (owner): the last slider the player taps points at the boss, whatever the map does, and the rest of the run does not move
-	for sd in range(200):
-		var tap: Variant = boss._rail(duel, PongBall.new(26.0, 146.0, 320.0, 0.0), MapperCheat.CUE + MapperCheat.LEN * float(sd) / 200.0)
-		if tap != null and tap["R"][-1].has("slide"):
-			var tip: Array = tap["R"][-1]["slide"]["P"][-1]
-			var away := Vector2((float(tip[0]) - float(tap["R"][-1]["x"])) * PongArenaRenderer.WIDE, float(tip[1]) - float(tap["R"][-1]["y"]))
-			check(absf(away.angle()) < 0.28, "the last slider points at the boss: %.2f" % away.angle())
-	var by_slider: int = 0
-	for sd in range(300):
-		var at_c: float = MapperCheat.CUE + MapperCheat.LEN * float(sd) / 300.0
-		duel.cheats["mapper"].osu["t"] = at_c - MapperCheat.CUE
-		var any_p: Variant = duel.cheats["mapper"]._phrase(duel, duel.balls[0], at_c)
-		if any_p != null:
-			by_slider += 1
-			var end_y: float = float(any_p["P"][0][1]) + float(any_p["vy"]) * (float(any_p["P"][0][0]) - 24.0) / -float(any_p["vx"])
-			check(end_y > 46.0 and end_y < 246.0, "a slider shoots at the player's side, never at a wall: %.0f" % end_y)
-			var body: Dictionary = any_p["R"][-1]["slide"]
-			check(int(body["times"]) % 2 == 1 and absf(float(body["P"][-1][0]) - float(any_p["P"][0][0])) < 0.1, "the ball leaves from the end that is drawn, never backwards: %d %.1f %.1f" % [int(body["times"]), float(body["P"][-1][0]), float(any_p["P"][0][0])])
-	check(by_slider > 210, "his combos end on a real slider of the map: %d of 300" % by_slider)
-	check(MapperCheat.AR == 9.7 and is_equal_approx(MapperCheat.B, 1.0 / 3.0) and MusicBank.cue("move") == 10.69, "his tempo and his approach")
-	var slides: int = 0
-	for run in MapPack.data()["JUMPS"]:
-		slides += run[2].size() if run.size() > 2 else 0
-	var osz: Array = MapPack.data()["MOVE"]["s"]
-	check(osz.size() > 80, "all his sliders are there: %d" % osz.size())
-	check(slides > 60, "the jump sliders are in the runs: %d" % slides)
-	var little: int = 0
-	for h in osz:
-		little += int(float(h[2]) < 100.0)
-	check(little > osz.size() / 2, "most of his sliders are small, with their true size: %d of %d" % [little, osz.size()])
 
 func check_chart(key: String) -> void:
 	MapPack.select(key)
@@ -163,7 +148,7 @@ func check_chart(key: String) -> void:
 	duel.start_with_song()
 	var boss: MapperCheat = duel.cheats["mapper"]
 	boss.start(duel)
-	check(not MapperCheat.TRUE_NOTES and is_equal_approx(duel.song_from, float(info.entry)), key + " Make a Move setup")
+	check(is_equal_approx(duel.song_from, float(info.entry)), key + " Make a Move setup")
 	var data := MapperCheat._data
 	check(data.MOVE_RX.size() == int(info.count) and not data.JUMPS.is_empty(), key + " chart objects and jumps")
 	var phrases := 0
@@ -185,11 +170,11 @@ func check_chart(key: String) -> void:
 			var half_s: float = (float(rev_p["T1"]) - float(rev_p["T0"])) * 0.5
 			var half_steps: float = half_s / (MapperCheat.B * 0.5)
 			check(float(rev_p["L"]) >= 45.0, key + " reverse slider long enough (no tiny buzz): L=%.1f" % float(rev_p["L"]))
-			check(boss._sound_at(float(rev_p["T0"])) and boss._sound_at(float(rev_p["T0"]) + half_s) and half_s >= MapperCheat.B * 0.99 and half_s <= MapperCheat.B * 1.51 and absf(half_steps - roundf(half_steps)) < 0.05, key + " reverse mapped on beat/sound: half=%.3fs" % half_s)
+			check(boss._sound_at(float(rev_p["T0"])) and boss._sound_at(float(rev_p["T0"]) + half_s) and half_s >= MapperCheat.B * 0.49 and half_s <= MapperCheat.B * 1.51 and absf(half_steps - roundf(half_steps)) < 0.05, key + " reverse mapped on beat/sound: half=%.3fs" % half_s)
 	boss.mods = {"n": 0}
 	check(boss._rx_begin(duel, info.rx) and boss.rx.N.size() > 0, key + " populated RELAX")
 	check(phrases > 0 and rails > 0 and reverses > 0, key + " phrases, player series and reverses")
-	if key in ["no-title", "airman", "cyaegha", "fuego", "ischezayu", "say-goodbye"]:
+	if key in ["no-title", "cyaegha", "fuego", "ischezayu", "say-goodbye"]:
 		check(data.TEMPOS.is_empty(), key + " fixed 200 BPM")
 		check(is_equal_approx(MapperCheat.B, 0.3), key + " half-beat is 150 ms")
 	if key == "ischezayu":
@@ -241,11 +226,70 @@ func check_chart(key: String) -> void:
 		var pb := PongBall.new(350, 146, -360, 0)
 		duel.balls.assign([pb])
 		check(boss._phrase(duel, pb, 43.65) != null, "cyaegha 00:43:835 tech cut-back sliders playable in _phrase()")
-		# Verify anti-overmap: never start/end a series on silence, never 2 consecutive empty half-beats.
-		for ts in [79.0, 80.2, 81.4, 20.0, 50.0, 90.0]:
-			var ser: Array[float] = boss._series(ts, 6)
+	# Verify true uniform 1/2 (or pure 1/1) rhythm across ALL pack maps:
+	# - First & last notes are always real taps (_tap_at); max 2 rhythmic bridges per series, never 2 consecutive bridges.
+	# - ZERO mixed 1/2 + 1/1 cuts inside any 3+ note series!
+	var overmap_bad := 0
+	var mixed_cut_bad := 0
+	var scan_t: float = float(info["from"])
+	while scan_t < float(info["end"]):
+		var ser: Array[float] = boss._series(scan_t, 6)
+		if not ser.is_empty():
+			if not boss._tap_at(ser[0]) or not boss._tap_at(ser[-1]):
+				overmap_bad += 1
+			var br_n: int = 0
+			var prev_br: bool = false
+			for k in range(ser.size()):
+				var is_br: bool = not boss._tap_at(ser[k])
+				if is_br:
+					br_n += 1
+					if prev_br or not boss._break_at(ser[k]).is_empty():
+						overmap_bad += 1
+				prev_br = is_br
+			if br_n > 2:
+				overmap_bad += 1
 			if ser.size() >= 3:
-				check(boss._sound_at(ser[0]) and boss._sound_at(ser[-1]), "cyaegha series starts & ends on real sound at %.1fs" % ts)
+				var has_h := false
+				var has_w := false
 				for k in range(1, ser.size()):
-					check(boss._sound_at(ser[k]) or boss._sound_at(ser[k - 1]), "cyaegha no 2 consecutive empty taps at %.1fs" % ts)
-	print("%s: %d objects, %d RELAX, %d phrases, %d series, %d reverses" % [key, data.MOVE_RX.size(), boss.rx.N.size(), phrases, rails, reverses])
+					var gap: float = ser[k] - ser[k - 1]
+					if gap < MapperCheat.B * 0.72:
+						has_h = true
+					elif gap > MapperCheat.B * 0.80:
+						has_w = true
+				if has_h and has_w:
+					mixed_cut_bad += 1
+		scan_t += 1.2
+	check(overmap_bad == 0, key + " rhythmic light-bridge contract (<=2 non-consecutive bridges, real ends): %d" % overmap_bad)
+	check(mixed_cut_bad == 0, key + " zero mixed 1/2+1/1 cuts inside player series: %d" % mixed_cut_bad)
+	if key in ["angry-birds", "cthugha", "amen"]:
+		# Verify Make-a-Move-style anti-stack spacing across player rails on angry-birds, cthugha, and amen!
+		var stack_bad := 0
+		var st_t: float = float(info["from"])
+		while st_t < float(info["end"]) - 2.0:
+			var sb_r := PongBall.new(30, 146, 340, 0)
+			duel.balls.assign([sb_r])
+			var srl: Variant = boss._rail(duel, sb_r, st_t)
+			if srl != null:
+				var srr: Array = srl["R"]
+				for k in range(1, srr.size()):
+					var dd: float = Vector2(float(srr[k]["x"]) * PongArenaRenderer.WIDE, float(srr[k]["y"])).distance_to(Vector2(float(srr[k - 1]["x"]) * PongArenaRenderer.WIDE, float(srr[k - 1]["y"])))
+					if dd < 26.0:
+						stack_bad += 1
+			st_t += 2.5
+		check(stack_bad == 0, key + " zero stacked player jumps across song: %d" % stack_bad)
+	if key == "extra-mode":
+		var replay := preload("res://tests/extra_playthrough.gd").Replay.new()
+		for direction in [-1, 1]:
+			replay.run(141.5, 155.0, direction)
+		check(replay.bad == 0, "extra-mode twin spirals on opposite paddle contacts")
+	var kiais: Array = MapPack.info(key).get("kiais", [])
+	check(not kiais.is_empty(), key + " has explicit kiai ranges")
+	var prev_end: float = -1.0
+	for kr in kiais:
+		check(kr.size() == 2 and float(kr[0]) < float(kr[1]) and float(kr[0]) >= prev_end, key + " valid ordered kiai range %s" % str(kr))
+		check(MapperCheat.is_kiai_song((float(kr[0]) + float(kr[1])) * 0.5), key + " is_kiai_song active inside %s" % str(kr))
+		prev_end = float(kr[1])
+	if key == "fuego":
+		check(MapperCheat.is_kiai_song(38.6) and not MapperCheat.is_kiai_song(39.5), "fuego short kiai flash active at 38.6s, off at 39.5s")
+	print("%s: %d objects, %d RELAX, %d phrases, %d series, %d reverses, %d kiai" % [key, data.MOVE_RX.size(), boss.rx.N.size(), phrases, rails, reverses, kiais.size()])

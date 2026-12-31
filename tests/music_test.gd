@@ -10,11 +10,7 @@ func check(ok: bool, label: String, data: Variant = "") -> void:
 		push_error("%s %s" % [label, data])
 
 # Mixes across the loop end, and compares with the same stream started at the loop start.
-func seam_error(song_name: String) -> float:
-	var stream := load("res://assets/music/%s.ogg" % song_name) as AudioStreamOggVorbis
-	var loop: Array = MusicBank.LOOPS[song_name]
-	stream.loop = true
-	stream.loop_offset = float(loop[0])
+func seam_error(stream: AudioStream, loop: Array) -> float:
 	var rate: float = AudioServer.get_mix_rate()
 	var before: int = int(rate * 0.25)
 	var turning: AudioStreamPlayback = stream.instantiate_playback()
@@ -37,15 +33,18 @@ func seam_error(song_name: String) -> float:
 
 func _init() -> void:
 	var worst: float = 0.0
+	var bank := MusicBank.new()
 	for song_name in MusicBank.LOOPS:
 		if not ResourceLoader.exists("res://assets/music/%s.ogg" % song_name): # the songs that are not published
 			continue
-		var stream := load("res://assets/music/%s.ogg" % song_name) as AudioStreamOggVorbis
-		var loop: Array = MusicBank.LOOPS[song_name]
+		var stream := bank._load_stream(song_name)
+		var loop := MusicBank.loop_of(song_name)
 		check(absf(stream.get_length() - float(loop[1])) < 0.0005, "%s ends on its loop end" % song_name, [stream.get_length(), loop[1]])
-		var err: float = seam_error(song_name)
+		var err: float = seam_error(stream, loop)
 		worst = maxf(worst, err)
 		check(err < 0.12, "%s loops back to the right place" % song_name, err)
+
+	bank.free()
 
 	# Second boss: the old song was far past the drop, the new one starts at its own beginning.
 	var fight := OverdriveFight.new(5)

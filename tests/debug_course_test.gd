@@ -50,13 +50,16 @@ func _init() -> void:
 	# the whole collection, one booster after the other
 	var shop := ShopOverlay.new()
 	g.save.own.clear()
-	g.save.coins = 1000000
+	g.save.coins = 3000000
+	var total_items: int = 0
+	for kind in ["cards", "icons", "bars", "names"]:
+		total_items += shop.pool_for(kind).size()
 	var packs: int = 0
 	for kind in ["cards", "icons", "bars", "names"]:
-		while shop.pool_for(kind).any(func(it: Dictionary) -> bool: return not g.save.own.has(str(it["id"]))) and packs < 500:
+		while shop.pool_for(kind).any(func(it: Dictionary) -> bool: return not g.save.own.has(str(it["id"]))) and packs < total_items + 10:
 			shop.buy_pack(g.save, g.trophies, kind)
 			packs += 1
-	print("COLLECTION: %d boosters, %d tokens" % [packs, 1000000 - g.save.coins])
-	check(packs < 105, "a booster always brings something new")
+	print("COLLECTION: %d boosters, %d tokens (total items %d)" % [packs, 3000000 - g.save.coins, total_items])
+	check(packs <= total_items, "a booster always brings something new (%d <= %d)" % [packs, total_items])
 	print("DEBUG COURSE OK" if bad == 0 else "DEBUG COURSE: %d FAILED" % bad)
 	quit(1 if bad > 0 else 0)

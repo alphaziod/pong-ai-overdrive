@@ -153,6 +153,11 @@ func stake() -> int:
 func mercy(_value: int) -> int:
 	return 0
 
+func goal_damage(side: int, fire_val: int) -> int:
+	if not boss:
+		return 1
+	return (2 if fire_val != 0 else 1) if side == 1 else maxi(1, stake())
+
 func nearest(side: int) -> PongBall:
 	var found: PongBall = null
 	for ball in balls:
@@ -163,33 +168,12 @@ func nearest(side: int) -> PongBall:
 	return found
 
 func think(dt: float, top: float, bottom: float) -> void:
-	if eye != null and (not balls.has(eye) or eye.vx < 0.0):
-		eye = null
-	if eye == null:
-		var soonest: float = INF
-		for ball in balls:
-			if ball.vx <= 0.0:
-				continue
-			var arrival: float = (382.0 - ball.x) / ball.vx
-			if arrival < soonest:
-				soonest = arrival
-				eye = ball
+	eye = PaddleBrain.pick(self, top, bottom)
 	var goal: float = 146.0 + (them - 146.0) * 0.55
 	if eye != null:
-		var lo: float = top + 4.0
-		var height: float = bottom - 8.0 - top
-		var time: float = maxf(0.0, 382.0 - eye.x) / eye.vx
-		var folded: float = fmod(eye.y + eye.vy * time - lo, 2.0 * height)
-		if folded < 0.0:
-			folded += 2.0 * height
-		var landing: float = lo + (2.0 * height - folded if folded > height else folded)
 		if not eye.has_miss:
-			var spread: float = 15.0
-			if rally >= 3:
-				spread = clampf((miss + eye.vx / 14.0 - lead() * 4.0) * clampf((eye.vx - 130.0) / 230.0, 0.3, 1.35), 15.0, 170.0)
-			eye.miss = (rng.next() + rng.next() - 1.0) * spread
-			eye.has_miss = true
-		goal = landing + eye.miss * clampf(half(1) / 18.0, 1.0, 1.4) * 0.9
+			PaddleBrain.aim(self, eye)
+		goal = PaddleBrain.landing(eye, top, bottom) + eye.miss * clampf(half(1) / 18.0, 1.0, 1.4) * 0.9
 	goal = clampf(goal, top + half(1), bottom - half(1))
 	var top_speed: float = lag_speed() if lag > 0.0 else clampf(bot + lead() * 14.0, 190.0, cap)
 	if eye != null:
@@ -228,9 +212,11 @@ func can_take(_ball: PongBall) -> bool:
 	return true
 
 func spawn_gift() -> void:
-	var kinds: Array[String] = ["fork", "sudo", "over", "lag"]
 	if boss and ai_id == "mapper":
-		kinds = ["sudo", "lag"]
+		gift = {}
+		wait = 99.0
+		return
+	var kinds: Array[String] = ["fork", "sudo", "over", "lag"]
 	gift = {
 		"kind": kinds[rng.next_int(kinds.size())],
 		"x": 150 + rng.next_int(100),
@@ -281,6 +267,7 @@ func step(dt: float = 1.0 / 260.0) -> void:
 
 	var current: Array[PongBall] = balls.duplicate()
 	for ball in current:
+		ball.paddle_side = -1
 		ball.tick += dt
 		if ball.tick > 0.008:
 			ball.tick = 0.0
@@ -290,7 +277,9 @@ func step(dt: float = 1.0 / 260.0) -> void:
 				ball.trail.resize(length)
 		ball.x += ball.vx * dt
 		ball.y += ball.vy * dt
-		if ball.y < TOP + 4.0 or ball.y > BOTTOM - 4.0:
+		# High S20 objects sit above the Pong ceiling. Let the shot re-enter the court.
+		var above: bool = ball.y < TOP + 4.0
+		if (above and (ball.vy < 0.0 or not ball.meta.has("s20_chart"))) or ball.y > BOTTOM - 4.0:
 			ball.vy = -ball.vy
 			ball.y = clampf(ball.y, TOP + 4.0, BOTTOM - 4.0)
 			_event("wall", {"x": ball.x, "y": ball.y})
@@ -318,6 +307,7 @@ func step(dt: float = 1.0 / 260.0) -> void:
 			ball.vy = (ball.y - by) / half(side) * clampf(velocity * 0.8, 130.0, 330.0)
 			ball.x = bx + (-6.0 if side == 1 else 6.0)
 			ball.clear_miss()
+			ball.paddle_side = side
 			ball.fresh = false
 			ball.fire = 1 if smash or velocity > point_pace * 1.15 else 0
 			hit[side] = 0.15
@@ -335,9 +325,7 @@ func step(dt: float = 1.0 / 260.0) -> void:
 		if ball.x < -8.0 or ball.x > WIDTH + 8.0:
 			var side: int = 1 if ball.x < 0.0 else 0
 			balls.erase(ball)
-			var damage: int = 1
-			if boss:
-				damage = (2 if ball.fire != 0 else 1) if side == 1 else maxi(1, stake())
+			var damage: int = goal_damage(side, ball.fire)
 			var reserve: int = mercy(score[0] + damage) if boss and side == 0 else 0
 			score[side] = mini(limit(side) - reserve, score[side] + damage)
 			if boss:

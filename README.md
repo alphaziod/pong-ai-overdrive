@@ -66,9 +66,9 @@ Open `project.godot` with Godot 4.8 and press **F5**.
 
 ## Who is responsible
 
-Saya: the ideas, the rules, the music, the decisions, and every "make it worse" in this project.
-The code was written with Claude, Codex and Gemini, who agreed to build a game where they get beaten up. 100 % vibe coded, and certified by nobody.
-
-The songs were made by Saya with Suno. The original selection also includes "0 to 100", "Ganxta" and "No Time" by [Of Far Different Nature](https://opengameart.org/users/of-far-different-nature), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with the volume evened out and the highs softened.
+- **Saya**: the ideas, the rules, the music, the decisions, and all the nonsense (including every "make it worse") in this game.
+- **Dev**: **Claude Opus 5.6**, **Gemini Neon**, **Gemini Carbon**, and **GPT Astra**, who agreed to build a game where they get beaten up. 100 % vibe coded, and certified by nobody.
+- **Images**: generated with **MiniMax** and **Kimi**.
+- **Music**: made by Saya with Suno. The original selection also includes "0 to 100", "Ganxta" and "No Time" by [Of Far Different Nature](https://opengameart.org/users/of-far-different-nature), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with the volume evened out and the highs softened.
 
 Pong AI Overdrive is an independent parody. Brands and logos belong to their owners, who did not ask for any of this.

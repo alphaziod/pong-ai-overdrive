@@ -524,19 +524,26 @@ func draw_foe(id: String, x: float, y: float, h: float, t: float) -> void:
 		"mapper":
 			gfx.pill(x, y, 8.0, h, "#ffffff")
 			gfx.pill(x + 1.2, y + 1.2, 5.6, h - 2.4, "#4a1034")
-			var u: float = absf(fposmod(t * 0.7, 2.0) - 1.0)
-			for q in [0.18, 0.82]:
-				gfx.oval(x + 4.0, y + h * q, 3.4, 3.4, 0.0, "#ffffff")
-				gfx.oval(x + 4.0, y + h * q, 2.4, 2.4, 0.0, "#ff66ab")
-			var my: float = y + h * (0.18 + 0.64 * u)
-			gfx.oval(x + 4.0, my, 2.6, 2.6, 0.0, "#ffd34d")
+			# Cap centres stay one radius from the edges at every paddle height.
+			var cx := x + 4.0
+			var head := y + 4.0
+			var tail := y + h - 4.0
+			gfx.oval(cx, tail, 3.8, 3.8, 0.0, "#ffffff")
+			gfx.oval(cx, tail, 2.6, 2.6, 0.0, "#ff66ab")
+			var u := 1.0 - absf(fposmod(t * 0.7, 2.0) - 1.0)
+			var my := lerpf(head, tail, u)
+			gfx.oval(cx, my, 2.6, 2.6, 0.0, "#ffd34d")
+			g.save()
 			g.set_stroke("#ff66ab")
 			g.line_width = 1.0
-			g.global_alpha = 0.8
+			g.global_alpha *= 0.8
 			g.begin_path()
-			g.arc(x + 4.0, my, 5.0 + sin(t * 8.0), 0.0, 6.2832)
+			g.arc(cx, my, 5.0 + sin(t * 8.0), 0.0, TAU)
 			g.stroke()
-			g.global_alpha = 1.0
+			g.restore()
+			gfx.oval(cx, head, 4.0, 4.0, 0.0, "#ffffff")
+			gfx.oval(cx, head, 3.2, 3.2, 0.0, "#a51c60")
+			gfx.img("osu-n1", cx - 2.5, head - 2.5, 5.0)
 		"rwkv":
 			var w: float = sin(t * 2.4) * 0.8
 			var q: float = 1.0

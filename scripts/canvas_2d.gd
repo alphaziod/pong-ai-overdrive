@@ -51,8 +51,11 @@ func _init() -> void:
 
 var _disc_mat: ShaderMaterial
 var _rift_mat: ShaderMaterial
-var _path_mats: Array[ShaderMaterial] = [] # one per slider on the screen
+var _path_mats: Array[ShaderMaterial] = [] # one per slider on the screen (<= 64 pts)
 var _path_used: int = 0
+var _hi_mats: Array[ShaderMaterial] = [] # high-vertex art sliders (> 64 pts, osu_slider_hi.gdshader)
+var _hi_used: int = 0
+var _hi_tex_cache: Dictionary = {} # key -> ImageTexture (FORMAT_RGF)
 
 # A disc in the colour of a combo (osu_disc.gdshader), under a circle of the skin.
 func disc(x: float, y: float, r: float, col_val: Variant) -> void:
@@ -81,35 +84,76 @@ func rift(x: float, y: float, r: float, open: float, col_val: Variant) -> void:
 	RenderingServer.canvas_item_add_rect(rid, Rect2(x - r * 1.5, y - r * 1.5, r * 3.0, r * 3.0), col)
 	RenderingServer.canvas_item_add_set_transform(rid, Transform2D.IDENTITY)
 
-# The body of an osu slider, in one piece (osu_slider.gdshader).
-func slider_body(pts: PackedVector2Array, width: float, border: Color) -> void:
-	if pts.size() < 2 or global_alpha <= 0.0005:
-		return
+static func slider_points(pts: PackedVector2Array) -> PackedVector2Array:
 	var few: PackedVector2Array = pts
 	if pts.size() > 64:
 		var line: Array[Vector2] = []
 		line.assign(Array(pts))
-		var off: float = 0.03
-		while line.size() > 64: # never a corner lost: only the points that matter the least
+		# Gently thin sub-pixel colinear samples while preserving complex art sliders up to 384 vertices (e.g. Stage 20 05:02:647).
+		line = MapPack._thin(line, 0.22)
+		var off: float = 0.35
+		while line.size() > 384:
 			line = MapPack._thin(line, off)
-			off *= 1.6
+			off *= 1.5
 		few = PackedVector2Array(line)
-	var box := Rect2(few[0], Vector2.ZERO)
-	for p in few:
-		box = box.expand(p)
-	box = box.grow(width * 0.5 + 2.0)
-	if _path_used >= _path_mats.size():
-		var fresh := ShaderMaterial.new()
-		fresh.shader = load("res://scripts/osu_slider.gdshader")
-		_path_mats.append(fresh)
-	var mat: ShaderMaterial = _path_mats[_path_used]
-	var before: String = composite
-	composite = "path%d" % _path_used
-	_path_used += 1
+	return few
+
+func _hi_slider_tex(few: PackedVector2Array) -> ImageTexture:
 	var count: int = few.size()
-	few.resize(64)
-	mat.set_shader_parameter("pts", few)
-	mat.set_shader_parameter("n", count)
+	var key := "%d:%.1f,%.1f:%.1f,%.1f:%.1f,%.1f" % [count, few[0].x, few[0].y, few[count / 2].x, few[count / 2].y, few[count - 1].x, few[count - 1].y]
+	if _hi_tex_cache.has(key):
+		return _hi_tex_cache[key]
+	if _hi_tex_cache.size() >= 64:
+		_hi_tex_cache.clear()
+	var buf := PackedFloat32Array()
+	buf.resize(count * 2)
+	for i in range(count):
+		buf[i * 2] = few[i].x
+		buf[i * 2 + 1] = few[i].y
+	var img := Image.create_from_data(count, 1, false, Image.FORMAT_RGF, buf.to_byte_array())
+	var tex := ImageTexture.create_from_image(img)
+	_hi_tex_cache[key] = tex
+	return tex
+
+# The body of an osu slider, in one piece (osu_slider.gdshader / osu_slider_hi.gdshader for > 64 pts art sliders).
+# Optional `real_count` allows callers with pre-padded 64-element GPU vertex arrays to skip per-frame duplicate/resize.
+func slider_body(pts: PackedVector2Array, width: float, border: Color, real_count: int = -1) -> void:
+	var count: int = real_count if real_count >= 2 else pts.size()
+	if count < 2 or global_alpha <= 0.0005:
+		return
+	var pre_padded: bool = real_count >= 2 and real_count <= 64 and pts.size() == 64
+	var few: PackedVector2Array = pts if (pre_padded or real_count > 64) else slider_points(pts)
+	if not pre_padded and real_count < 2:
+		count = few.size()
+	var box := Rect2(few[0], Vector2.ZERO)
+	for i in range(count):
+		box = box.expand(few[i])
+	box = box.grow(width * 0.5 + 2.0)
+	var mat: ShaderMaterial
+	var before: String = composite
+	if count > 64:
+		if _hi_used >= _hi_mats.size():
+			var fresh_hi := ShaderMaterial.new()
+			fresh_hi.shader = load("res://scripts/osu_slider_hi.gdshader")
+			_hi_mats.append(fresh_hi)
+		mat = _hi_mats[_hi_used]
+		composite = "hipath%d" % _hi_used
+		_hi_used += 1
+		mat.set_shader_parameter("pts_tex", _hi_slider_tex(few))
+		mat.set_shader_parameter("n", count)
+	else:
+		if _path_used >= _path_mats.size():
+			var fresh := ShaderMaterial.new()
+			fresh.shader = load("res://scripts/osu_slider.gdshader")
+			_path_mats.append(fresh)
+		mat = _path_mats[_path_used]
+		composite = "path%d" % _path_used
+		_path_used += 1
+		if not pre_padded and count < 64:
+			few = few.duplicate() # shader padding must not become part of the next frame
+			few.resize(64)
+		mat.set_shader_parameter("pts", few)
+		mat.set_shader_parameter("n", count)
 	mat.set_shader_parameter("box", Vector4(box.position.x, box.position.y, box.size.x, box.size.y))
 	mat.set_shader_parameter("wide", width)
 	mat.set_shader_parameter("border", border)
@@ -127,10 +171,16 @@ func _exit_tree() -> void:
 	_rids.clear()
 
 func begin_frame() -> void:
+	for item in _clipped_items:
+		RenderingServer.canvas_item_set_clip(item, false)
+		RenderingServer.canvas_item_set_custom_rect(item, false)
+	_clipped_items.clear()
+	_field_clip = Rect2()
 	for i in range(_rid_used):
 		RenderingServer.canvas_item_clear(_rids[i])
 	_rid_used = 0
 	_path_used = 0
+	_hi_used = 0
 	_active_rid = RID()
 	_active_comp = ""
 	_active_smooth = false
@@ -149,6 +199,18 @@ func begin_frame() -> void:
 	copy_strips.clear()
 	copy_clip_y = Vector2(0.0, 256.0)
 
+# Polygon clipping alone does not cover shader sliders, discs or skin textures.
+var _field_clip := Rect2()
+var _clipped_items: Array[RID] = []
+
+func begin_playfield_clip() -> void:
+	_active_rid = RID()
+	_field_clip = Rect2(_path[0], _path[2] - _path[0]).abs()
+
+func end_playfield_clip() -> void:
+	_active_rid = RID()
+	_field_clip = Rect2()
+
 func _ensure_rid(need_smooth: bool) -> RID:
 	if _active_rid.is_valid() and _active_comp == composite and _active_smooth == need_smooth and _active_solid == solid:
 		return _active_rid
@@ -159,6 +221,10 @@ func _ensure_rid(need_smooth: bool) -> RID:
 		rid = RenderingServer.canvas_item_create()
 		RenderingServer.canvas_item_set_parent(rid, get_canvas_item())
 		_rids.append(rid)
+	if _field_clip.has_area():
+		RenderingServer.canvas_item_set_custom_rect(rid, true, _field_clip)
+		RenderingServer.canvas_item_set_clip(rid, true)
+		_clipped_items.append(rid)
 	RenderingServer.canvas_item_set_draw_index(rid, _rid_used)
 	_rid_used += 1
 	if composite == "lighter":
@@ -541,9 +607,13 @@ func letters_end(rid: RID) -> void:
 	RenderingServer.canvas_item_add_set_transform(rid, Transform2D.IDENTITY)
 
 func draw_image_region(tex: Texture2D, sx: float, sy: float, sw: float, sh: float, dx: float, dy: float, dw: float, dh: float) -> void:
+	draw_image_region_tinted(tex, sx, sy, sw, sh, dx, dy, dw, dh, Color.WHITE)
+
+func draw_image_region_tinted(tex: Texture2D, sx: float, sy: float, sw: float, sh: float, dx: float, dy: float, dw: float, dh: float, tint: Variant) -> void:
 	if tex == null:
 		return
-	var col := Color(1.0, 1.0, 1.0, clampf(global_alpha, 0.0, 1.0))
+	var base: Color = parse_color(tint)
+	var col := Color(base.r, base.g, base.b, clampf(base.a * global_alpha, 0.0, 1.0))
 	if col.a <= 0.0005:
 		return
 	var rid: RID = _ensure_rid(image_smoothing)

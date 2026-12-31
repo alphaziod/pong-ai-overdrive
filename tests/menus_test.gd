@@ -17,6 +17,8 @@ func _init() -> void:
 	root.add_child(g)
 	await process_frame
 	g.renderer.menu_name_modal = false
+	# A prior Overdrive clear also unlocks TEST even if secret.ready is false.
+	g.save.done.erase("red")
 	g.debug_mode = false # true in the editor
 	for s in [{"ready": false, "seen": false, "won": false, "pro": false}, {"ready": true, "seen": true, "won": false, "pro": false}, {"ready": true, "seen": true, "won": true, "pro": false}]:
 		for at in [0, 3]:
@@ -33,67 +35,50 @@ func _init() -> void:
 				for b in boxes:
 					check(a == b or not r.intersects(boxes[b]), "%s over %s" % [a, b])
 			check(boxes.has("pro") == bool(s["won"]), "PRO only after a real win")
-	# MAJ AUTO, the last line of the menu (owner): off at first, one click, kept in the save
-	var auto_box: Rect2 = g.renderer.menu_boxes()["auto"]
-	check(not SaveData.new("user://nothing.json").auto_update and g.renderer.menu_boxes().values().all(func(r: Rect2) -> bool: return r.position.y <= auto_box.position.y), "MAJ AUTO is off at first, at the end of the menu")
+	# MAJ AUTO lives inside Settings (Wallora-style), never cluttering the main menu; E : MODE EXTRA sits cleanly on the last line.
+	var extra_box: Rect2 = g.renderer.menu_boxes()["extra"]
+	check(not g.renderer.menu_boxes().has("auto") and not SaveData.new("user://nothing.json").auto_update and g.renderer.menu_boxes().values().all(func(r: Rect2) -> bool: return r.position.y <= extra_box.position.y), "MAJ AUTO is in Settings, MODE EXTRA sits at the bottom of the menu")
 	for want in [true, false]:
-		g._handle_menu_click(g._menu_zone_at(auto_box.get_center().x, auto_box.get_center().y))
+		g._settings_action("auto")
 		var again := SaveData.new(g.save.path)
 		again.load_save()
-		check(g.save.auto_update == want and g.updater.auto == want and again.auto_update == want, "MAJ AUTO %s" % want)
-	# TEST: level 5 beaten is enough, one click, no chat, the whole way of a run, nothing earned. Never in the debug app.
+		check(g.save.auto_update == want and g.updater.auto == want and again.auto_update == want, "Settings MAJ AUTO %s" % want)
+	# Top-left Mapperatorinator download/launch button (getmap): appears once level 5 is beaten, no duplicate row TEST button.
 	g.save.course_at = 0
 	g.save.pong_open = 2
 	for s in [[false, false], [true, false], [true, true]]:
 		g.save.secret = {"ready": s[0], "seen": false, "won": s[1], "pro": false}
 		g._sync_menu_ui()
-		check(g.renderer.menu_boxes().has("test") == s[0] and g.renderer.menu_boxes().has("getmap") == s[0], "TEST and the maps from level 5: %s" % [s])
+		check(not g.renderer.menu_boxes().has("test") and g.renderer.menu_boxes().has("getmap") == s[0], "single top-left getmap button from level 5 (no duplicate test): %s" % [s])
 		g.debug_mode = true
-		check(not g.renderer.menu_boxes().has("test") and not g.renderer.menu_boxes().has("getmap"), "no TEST in the debug app")
+		check(not g.renderer.menu_boxes().has("test") and not g.renderer.menu_boxes().has("getmap"), "no getmap in the debug app")
 		g.debug_mode = false
-	g.save.secret = {"ready": true, "seen": false, "won": false, "pro": false}
+	g.save.secret = {"ready": true, "seen": false, "won": false, "pro": false, "mapper_chat": true}
 	g._sync_menu_ui()
-	var had: Array = [g.save.coins, g.save.done.duplicate(), g.save.course_at, g.save.secret.duplicate()]
-	var smashed: int = int(g.save.stats.get("smash", 0))
 	var at_t: Vector2 = g.renderer.menu_boxes()["getmap"].get_center()
 	g._handle_menu_click(g._menu_zone_at(at_t.x, at_t.y))
 	if MapPack.ready():
-		check(g.state == "fight" and g.fight.tryout and g.fight.ai_id == "mapper" and not g.renderer.menu_map_modal, "his maps are there: the big button starts the boss")
+		check(g.state == "start" and g.renderer.menu_extra_rules and not g.renderer.menu_map_modal, "getmap opens the PC-terminal Extra confirmation gate")
+		g.renderer.render_frame()
+		var refuse_pt: Vector2 = g.renderer.extra_rules_boxes()["extra-refuse"].get_center()
+		g._handle_menu_click(g._menu_zone_at(refuse_pt.x, refuse_pt.y))
+		check(g.state == "start" and not g.renderer.menu_extra_rules, "REFUSER closes the Mapperatorinator PC-terminal gate")
+		g._handle_menu_click("getmap")
+		check(g.renderer.menu_extra_rules, "re-opening getmap shows PC-terminal gate again")
+		var accept_pt: Vector2 = g.renderer.extra_rules_boxes()["extra-accept"].get_center()
+		g._handle_menu_click(g._menu_zone_at(accept_pt.x, accept_pt.y))
+		check(g.state == "fight" and g.fight != null and g.fight.extra_rush and g.fight.ai_id == "mapper", "OVERDRIVE launches the real Mode Extra Mapperatorinator Boss Rush")
 	else:
-		check(g.state == "start" and g.renderer.menu_map_modal, "no map yet: the big button is the download")
+		check(g.state == "start" and g.renderer.menu_map_modal, "no map yet: top-left button opens download modal")
 		g.close_map_help()
 	g.return_to_menu()
-	at_t = g.renderer.menu_boxes()["test"].get_center()
-	g._handle_menu_click(g._menu_zone_at(at_t.x, at_t.y))
-	if MapPack.ready():
-		check(g.state == "fight" and g.chat == null and g.fight.tryout and g.fight.building and g.fight.ai_id == "mapper", "TEST: the OVERDRIVE scene at once, without the chat")
-		if MapPack.list().size() > 1:
-			for i in range(260 * 12):
-				g.fight.song_time += 1.0 / 260.0
-				g.fight.step(1.0 / 260.0)
-				g._ask_song(1.0 / 260.0)
-				if g.maps.open:
-					break
-			check(g.maps.open and g.maps_in_run, "TEST: then the card and the choice of the map")
-			g._maps_key(KEY_ENTER)
-			g.maps.step(1.0)
-			check(g.loader.open, "the chosen map loads")
-			g._process(4.0)
-			check(g.state == "fight" and g.fight.tryout and not g.fight.building and g.fight.ai_id == "mapper", "TEST: then the match")
-		g.fight.score[0] = g.fight.limit(0) - 1
-		g.fight.outcome = "win"
-		check(ShopOverlay.gain_for_fight(g.fight) == 0 and ShopOverlay.boss_pay(g.fight) == 0, "TEST pays nothing")
-		g.trophies.unlock(g.save, "smash")
-		g.trophies.fact["rally"] = 99
-		g.save.stats["smash"] = int(g.save.stats.get("smash", 0)) + 7
-		g.return_to_menu()
-		check(int(g.trophies.fact["rally"]) != 99 and int(g.save.stats.get("smash", 0)) == smashed and not g.trophies.off, "TEST counts for no trophy, and they work again after it")
-		check(had == [g.save.coins, g.save.done, g.save.course_at, g.save.secret], "TEST changes nothing in the save")
-	else:
-		check(g.renderer.menu_map_modal and g._test_waits, "TEST without his maps: how to get them")
-		g.close_map_help()
-		check(not g._test_waits, "closed: nothing waits")
-	g.return_to_menu()
+	# Settings & Pause UI smoke render checks (FR + EN).
+	g.settings.show(true)
+	g.renderer.render_frame()
+	g.settings.hide()
+	g.menu_router.open_pause()
+	g.renderer.render_frame()
+	g.menu_router.close_pause()
 	# PRESENTATION: only in the debug app, then the chat, the OVERDRIVE scene, and the boss he picked, whoever it is
 	check(not g.renderer.menu_boxes().has("show"), "no PRESENTATION in the normal game")
 	g.debug_mode = true
@@ -172,8 +157,9 @@ func _init() -> void:
 		for i in range(30):
 			g._process(0.016)
 		check(balls == g.fight.balls.map(func(b: PongBall) -> float: return b.x), "the match waits")
-		for key in ["im-addicted", "make-a-move"]:
-			g._maps_key(KEY_DOWN if key == "im-addicted" else KEY_UP)
+		var alt_key: String = g.maps.maps[1] if g.maps.maps.size() > 1 else "make-a-move"
+		for key in [alt_key, "make-a-move"]:
+			g._maps_key(KEY_DOWN if key == alt_key else KEY_UP)
 			g._maps_key(KEY_ENTER)
 			check(g.maps.open and g.maps.leaving >= 0.0, "the maps go out first")
 			g.maps.step(1.0)
@@ -192,7 +178,7 @@ func _init() -> void:
 		g._process(4.0)
 		check(g.state == "fight" and g.fight != null and not g.maps.open, "ESC: the match, on the map shown")
 		g.return_to_menu()
-		for key in ["make-a-move", "im-addicted", "make-a-move"]: # the arena shows the picture of the map that plays
+		for key in ["make-a-move", alt_key, "make-a-move"]: # the arena shows the picture of the map that plays
 			g._use_map(key)
 			g.eclat.set_floor("mapper", g.renderer.main_gfx.get_img("bg-mapper"))
 			var shown: Texture2D = g.eclat.floor_mat.get_shader_parameter("face")
@@ -200,7 +186,7 @@ func _init() -> void:
 		print("SONG CHOICE CHECKED")
 	# the shop: every button inside the grid, whatever the page
 	g.shop.debug_on = true
-	for tab in ["shop", "bosses", "album", "icones", "barres", "pseudos", "succes", "debug"]:
+	for tab in ["shop", "bosses", "album", "icones", "barres", "pseudos", "succes", "lore", "debug"]:
 		g.shop.show(tab, g.save, g.trophies)
 		g.renderer.render_frame()
 		for z in g.shop._zones:

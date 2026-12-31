@@ -4,12 +4,18 @@ extends RefCounted
 # Persistent local save matching reference-2 localStorage keys (pong-overdrive.*).
 
 const DEFAULT_PATH: String = "user://pong_overdrive_save.json"
+# Number of single-use save tokens granted at the start of each Mapperatorinator run (valid range: int >= 1).
+const MAPPER_SAVE_TOKENS_PER_RUN: int = 1
+# Valid osu! play mode identifiers separating raw Boss maps from 1/2-beat Predict variants (Normal & Boss).
+const VALID_OSU_MODES: Array[String] = ["boss", "predict_normal", "predict_boss"]
 
 var path: String = DEFAULT_PATH
 var player_name: String = "USER"
 var name_known: bool = false # false: the menu asks for the name, like the web version
 var english: bool = false
 var beatmap: String = "make-a-move" # the map of Mapperatorinator
+var osu_mode: String = "boss" # "boss" (raw maps, zero nerf), "predict_normal" (1/2 fluid normal), or "predict_boss" (1/2 fluid boss)
+var mapper_run_save: Dictionary = {} # saved Mapperatorinator run checkpoint created via the beatmap-menu save token
 var voice: String = "ja" # Teto: "ja", "en" or "off"
 var light_mode: bool = false
 var max_light: bool = false
@@ -20,6 +26,9 @@ var fx_glow: bool = true
 var fx_floor: bool = true
 var bubbles: bool = true # what the AI says during the match
 var click_smash: bool = false # Intentional (owner): the space bar only, unless the player asks for the click too
+var osu_key_pong: int = KEY_SPACE # Intentional (owner, 2026-12-29): single configurable key for normal Pong & regular osu! maps (Maps 1-19); may share a key with osu_key_1/osu_key_2 with zero conflict
+var osu_key_1: int = KEY_W # Intentional (owner, 2026-12-29): 2-key bindings strictly for Stage 20 (hidden in Settings until Stage 20 is played, never trigger elsewhere)
+var osu_key_2: int = KEY_X
 var auto_update: bool = false # nothing is downloaded before the player asks for it
 var fullscreen: bool = false
 var audio_offset_ms: int = 0
@@ -30,12 +39,16 @@ var sound_vol: float = 0.6
 var pong_level: int = 0
 var pong_open: int = 0
 var best_pong: int = 0
-var secret: Dictionary = {"ready": false, "seen": false, "won": false, "pro": false}
+var extra_best: Dictionary = {"score": 0, "acc": 0.0, "time": 0.0, "grade": "", "maps": 0, "deaths": 0, "won": false}
+var secret: Dictionary = {"ready": false, "seen": false, "won": false, "pro": false, "extra": false, "mapper_chat": false, "after_chat": false, "final_chat": false, "s20_played": false, "sys_404_clear": false}
 var course_at: int = 0
 var course_order: Array[String] = []
 var deaths: int = 0
 
-var coins: int = 1000
+# Starting token balance for a brand-new player profile (0 so the first booster is earned through gameplay).
+const STARTING_COINS: int = 0
+
+var coins: int = STARTING_COINS
 var own: Dictionary = {}
 var done: Array[String] = []
 var stats: Dictionary = {"play": 0, "win": 0, "lose": 0, "smash": 0, "bonus": 0, "dead": 0, "pack": 0, "spent": 0, "click": 0, "wind": 0, "time": 0.0}
@@ -78,6 +91,10 @@ func load_save() -> void:
 	name_known = bool(d.get("name_known", player_name != "SAYA"))
 	english = bool(d.get("english", false))
 	beatmap = str(d.get("beatmap", "make-a-move"))
+	osu_mode = str(d.get("osu_mode", "boss"))
+	if osu_mode not in VALID_OSU_MODES:
+		osu_mode = "boss"
+	mapper_run_save = d["mapper_run_save"].duplicate(true) if d.get("mapper_run_save") is Dictionary else {}
 	voice = str(d.get("voice", "ja"))
 	if voice not in ["ja", "en", "off"]:
 		voice = "ja"
@@ -89,17 +106,37 @@ func load_save() -> void:
 	fx_floor = bool(d.get("fx_floor", true))
 	bubbles = bool(d.get("bubbles", true))
 	click_smash = bool(d.get("click_smash", false))
+	osu_key_pong = int(d.get("osu_key_pong", KEY_SPACE))
+	osu_key_1 = int(d.get("osu_key_1", KEY_W))
+	osu_key_2 = int(d.get("osu_key_2", KEY_X))
+	if osu_key_pong <= 0:
+		osu_key_pong = KEY_SPACE
+	if osu_key_1 <= 0:
+		osu_key_1 = KEY_W
+	if osu_key_2 <= 0:
+		osu_key_2 = KEY_X
 	auto_update = bool(d.get("auto_update", false))
 	fullscreen = bool(d.get("fullscreen", false))
 	audio_offset_ms = clampi(int(d.get("audio_offset_ms", 0)), -200, 200)
-	arena_size = clampi(int(d.get("arena_web", 100)), 45, 100)
+	arena_size = 100 # Intentional (owner, 2026-12-29): arena size is fixed by the game, no user slider
 	sound_off = bool(d.get("sound_off", false))
 	sound_vol = clampf(float(d.get("sound_vol", 0.6)), 0.0, 1.0)
 	pong_level = clampi(int(d.get("pong_level", 0)), 0, ArcadeGfx.LEVELS.size() - 1)
 	pong_open = clampi(int(d.get("pong_open", 0)), 0, ArcadeGfx.LEVELS.size() - 1)
 	best_pong = maxi(0, int(d.get("best_pong", 0)))
+	if d.get("extra_best") is Dictionary:
+		var eb: Dictionary = d["extra_best"]
+		extra_best = {
+			"score": maxi(0, int(eb.get("score", 0))),
+			"acc": clampf(float(eb.get("acc", 0.0)), 0.0, 1.0),
+			"time": maxf(0.0, float(eb.get("time", 0.0))),
+			"grade": str(eb.get("grade", "")),
+			"maps": maxi(0, int(eb.get("maps", 0))),
+			"deaths": maxi(0, int(eb.get("deaths", 0))),
+			"won": bool(eb.get("won", false)),
+		}
 	if d.get("secret") is Dictionary:
-		for k in ["ready", "seen", "won", "pro"]:
+		for k in secret:
 			secret[k] = bool(d["secret"].get(k, false))
 	course_at = maxi(0, int(d.get("course_at", 0)))
 	course_order.clear()
@@ -107,7 +144,7 @@ func load_save() -> void:
 		for item in d["course_order"]:
 			course_order.append(str(item))
 	deaths = maxi(0, int(d.get("deaths", 0)))
-	coins = maxi(0, int(d.get("coins", 1000)))
+	coins = maxi(0, int(d.get("coins", STARTING_COINS)))
 	own = d["own"].duplicate() if d.get("own") is Dictionary else {}
 	done.clear()
 	if d.get("done") is Array:
@@ -128,11 +165,14 @@ func write_save() -> void:
 		"name_known": name_known,
 		"english": english,
 		"beatmap": beatmap,
+		"osu_mode": osu_mode,
+		"mapper_run_save": mapper_run_save,
 		"voice": voice,
 		"light_mode": light_mode,
 		"max_light": max_light,
 		"fx_pulse": fx_pulse, "fx_shake": fx_shake, "fx_glow": fx_glow, "fx_floor": fx_floor,
 		"bubbles": bubbles, "click_smash": click_smash,
+		"osu_key_pong": osu_key_pong, "osu_key_1": osu_key_1, "osu_key_2": osu_key_2,
 		"auto_update": auto_update,
 		"fullscreen": fullscreen,
 		"audio_offset_ms": audio_offset_ms,
@@ -142,6 +182,7 @@ func write_save() -> void:
 		"pong_level": pong_level,
 		"pong_open": pong_open,
 		"best_pong": best_pong,
+		"extra_best": extra_best,
 		"secret": secret,
 		"course_at": course_at,
 		"course_order": course_order,
@@ -155,10 +196,61 @@ func write_save() -> void:
 		"equipped_nick": equipped_nick,
 		"joke_bags": joke_bags,
 	}
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(data, "  "))
-		f.close()
+	# Why: write to a temporary file first and rename atomically so a crash mid-write never corrupts player progress.
+	var tmp_path: String = path + ".tmp"
+	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if f == null:
+		push_error("SaveData: failed to open temp save file for writing: " + tmp_path)
+		return
+	f.store_string(JSON.stringify(data, "  "))
+	f.flush()
+	f.close()
+	var err: Error = DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp_path), ProjectSettings.globalize_path(path))
+	if err != OK:
+		# Fallback direct write only if cross-filesystem rename fails; never fail silently.
+		var direct := FileAccess.open(path, FileAccess.WRITE)
+		if direct != null:
+			direct.store_string(JSON.stringify(data, "  "))
+			direct.close()
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
+		else:
+			push_error("SaveData: failed to commit save file: " + path + " (err=" + str(err) + ")")
+
+func has_mapper_save() -> bool:
+	return not mapper_run_save.is_empty() and mapper_run_save.get("maps_played") is Array and int(mapper_run_save.get("stage", -1)) >= 0
+
+func save_mapper_checkpoint(payload: Dictionary) -> void:
+	mapper_run_save = payload.duplicate(true)
+	write_save()
+
+func clear_mapper_save() -> void:
+	if mapper_run_save.is_empty():
+		return
+	mapper_run_save.clear()
+	write_save()
+
+func set_osu_mode(mode_id: String) -> void:
+	if mode_id not in VALID_OSU_MODES:
+		push_error("SaveData: invalid osu_mode: " + mode_id)
+		return
+	osu_mode = mode_id
+	write_save()
+
+func record_extra(res: Dictionary) -> bool:
+	var sc: int = maxi(0, int(res.get("score", 0)))
+	if sc <= int(extra_best.get("score", 0)):
+		return false
+	extra_best = {
+		"score": sc,
+		"acc": clampf(float(res.get("acc", 0.0)), 0.0, 1.0),
+		"time": maxf(0.0, float(res.get("time", 0.0))),
+		"grade": str(res.get("grade", "")),
+		"maps": maxi(0, int(res.get("maps", 0))),
+		"deaths": maxi(0, int(res.get("deaths", 0))),
+		"won": bool(res.get("won", false)),
+	}
+	write_save()
+	return true
 
 # arcade.js:298-300
 func top_level() -> int:
@@ -261,3 +353,18 @@ func change_effect(id: String, dir: int) -> void:
 	max_light = max_light and fx_floor
 	if not fx_pulse and fx_shake == 0 and not fx_glow and not fx_floor:
 		light_mode = true
+
+static func is_forbidden_bind(code: int) -> bool:
+	return code in [KEY_ESCAPE, KEY_F, KEY_F11, KEY_F2, KEY_F8, KEY_M, KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]
+
+static func key_label(code: int) -> String:
+	if code == KEY_SPACE:
+		return "ESPACE"
+	if code == KEY_SHIFT:
+		return "SHIFT"
+	if code == KEY_CTRL:
+		return "CTRL"
+	if code == KEY_ALT:
+		return "ALT"
+	var raw: String = OS.get_keycode_string(code).to_upper().strip_edges()
+	return raw if not raw.is_empty() else "?"

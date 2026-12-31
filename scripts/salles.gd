@@ -513,19 +513,27 @@ func _live_boss(ai_id: String, now: float, beat: float, fight: OverdriveFight) -
 				gfx.rect(x - 3.0, y + 4.0, 7.0, 5.0, "#c08a4e")
 				gfx.rect(x, y + 1.0, 1.0, 1.0, "#ff4f5e" if fposmod(now * 5.0, 2.0) < 1.0 else "#3dffb0")
 		"mapper":
+			var mc_k: MapperCheat = fight.cheats.get("mapper", null) as MapperCheat if fight != null else null
+			var k_lvl: float = mc_k.kiai_level(fight) if mc_k != null else 0.0
 			var bg_tex: Texture2D = gfx.get_img("bg-mapper")
 			if bg_tex != null and bg_tex.get_width() > 0:
 				g.save()
 				g.image_smoothing = true
-				g.global_alpha = 0.62
+				g.global_alpha = 0.62 + 0.07 * k_lvl
 				g.draw_image_region(bg_tex, 0.0, float(bg_tex.get_height()) * 0.0614, float(bg_tex.get_width()), float(bg_tex.get_height()) * 0.8772, -ArcadeGfx.SIDE, 46.0, ArcadeGfx.WW, 200.0)
 				g.restore()
-				g.global_alpha = 0.5
+				var div_col: String = ("#00eeff" if (fight != null and fight.extra_rush and k_lvl > 0.55) else "#ff66ab")
+				g.global_alpha = 0.5 + 0.22 * k_lvl
 				for my in range(50, 246, 12):
-					gfx.rect(199.0, float(my), 2.0, 6.0, "#ff66ab")
+					gfx.rect(199.0, float(my), 2.0, 6.0, div_col)
+					if k_lvl > 0.45:
+						gfx.rect(199.5, float(my) + 1.0, 1.0, 4.0, "#ffffff")
 			var sx: float = 24.0 + fposmod(now * 44.0, 352.0)
-			g.global_alpha = 0.7
-			gfx.rect(sx, 212.0, 1.0, 14.0, "#ffc53d")
+			if k_lvl > 0.05:
+				g.global_alpha = 0.16 + 0.28 * k_lvl
+				gfx.rect(24.0, 221.0, 352.0, 2.0, "#00eeff" if (fight != null and fight.extra_rush) else "#ff66ab")
+			g.global_alpha = 0.7 + 0.2 * k_lvl
+			gfx.rect(sx, 212.0, 1.0 + (1.0 if k_lvl > 0.4 else 0.0), 14.0, "#ffffff" if k_lvl > 0.65 else "#ffc53d")
 		"suno":
 			_live_suno(fight)
 		"rwkv":

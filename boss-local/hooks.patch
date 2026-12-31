@@ -1,10 +1,10 @@
 --- a/scripts/arcade_gfx.gd
 +++ b/scripts/arcade_gfx.gd
-@@ -45,6 +45,7 @@
+@@ -48,6 +48,7 @@
  	{"id": "nova", "name": "NOVA", "col": "#e0489a"},
  	{"id": "rwkv", "name": "RWKV", "col": "#8f7bff"},
- 	{"id": "mapper", "name": "MAPPERATORINATOR", "col": "#ff66ab", "paid": 10000},
-+	{"id": "suno", "name": "SUNO", "col": "#ff8a3d", "paid": 10000},
+ 	{"id": "mapper", "name": "MAPPERATORINATOR", "col": "#ff66ab", "paid": PAID_BOSS_COST},
++	{"id": "suno", "name": "SUNO", "col": "#ff8a3d", "paid": PAID_BOSS_COST},
  ]
  
  # arcade.js:287-293
@@ -45,18 +45,18 @@
  	{"id": "m-mapper", "g": "m", "n": "FERMIER DE PP", "d": "FAIRE UN COMBO DE 30", "t": 300},
  	{"id": "overdrive", "g": "o", "n": "ANTI-CHEAT OFF", "d": "BATTRE LES 20 IA QUI TRICHENT", "t": 1000},
  	{"id": "red", "g": "o", "n": "NE PAS CLIQUER", "d": "LANCER L'OVERDRIVE", "t": 50},
---- a/scripts/shop_ui.gd
-+++ b/scripts/shop_ui.gd
-@@ -588,12 +588,12 @@
- 		_btn(gfx, 204.0, 204.0, 104.0, 16.0, "MA COLLECTION", "#35e0ff", "tab", dest)
+--- a/scripts/shop/shop_views.gd
++++ b/scripts/shop/shop_views.gd
+@@ -139,12 +139,12 @@
+ 		shop._btn(gfx, 208.0, 204.0, 96.0, 16.0, "RETOUR", "#35e0ff", "tab", "shop")
  
- func _draw_bosses(gfx: ArcadeGfx, barres: Barres, save: SaveData, now: float) -> void:
+ static func draw_bosses(shop: RefCounted, gfx: ArcadeGfx, barres: Barres, save: SaveData, now: float, paid_info: Dictionary) -> void:
 -	var paid_ids: Array[String] = ["mapper"]
 +	var paid_ids: Array[String] = ["mapper", "suno"]
  	for i in range(paid_ids.size()):
  		var bid: String = paid_ids[i]
  		var ai: Dictionary = CheatRegistry.ai_info(bid)
- 		var info: Dictionary = PAID_INFO[bid]
+ 		var info: Dictionary = paid_info[bid]
 -		var box: Rect2 = ArcadeGfx.cell(i, paid_ids.size(), ArcadeGfx.PAGE, 200.0)
 +		var box: Rect2 = ArcadeGfx.cell(i, 2, ArcadeGfx.PAGE, 200.0)
  		var x: float = box.get_center().x - 89.0

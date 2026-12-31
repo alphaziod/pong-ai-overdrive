@@ -1,1 +1,3054 @@
-[{"id":"arch-ultra","perso":"arch","nom":"Arch","rarete":"ultra"},{"id":"azure-claudia-ultra","perso":"azure-claudia","nom":"Azure","rarete":"ultra"},{"id":"fedora-ultra","perso":"fedora","nom":"Fedora","rarete":"ultra"},{"id":"firefox-ultra","perso":"firefox","nom":"Firefox","rarete":"ultra"},{"id":"windows-7-nanami-ultra","perso":"windows-7-nanami","nom":"Windows 7","rarete":"ultra"},{"id":"windows-8-yu-et-ai-ultra","perso":"windows-8-yu-et-ai","nom":"Windows 8","rarete":"ultra"},{"id":"windows-95-ultra","perso":"windows-95","nom":"Windows 95","rarete":"ultra"},{"id":"arch-rare","perso":"arch","nom":"Arch","rarete":"rare"}]
+[
+  {
+    "id": "up-cool-openai-gemini-prisme",
+    "perso": "cool-openai-gemini-prisme",
+    "nom": "ChatGPT + Gemini-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Prisme"
+  },
+  {
+    "id": "up-duo-claude-gpt-gouter",
+    "perso": "duo-claude-gpt-gouter",
+    "nom": "Claude + ChatGPT-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Gouter"
+  },
+  {
+    "id": "up-duo-claude-gemini-revisions",
+    "perso": "duo-claude-gemini-revisions",
+    "nom": "Claude + Gemini-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Revisions"
+  },
+  {
+    "id": "up-cool-claude-gemma-atelier",
+    "perso": "cool-claude-gemma-atelier",
+    "nom": "Claude + Gemma-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Atelier"
+  },
+  {
+    "id": "up-cool-claude-grok-duel",
+    "perso": "cool-claude-grok-duel",
+    "nom": "Claude + Grok-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Duel"
+  },
+  {
+    "id": "up-trio-finale-claude-kimi-gemini",
+    "perso": "trio-finale-claude-kimi-gemini",
+    "nom": "Claude + Kimi + Gemini-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Finale"
+  },
+  {
+    "id": "up-duo-deepseek-gpt-bulles",
+    "perso": "duo-deepseek-gpt-bulles",
+    "nom": "DeepSeek + ChatGPT-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Bulles"
+  },
+  {
+    "id": "up-duo-ds-claude-calins",
+    "perso": "duo-ds-claude-calins",
+    "nom": "DeepSeek + Claude-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Calins"
+  },
+  {
+    "id": "up-duo-ds-claude-cuisine",
+    "perso": "duo-ds-claude-cuisine",
+    "nom": "DeepSeek + Claude-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Cuisine"
+  },
+  {
+    "id": "up-duo-deepseek-ernie-pluie",
+    "perso": "duo-deepseek-ernie-pluie",
+    "nom": "DeepSeek + ERNIE-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Pluie"
+  },
+  {
+    "id": "up-trio-gaming-ds-kimi-claude",
+    "perso": "trio-gaming-ds-kimi-claude",
+    "nom": "DeepSeek + Kimi + Claude-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Gaming"
+  },
+  {
+    "id": "up-cool-ds-kimi-vague-lune",
+    "perso": "cool-ds-kimi-vague-lune",
+    "nom": "DeepSeek + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Vague Lune"
+  },
+  {
+    "id": "up-duo-ds-kimi-boudent",
+    "perso": "duo-ds-kimi-boudent",
+    "nom": "DeepSeek + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Boudent"
+  },
+  {
+    "id": "up-duo-ds-kimi-camping",
+    "perso": "duo-ds-kimi-camping",
+    "nom": "DeepSeek + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Camping"
+  },
+  {
+    "id": "up-duo-ds-kimi-highfive",
+    "perso": "duo-ds-kimi-highfive",
+    "nom": "DeepSeek + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "High Five"
+  },
+  {
+    "id": "up-duo-ds-kimi-oreillers",
+    "perso": "duo-ds-kimi-oreillers",
+    "nom": "DeepSeek + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Oreillers"
+  },
+  {
+    "id": "up-duo-ds-minimax-karaoke",
+    "perso": "duo-ds-minimax-karaoke",
+    "nom": "DeepSeek + MiniMax-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Karaoke"
+  },
+  {
+    "id": "up-ds-boba-cookie",
+    "perso": "ds-boba-cookie",
+    "nom": "DeepSeek-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Boba Cookie"
+  },
+  {
+    "id": "up-ds-boude-coin",
+    "perso": "ds-boude-coin",
+    "nom": "DeepSeek-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Coin Boudeur"
+  },
+  {
+    "id": "up-ds-dort-clavier",
+    "perso": "ds-dort-clavier",
+    "nom": "DeepSeek-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Dodo Clavier"
+  },
+  {
+    "id": "up-ds-plongeon-canard",
+    "perso": "ds-plongeon-canard",
+    "nom": "DeepSeek-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Plongeon Canard"
+  },
+  {
+    "id": "up-ds-reflechit-trop",
+    "perso": "ds-reflechit-trop",
+    "nom": "DeepSeek-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Reflechit Trop"
+  },
+  {
+    "id": "up-cool-doubao-gemini-idol",
+    "perso": "cool-doubao-gemini-idol",
+    "nom": "Doubao + Gemini-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Idol"
+  },
+  {
+    "id": "up-cool-ernie-deepseek-vague",
+    "perso": "cool-ernie-deepseek-vague",
+    "nom": "ERNIE + DeepSeek-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Vague"
+  },
+  {
+    "id": "up-cool-ernie-hunyuan-the",
+    "perso": "cool-ernie-hunyuan-the",
+    "nom": "ERNIE + Hunyuan-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "The"
+  },
+  {
+    "id": "up-trio-lanternes-ernie-longcat-mistral",
+    "perso": "trio-lanternes-ernie-longcat-mistral",
+    "nom": "ERNIE + LongCat + Mistral-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Lanternes"
+  },
+  {
+    "id": "up-duo-ernie-qwen-jardin",
+    "perso": "duo-ernie-qwen-jardin",
+    "nom": "ERNIE + Qwen-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Jardin"
+  },
+  {
+    "id": "up-duo-gemini-openai-feu",
+    "perso": "duo-gemini-openai-feu",
+    "nom": "Gemini + ChatGPT-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Feu"
+  },
+  {
+    "id": "up-trio-plage-gemini-doubao-minimax",
+    "perso": "trio-plage-gemini-doubao-minimax",
+    "nom": "Gemini + Doubao + MiniMax-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Plage"
+  },
+  {
+    "id": "up-duo-gemini-grok-chamaillage",
+    "perso": "duo-gemini-grok-chamaillage",
+    "nom": "Gemini + Grok-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Chamaillage"
+  },
+  {
+    "id": "up-cool-gemma-longcat-etoiles",
+    "perso": "cool-gemma-longcat-etoiles",
+    "nom": "Gemma + LongCat-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Etoiles"
+  },
+  {
+    "id": "up-duo-glm-kimi-feuilles",
+    "perso": "duo-glm-kimi-feuilles",
+    "nom": "GLM + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Feuilles"
+  },
+  {
+    "id": "up-duo-glm-mistral-baguette",
+    "perso": "duo-glm-mistral-baguette",
+    "nom": "GLM + Mistral-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Baguette"
+  },
+  {
+    "id": "up-duo-grok-ds-blague",
+    "perso": "duo-grok-ds-blague",
+    "nom": "Grok + DeepSeek-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Blague"
+  },
+  {
+    "id": "up-trio-halloween-grok-glm-claude",
+    "perso": "trio-halloween-grok-glm-claude",
+    "nom": "Grok + GLM + Claude-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Halloween"
+  },
+  {
+    "id": "up-cool-hunyuan-openai-jade",
+    "perso": "cool-hunyuan-openai-jade",
+    "nom": "Hunyuan + ChatGPT-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Jade"
+  },
+  {
+    "id": "up-cool-hunyuan-doubao-feux",
+    "perso": "cool-hunyuan-doubao-feux",
+    "nom": "Hunyuan + Doubao-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Feux"
+  },
+  {
+    "id": "up-cool-hunyuan-glm-parapluie",
+    "perso": "cool-hunyuan-glm-parapluie",
+    "nom": "Hunyuan + GLM-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Parapluie"
+  },
+  {
+    "id": "up-cool-internlm-gemma-robot",
+    "perso": "cool-internlm-gemma-robot",
+    "nom": "InternLM + Gemma-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Robot"
+  },
+  {
+    "id": "up-cool-internlm-qwen-cubes",
+    "perso": "cool-internlm-qwen-cubes",
+    "nom": "InternLM + Qwen-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Cubes"
+  },
+  {
+    "id": "up-cool-internlm-suno-cyber",
+    "perso": "cool-internlm-suno-cyber",
+    "nom": "InternLM + Suno-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Cyber"
+  },
+  {
+    "id": "up-cool-kimi-openai-nuages",
+    "perso": "cool-kimi-openai-nuages",
+    "nom": "Kimi + ChatGPT-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Nuages"
+  },
+  {
+    "id": "up-duo-kimi-claude-lune",
+    "perso": "duo-kimi-claude-lune",
+    "nom": "Kimi + Claude-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Lune"
+  },
+  {
+    "id": "up-duo-kimi-qwen-lanternes",
+    "perso": "duo-kimi-qwen-lanternes",
+    "nom": "Kimi + Qwen-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Lanternes"
+  },
+  {
+    "id": "up-cool-llama-gemma-neige",
+    "perso": "cool-llama-gemma-neige",
+    "nom": "Llama + Gemma-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Neige"
+  },
+  {
+    "id": "up-cool-llama-glm-automne",
+    "perso": "cool-llama-glm-automne",
+    "nom": "Llama + GLM-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Automne"
+  },
+  {
+    "id": "up-duo-llama-longcat-sieste",
+    "perso": "duo-llama-longcat-sieste",
+    "nom": "Llama + LongCat-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Sieste"
+  },
+  {
+    "id": "up-cool-llama-mistral-picnic",
+    "perso": "cool-llama-mistral-picnic",
+    "nom": "Llama + Mistral-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Picnic"
+  },
+  {
+    "id": "up-trio-espace-llama-rwkv-openai",
+    "perso": "trio-espace-llama-rwkv-openai",
+    "nom": "Llama + RWKV + ChatGPT-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Espace"
+  },
+  {
+    "id": "up-cool-longcat-doubao-cerises",
+    "perso": "cool-longcat-doubao-cerises",
+    "nom": "LongCat + Doubao-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Cerises"
+  },
+  {
+    "id": "up-duo-mapper-gpt-murale",
+    "perso": "duo-mapper-gpt-murale",
+    "nom": "Mapper + ChatGPT-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Murale"
+  },
+  {
+    "id": "up-trio-arcade-mapper-grok-nova",
+    "perso": "trio-arcade-mapper-grok-nova",
+    "nom": "Mapper + Grok + Nova-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Arcade"
+  },
+  {
+    "id": "up-cool-minimax-mapper-battle",
+    "perso": "cool-minimax-mapper-battle",
+    "nom": "MiniMax + Mapper-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Battle"
+  },
+  {
+    "id": "up-duo-minimax-mapper-rythme",
+    "perso": "duo-minimax-mapper-rythme",
+    "nom": "MiniMax + Mapper-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Rythme"
+  },
+  {
+    "id": "up-trio-rock-mistral-glm-suno",
+    "perso": "trio-rock-mistral-glm-suno",
+    "nom": "Mistral + GLM + Suno-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Rock"
+  },
+  {
+    "id": "up-duo-mistral-longcat-pique",
+    "perso": "duo-mistral-longcat-pique",
+    "nom": "Mistral + LongCat-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Pique-Nique"
+  },
+  {
+    "id": "up-cool-nova-grok-skate",
+    "perso": "cool-nova-grok-skate",
+    "nom": "Nova + Grok-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Skate"
+  },
+  {
+    "id": "up-cool-nova-kimi-neon",
+    "perso": "cool-nova-kimi-neon",
+    "nom": "Nova + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Neon"
+  },
+  {
+    "id": "up-trio-baozi-qwen-doubao-minimax",
+    "perso": "trio-baozi-qwen-doubao-minimax",
+    "nom": "Qwen + Doubao + MiniMax-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Baozi"
+  },
+  {
+    "id": "up-duo-qwen-doubao-baozi",
+    "perso": "duo-qwen-doubao-baozi",
+    "nom": "Qwen + Doubao-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Baozi"
+  },
+  {
+    "id": "up-cool-qwen-glm-pagode",
+    "perso": "cool-qwen-glm-pagode",
+    "nom": "Qwen + GLM-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Pagode"
+  },
+  {
+    "id": "up-cool-rwkv-openai-cristal",
+    "perso": "cool-rwkv-openai-cristal",
+    "nom": "RWKV + ChatGPT-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Cristal"
+  },
+  {
+    "id": "up-cool-rwkv-llama-foret",
+    "perso": "cool-rwkv-llama-foret",
+    "nom": "RWKV + Llama-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Foret"
+  },
+  {
+    "id": "up-cool-suno-gemini-laser",
+    "perso": "cool-suno-gemini-laser",
+    "nom": "Suno + Gemini-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Laser"
+  },
+  {
+    "id": "up-trio-musique-suno-mapper-ernie",
+    "perso": "trio-musique-suno-mapper-ernie",
+    "nom": "Suno + Mapper + ERNIE-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Trio Musique"
+  },
+  {
+    "id": "up-cool-suno-minimax-dj",
+    "perso": "cool-suno-minimax-dj",
+    "nom": "Suno + MiniMax-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "DJ"
+  },
+  {
+    "id": "up-cool-yi-gemini-aurore",
+    "perso": "cool-yi-gemini-aurore",
+    "nom": "Yi + Gemini-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Aurore"
+  },
+  {
+    "id": "up-cool-yi-kimi-escrime",
+    "perso": "cool-yi-kimi-escrime",
+    "nom": "Yi + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Escrime"
+  },
+  {
+    "id": "up-cool-yi-mistral-kendo",
+    "perso": "cool-yi-mistral-kendo",
+    "nom": "Yi + Mistral-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Kendo"
+  },
+  {
+    "id": "alpine-chan-ultra",
+    "perso": "alpine-chan",
+    "nom": "Alpine-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-baklava-chan-ultra",
+    "perso": "android-baklava-chan",
+    "nom": "Android Baklava-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-cinnamon-bun-chan-ultra",
+    "perso": "android-cinnamon-bun-chan",
+    "nom": "Android Cinnamon-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-cupcake-chan-ultra",
+    "perso": "android-cupcake-chan",
+    "nom": "Android Cupcake-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-donut-chan-ultra",
+    "perso": "android-donut-chan",
+    "nom": "Android Donut-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-eclair-chan-ultra",
+    "perso": "android-eclair-chan",
+    "nom": "Android Eclair-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-froyo-chan-ultra",
+    "perso": "android-froyo-chan",
+    "nom": "Android Froyo-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-gingerbread-chan-ultra",
+    "perso": "android-gingerbread-chan",
+    "nom": "Android Gingerbread-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-honeycomb-chan-ultra",
+    "perso": "android-honeycomb-chan",
+    "nom": "Android Honeycomb-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-ice-cream-sandwich-chan-ultra",
+    "perso": "android-ice-cream-sandwich-chan",
+    "nom": "Android ICS-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-jelly-bean-chan-ultra",
+    "perso": "android-jelly-bean-chan",
+    "nom": "Android Jelly Bean-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-kitkat-chan-ultra",
+    "perso": "android-kitkat-chan",
+    "nom": "Android KitKat-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-lollipop-chan-ultra",
+    "perso": "android-lollipop-chan",
+    "nom": "Android Lollipop-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-marshmallow-chan-ultra",
+    "perso": "android-marshmallow-chan",
+    "nom": "Android Marshmallow-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-nougat-chan-ultra",
+    "perso": "android-nougat-chan",
+    "nom": "Android Nougat-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-oreo-chan-ultra",
+    "perso": "android-oreo-chan",
+    "nom": "Android Oreo-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-pie-chan-ultra",
+    "perso": "android-pie-chan",
+    "nom": "Android Pie-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-quince-tart-chan-ultra",
+    "perso": "android-quince-tart-chan",
+    "nom": "Android Quince Tart-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-red-velvet-chan-ultra",
+    "perso": "android-red-velvet-chan",
+    "nom": "Android Red Velvet-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-snow-cone-chan-ultra",
+    "perso": "android-snow-cone-chan",
+    "nom": "Android Snow Cone-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-tiramisu-chan-ultra",
+    "perso": "android-tiramisu-chan",
+    "nom": "Android Tiramisu-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-upside-down-cake-chan-ultra",
+    "perso": "android-upside-down-cake-chan",
+    "nom": "Android Upside Down-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-vanilla-ice-cream-chan-ultra",
+    "perso": "android-vanilla-ice-cream-chan",
+    "nom": "Android Vanilla-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "android-chan-ultra",
+    "perso": "android-chan",
+    "nom": "Android-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "arch-ultra",
+    "perso": "arch",
+    "nom": "Arch-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "bsd-daemon-chan-ultra",
+    "perso": "bsd-daemon-chan",
+    "nom": "BSD-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "debian-tan-ultra",
+    "perso": "debian-tan",
+    "nom": "Debian-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "fedora-ultra",
+    "perso": "fedora",
+    "nom": "Fedora-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "gentoo-ultra",
+    "perso": "gentoo",
+    "nom": "Gentoo-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "kali-chan-ultra",
+    "perso": "kali-chan",
+    "nom": "Kali-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "mint-chan-ultra",
+    "perso": "mint-chan",
+    "nom": "Linux Mint-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "linux-ultra",
+    "perso": "linux",
+    "nom": "Linux-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "longhorn-ultra",
+    "perso": "longhorn",
+    "nom": "Longhorn-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "macos-chan-ultra",
+    "perso": "macos-chan",
+    "nom": "macOS-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "mandriva-ultra",
+    "perso": "mandriva",
+    "nom": "Mandriva-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "ms-dos-ultra",
+    "perso": "ms-dos",
+    "nom": "MS-DOS-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "nixos-chan-ultra",
+    "perso": "nixos-chan",
+    "nom": "NixOS-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "opensuse-chan-ultra",
+    "perso": "opensuse-chan",
+    "nom": "openSUSE-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "pop-os-chan-ultra",
+    "perso": "pop-os-chan",
+    "nom": "Pop OS-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "slackware-ultra",
+    "perso": "slackware",
+    "nom": "Slackware-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "solaris-ultra",
+    "perso": "solaris",
+    "nom": "Solaris-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "tails-chan-ultra",
+    "perso": "tails-chan",
+    "nom": "Tails-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "ubuntu-ultra",
+    "perso": "ubuntu",
+    "nom": "Ubuntu-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-10-toko-ultra",
+    "perso": "windows-10-toko",
+    "nom": "Windows 10-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-2000-ultra",
+    "perso": "windows-2000",
+    "nom": "Windows 2000-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-7-nanami-ultra",
+    "perso": "windows-7-nanami",
+    "nom": "Windows 7-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-8-yu-et-ai-ultra",
+    "perso": "windows-8-yu-et-ai",
+    "nom": "Windows 8-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-95-ultra",
+    "perso": "windows-95",
+    "nom": "Windows 95-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-98-ultra",
+    "perso": "windows-98",
+    "nom": "Windows 98-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-98se-ultra",
+    "perso": "windows-98se",
+    "nom": "Windows 98SE-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-ce-ultra",
+    "perso": "windows-ce",
+    "nom": "Windows CE-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-me-ultra",
+    "perso": "windows-me",
+    "nom": "Windows ME-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-nt-ultra",
+    "perso": "windows-nt",
+    "nom": "Windows NT-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-vista-ultra",
+    "perso": "windows-vista",
+    "nom": "Windows Vista-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "windows-xp-ultra",
+    "perso": "windows-xp",
+    "nom": "Windows XP-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "airpods-chan-ultra",
+    "perso": "airpods-chan",
+    "nom": "AirPods-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "amd-chan-ultra",
+    "perso": "amd-chan",
+    "nom": "AMD-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "apple-tv-chan-ultra",
+    "perso": "apple-tv-chan",
+    "nom": "Apple TV-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "apple-watch-chan-ultra",
+    "perso": "apple-watch-chan",
+    "nom": "Apple Watch-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "asus-rog-chan-ultra",
+    "perso": "asus-rog-chan",
+    "nom": "ASUS ROG-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "azure-claudia-ultra",
+    "perso": "azure-claudia",
+    "nom": "Azure-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "bambu-lab-chan-ultra",
+    "perso": "bambu-lab-chan",
+    "nom": "Bambu Lab-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "blackhole-chan-ultra",
+    "perso": "blackhole-chan",
+    "nom": "Blackhole-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "cloudflare-chan-ultra",
+    "perso": "cloudflare-chan",
+    "nom": "Cloudflare-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "corsair-chan-ultra",
+    "perso": "corsair-chan",
+    "nom": "Corsair-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "docker-chan-ultra",
+    "perso": "docker-chan",
+    "nom": "Docker-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "earth-chan-ultra",
+    "perso": "earth-chan",
+    "nom": "Earth-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "framework-chan-ultra",
+    "perso": "framework-chan",
+    "nom": "Framework-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "home-assistant-chan-ultra",
+    "perso": "home-assistant-chan",
+    "nom": "Home Assistant-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "homepod-mini-chan-ultra",
+    "perso": "homepod-mini-chan",
+    "nom": "HomePod Mini-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "huawei-chan-ultra",
+    "perso": "huawei-chan",
+    "nom": "Huawei-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "intel-chan-ultra",
+    "perso": "intel-chan",
+    "nom": "Intel-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "ipad-chan-ultra",
+    "perso": "ipad-chan",
+    "nom": "iPad-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "iphone-chan-ultra",
+    "perso": "iphone-chan",
+    "nom": "iPhone-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "kubernetes-chan-ultra",
+    "perso": "kubernetes-chan",
+    "nom": "Kubernetes-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "mac-mini-chan-ultra",
+    "perso": "mac-mini-chan",
+    "nom": "Mac Mini-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "mac-chan-ultra",
+    "perso": "mac-chan",
+    "nom": "Mac-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "moon-chan-ultra",
+    "perso": "moon-chan",
+    "nom": "Moon-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "adobe-chan-ultra",
+    "perso": "adobe-chan",
+    "nom": "Adobe-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "arc-browser-chan-ultra",
+    "perso": "arc-browser-chan",
+    "nom": "Arc Browser-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "bilibili-chan-ultra",
+    "perso": "bilibili-chan",
+    "nom": "Bilibili-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "blender-chan-ultra",
+    "perso": "blender-chan",
+    "nom": "Blender-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "brave-chan-ultra",
+    "perso": "brave-chan",
+    "nom": "Brave-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "canva-chan-ultra",
+    "perso": "canva-chan",
+    "nom": "Canva-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "chrome-chan-ultra",
+    "perso": "chrome-chan",
+    "nom": "Chrome-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "crunchyroll-hime-ultra",
+    "perso": "crunchyroll-hime",
+    "nom": "Crunchyroll-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "discord-chan-ultra",
+    "perso": "discord-chan",
+    "nom": "Discord-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "duckduckgo-chan-ultra",
+    "perso": "duckduckgo-chan",
+    "nom": "DuckDuckGo-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "edge-chan-ultra",
+    "perso": "edge-chan",
+    "nom": "Edge-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "epic-games-chan-ultra",
+    "perso": "epic-games-chan",
+    "nom": "Epic Games-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "figma-chan-ultra",
+    "perso": "figma-chan",
+    "nom": "Figma-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "firefox-ultra",
+    "perso": "firefox",
+    "nom": "Firefox-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "github-chan-ultra",
+    "perso": "github-chan",
+    "nom": "GitHub-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "godot-chan-ultra",
+    "perso": "godot-chan",
+    "nom": "Godot-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "instagram-chan-ultra",
+    "perso": "instagram-chan",
+    "nom": "Instagram-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "internet-explorer-inori-ultra",
+    "perso": "internet-explorer-inori",
+    "nom": "Internet Explorer-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "krita-kiki-ultra",
+    "perso": "krita-kiki",
+    "nom": "Krita-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "opera-ultra",
+    "perso": "opera",
+    "nom": "Opera-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "pixiv-chan-ultra",
+    "perso": "pixiv-chan",
+    "nom": "Pixiv-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "reddit-chan-ultra",
+    "perso": "reddit-chan",
+    "nom": "Reddit-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "seamonkey-ultra",
+    "perso": "seamonkey",
+    "nom": "SeaMonkey-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "silverlight-hikaru-ultra",
+    "perso": "silverlight-hikaru",
+    "nom": "Silverlight-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "spotify-chan-ultra",
+    "perso": "spotify-chan",
+    "nom": "Spotify-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "steam-chan-ultra",
+    "perso": "steam-chan",
+    "nom": "Steam-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "twitch-chan-ultra",
+    "perso": "twitch-chan",
+    "nom": "Twitch-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "twitter-chan-ultra",
+    "perso": "twitter-chan",
+    "nom": "Twitter-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "vscode-chan-ultra",
+    "perso": "vscode-chan",
+    "nom": "VS Code-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "wikipe-tan-ultra",
+    "perso": "wikipe-tan",
+    "nom": "Wikipedia-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "youtube-chan-ultra",
+    "perso": "youtube-chan",
+    "nom": "YouTube-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "ai-openai-ultra",
+    "perso": "ai-openai",
+    "nom": "ChatGPT-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "civitai-chan-ultra",
+    "perso": "civitai-chan",
+    "nom": "Civitai-chan",
+    "rarete": "ultra",
+    "cat": "ai"
+  },
+  {
+    "id": "ai-claude-ultra",
+    "perso": "ai-claude",
+    "nom": "Claude-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-deepseek-ultra",
+    "perso": "ai-deepseek",
+    "nom": "DeepSeek-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-doubao-ultra",
+    "perso": "ai-doubao",
+    "nom": "Doubao-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-ernie-ultra",
+    "perso": "ai-ernie",
+    "nom": "ERNIE-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-gemini-ultra",
+    "perso": "ai-gemini",
+    "nom": "Gemini-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-gemma-ultra",
+    "perso": "ai-gemma",
+    "nom": "Gemma-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-glm-ultra",
+    "perso": "ai-glm",
+    "nom": "GLM-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-grok-ultra",
+    "perso": "ai-grok",
+    "nom": "Grok-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "huggingface-chan-ultra",
+    "perso": "huggingface-chan",
+    "nom": "Hugging Face-chan",
+    "rarete": "ultra",
+    "cat": "ai"
+  },
+  {
+    "id": "ai-hunyuan-ultra",
+    "perso": "ai-hunyuan",
+    "nom": "Hunyuan-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-internlm-ultra",
+    "perso": "ai-internlm",
+    "nom": "InternLM-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-kimi-ultra",
+    "perso": "ai-kimi",
+    "nom": "Kimi-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-llama-ultra",
+    "perso": "ai-llama",
+    "nom": "Llama-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-longcat-ultra",
+    "perso": "ai-longcat",
+    "nom": "LongCat-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-mapper-ultra",
+    "perso": "ai-mapper",
+    "nom": "Mapper-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-minimax-ultra",
+    "perso": "ai-minimax",
+    "nom": "MiniMax-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-mistral-ultra",
+    "perso": "ai-mistral",
+    "nom": "Mistral-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-nova-ultra",
+    "perso": "ai-nova",
+    "nom": "Nova-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-qwen-ultra",
+    "perso": "ai-qwen",
+    "nom": "Qwen-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-rwkv-ultra",
+    "perso": "ai-rwkv",
+    "nom": "RWKV-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-suno-ultra",
+    "perso": "ai-suno",
+    "nom": "Suno-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-yi-ultra",
+    "perso": "ai-yi",
+    "nom": "Yi-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "alpine-chan-rare",
+    "perso": "alpine-chan",
+    "nom": "Alpine-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-baklava-chan-rare",
+    "perso": "android-baklava-chan",
+    "nom": "Android Baklava-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-cinnamon-bun-chan-rare",
+    "perso": "android-cinnamon-bun-chan",
+    "nom": "Android Cinnamon-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-cupcake-chan-rare",
+    "perso": "android-cupcake-chan",
+    "nom": "Android Cupcake-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-donut-chan-rare",
+    "perso": "android-donut-chan",
+    "nom": "Android Donut-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-eclair-chan-rare",
+    "perso": "android-eclair-chan",
+    "nom": "Android Eclair-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-froyo-chan-rare",
+    "perso": "android-froyo-chan",
+    "nom": "Android Froyo-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-gingerbread-chan-rare",
+    "perso": "android-gingerbread-chan",
+    "nom": "Android Gingerbread-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-honeycomb-chan-rare",
+    "perso": "android-honeycomb-chan",
+    "nom": "Android Honeycomb-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-ice-cream-sandwich-chan-rare",
+    "perso": "android-ice-cream-sandwich-chan",
+    "nom": "Android ICS-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-jelly-bean-chan-rare",
+    "perso": "android-jelly-bean-chan",
+    "nom": "Android Jelly Bean-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-kitkat-chan-rare",
+    "perso": "android-kitkat-chan",
+    "nom": "Android KitKat-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-lollipop-chan-rare",
+    "perso": "android-lollipop-chan",
+    "nom": "Android Lollipop-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-marshmallow-chan-rare",
+    "perso": "android-marshmallow-chan",
+    "nom": "Android Marshmallow-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-nougat-chan-rare",
+    "perso": "android-nougat-chan",
+    "nom": "Android Nougat-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-oreo-chan-rare",
+    "perso": "android-oreo-chan",
+    "nom": "Android Oreo-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-pie-chan-rare",
+    "perso": "android-pie-chan",
+    "nom": "Android Pie-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-quince-tart-chan-rare",
+    "perso": "android-quince-tart-chan",
+    "nom": "Android Quince Tart-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-red-velvet-chan-rare",
+    "perso": "android-red-velvet-chan",
+    "nom": "Android Red Velvet-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-snow-cone-chan-rare",
+    "perso": "android-snow-cone-chan",
+    "nom": "Android Snow Cone-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-tiramisu-chan-rare",
+    "perso": "android-tiramisu-chan",
+    "nom": "Android Tiramisu-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-upside-down-cake-chan-rare",
+    "perso": "android-upside-down-cake-chan",
+    "nom": "Android Upside Down-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-vanilla-ice-cream-chan-rare",
+    "perso": "android-vanilla-ice-cream-chan",
+    "nom": "Android Vanilla-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "android-chan-rare",
+    "perso": "android-chan",
+    "nom": "Android-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "arch-rare",
+    "perso": "arch",
+    "nom": "Arch-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "bsd-daemon-chan-rare",
+    "perso": "bsd-daemon-chan",
+    "nom": "BSD-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "debian-tan-rare",
+    "perso": "debian-tan",
+    "nom": "Debian-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "fedora-rare",
+    "perso": "fedora",
+    "nom": "Fedora-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "gentoo-rare",
+    "perso": "gentoo",
+    "nom": "Gentoo-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "kali-chan-rare",
+    "perso": "kali-chan",
+    "nom": "Kali-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "mint-chan-rare",
+    "perso": "mint-chan",
+    "nom": "Linux Mint-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "linux-rare",
+    "perso": "linux",
+    "nom": "Linux-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "longhorn-rare",
+    "perso": "longhorn",
+    "nom": "Longhorn-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "macos-chan-rare",
+    "perso": "macos-chan",
+    "nom": "macOS-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "mandriva-rare",
+    "perso": "mandriva",
+    "nom": "Mandriva-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "ms-dos-rare",
+    "perso": "ms-dos",
+    "nom": "MS-DOS-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "nixos-chan-rare",
+    "perso": "nixos-chan",
+    "nom": "NixOS-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "opensuse-chan-rare",
+    "perso": "opensuse-chan",
+    "nom": "openSUSE-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "pop-os-chan-rare",
+    "perso": "pop-os-chan",
+    "nom": "Pop OS-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "slackware-rare",
+    "perso": "slackware",
+    "nom": "Slackware-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "solaris-rare",
+    "perso": "solaris",
+    "nom": "Solaris-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "tails-chan-rare",
+    "perso": "tails-chan",
+    "nom": "Tails-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "ubuntu-rare",
+    "perso": "ubuntu",
+    "nom": "Ubuntu-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-10-toko-rare",
+    "perso": "windows-10-toko",
+    "nom": "Windows 10-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-2000-rare",
+    "perso": "windows-2000",
+    "nom": "Windows 2000-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-7-nanami-rare",
+    "perso": "windows-7-nanami",
+    "nom": "Windows 7-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-8-yu-et-ai-rare",
+    "perso": "windows-8-yu-et-ai",
+    "nom": "Windows 8-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-95-rare",
+    "perso": "windows-95",
+    "nom": "Windows 95-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-98-rare",
+    "perso": "windows-98",
+    "nom": "Windows 98-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-98se-rare",
+    "perso": "windows-98se",
+    "nom": "Windows 98SE-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-ce-rare",
+    "perso": "windows-ce",
+    "nom": "Windows CE-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-me-rare",
+    "perso": "windows-me",
+    "nom": "Windows ME-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-nt-rare",
+    "perso": "windows-nt",
+    "nom": "Windows NT-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-vista-rare",
+    "perso": "windows-vista",
+    "nom": "Windows Vista-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "windows-xp-rare",
+    "perso": "windows-xp",
+    "nom": "Windows XP-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "airpods-chan-rare",
+    "perso": "airpods-chan",
+    "nom": "AirPods-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "amd-chan-rare",
+    "perso": "amd-chan",
+    "nom": "AMD-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "apple-tv-chan-rare",
+    "perso": "apple-tv-chan",
+    "nom": "Apple TV-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "apple-watch-chan-rare",
+    "perso": "apple-watch-chan",
+    "nom": "Apple Watch-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "asus-rog-chan-rare",
+    "perso": "asus-rog-chan",
+    "nom": "ASUS ROG-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "azure-claudia-rare",
+    "perso": "azure-claudia",
+    "nom": "Azure-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "bambu-lab-chan-rare",
+    "perso": "bambu-lab-chan",
+    "nom": "Bambu Lab-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "blackhole-chan-rare",
+    "perso": "blackhole-chan",
+    "nom": "Blackhole-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "cloudflare-chan-rare",
+    "perso": "cloudflare-chan",
+    "nom": "Cloudflare-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "corsair-chan-rare",
+    "perso": "corsair-chan",
+    "nom": "Corsair-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "docker-chan-rare",
+    "perso": "docker-chan",
+    "nom": "Docker-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "earth-chan-rare",
+    "perso": "earth-chan",
+    "nom": "Earth-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "framework-chan-rare",
+    "perso": "framework-chan",
+    "nom": "Framework-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "home-assistant-chan-rare",
+    "perso": "home-assistant-chan",
+    "nom": "Home Assistant-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "homepod-mini-chan-rare",
+    "perso": "homepod-mini-chan",
+    "nom": "HomePod Mini-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "huawei-chan-rare",
+    "perso": "huawei-chan",
+    "nom": "Huawei-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "intel-chan-rare",
+    "perso": "intel-chan",
+    "nom": "Intel-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "ipad-chan-rare",
+    "perso": "ipad-chan",
+    "nom": "iPad-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "iphone-chan-rare",
+    "perso": "iphone-chan",
+    "nom": "iPhone-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "kubernetes-chan-rare",
+    "perso": "kubernetes-chan",
+    "nom": "Kubernetes-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "mac-mini-chan-rare",
+    "perso": "mac-mini-chan",
+    "nom": "Mac Mini-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "mac-chan-rare",
+    "perso": "mac-chan",
+    "nom": "Mac-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "moon-chan-rare",
+    "perso": "moon-chan",
+    "nom": "Moon-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "adobe-chan-rare",
+    "perso": "adobe-chan",
+    "nom": "Adobe-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "arc-browser-chan-rare",
+    "perso": "arc-browser-chan",
+    "nom": "Arc Browser-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "bilibili-chan-rare",
+    "perso": "bilibili-chan",
+    "nom": "Bilibili-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "blender-chan-rare",
+    "perso": "blender-chan",
+    "nom": "Blender-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "brave-chan-rare",
+    "perso": "brave-chan",
+    "nom": "Brave-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "canva-chan-rare",
+    "perso": "canva-chan",
+    "nom": "Canva-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "chrome-chan-rare",
+    "perso": "chrome-chan",
+    "nom": "Chrome-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "crunchyroll-hime-rare",
+    "perso": "crunchyroll-hime",
+    "nom": "Crunchyroll-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "discord-chan-rare",
+    "perso": "discord-chan",
+    "nom": "Discord-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "duckduckgo-chan-rare",
+    "perso": "duckduckgo-chan",
+    "nom": "DuckDuckGo-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "edge-chan-rare",
+    "perso": "edge-chan",
+    "nom": "Edge-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "epic-games-chan-rare",
+    "perso": "epic-games-chan",
+    "nom": "Epic Games-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "figma-chan-rare",
+    "perso": "figma-chan",
+    "nom": "Figma-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "firefox-rare",
+    "perso": "firefox",
+    "nom": "Firefox-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "github-chan-rare",
+    "perso": "github-chan",
+    "nom": "GitHub-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "godot-chan-rare",
+    "perso": "godot-chan",
+    "nom": "Godot-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "instagram-chan-rare",
+    "perso": "instagram-chan",
+    "nom": "Instagram-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "internet-explorer-inori-rare",
+    "perso": "internet-explorer-inori",
+    "nom": "Internet Explorer-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "krita-kiki-rare",
+    "perso": "krita-kiki",
+    "nom": "Krita-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "opera-rare",
+    "perso": "opera",
+    "nom": "Opera-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "pixiv-chan-rare",
+    "perso": "pixiv-chan",
+    "nom": "Pixiv-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "reddit-chan-rare",
+    "perso": "reddit-chan",
+    "nom": "Reddit-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "seamonkey-rare",
+    "perso": "seamonkey",
+    "nom": "SeaMonkey-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "silverlight-hikaru-rare",
+    "perso": "silverlight-hikaru",
+    "nom": "Silverlight-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "spotify-chan-rare",
+    "perso": "spotify-chan",
+    "nom": "Spotify-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "steam-chan-rare",
+    "perso": "steam-chan",
+    "nom": "Steam-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "twitch-chan-rare",
+    "perso": "twitch-chan",
+    "nom": "Twitch-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "twitter-chan-rare",
+    "perso": "twitter-chan",
+    "nom": "Twitter-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "vscode-chan-rare",
+    "perso": "vscode-chan",
+    "nom": "VS Code-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "wikipe-tan-rare",
+    "perso": "wikipe-tan",
+    "nom": "Wikipedia-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "youtube-chan-rare",
+    "perso": "youtube-chan",
+    "nom": "YouTube-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "civitai-chan-rare",
+    "perso": "civitai-chan",
+    "nom": "Civitai-chan",
+    "rarete": "rare",
+    "cat": "ai"
+  },
+  {
+    "id": "huggingface-chan-rare",
+    "perso": "huggingface-chan",
+    "nom": "Hugging Face-chan",
+    "rarete": "rare",
+    "cat": "ai"
+  },
+  {
+    "id": "alpine-chan-commune",
+    "perso": "alpine-chan",
+    "nom": "Alpine-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-baklava-chan-commune",
+    "perso": "android-baklava-chan",
+    "nom": "Android Baklava-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-cinnamon-bun-chan-commune",
+    "perso": "android-cinnamon-bun-chan",
+    "nom": "Android Cinnamon-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-cupcake-chan-commune",
+    "perso": "android-cupcake-chan",
+    "nom": "Android Cupcake-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-donut-chan-commune",
+    "perso": "android-donut-chan",
+    "nom": "Android Donut-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-eclair-chan-commune",
+    "perso": "android-eclair-chan",
+    "nom": "Android Eclair-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-froyo-chan-commune",
+    "perso": "android-froyo-chan",
+    "nom": "Android Froyo-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-gingerbread-chan-commune",
+    "perso": "android-gingerbread-chan",
+    "nom": "Android Gingerbread-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-honeycomb-chan-commune",
+    "perso": "android-honeycomb-chan",
+    "nom": "Android Honeycomb-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-ice-cream-sandwich-chan-commune",
+    "perso": "android-ice-cream-sandwich-chan",
+    "nom": "Android ICS-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-jelly-bean-chan-commune",
+    "perso": "android-jelly-bean-chan",
+    "nom": "Android Jelly Bean-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-kitkat-chan-commune",
+    "perso": "android-kitkat-chan",
+    "nom": "Android KitKat-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-lollipop-chan-commune",
+    "perso": "android-lollipop-chan",
+    "nom": "Android Lollipop-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-marshmallow-chan-commune",
+    "perso": "android-marshmallow-chan",
+    "nom": "Android Marshmallow-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-nougat-chan-commune",
+    "perso": "android-nougat-chan",
+    "nom": "Android Nougat-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-oreo-chan-commune",
+    "perso": "android-oreo-chan",
+    "nom": "Android Oreo-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-pie-chan-commune",
+    "perso": "android-pie-chan",
+    "nom": "Android Pie-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-quince-tart-chan-commune",
+    "perso": "android-quince-tart-chan",
+    "nom": "Android Quince Tart-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-red-velvet-chan-commune",
+    "perso": "android-red-velvet-chan",
+    "nom": "Android Red Velvet-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-snow-cone-chan-commune",
+    "perso": "android-snow-cone-chan",
+    "nom": "Android Snow Cone-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-tiramisu-chan-commune",
+    "perso": "android-tiramisu-chan",
+    "nom": "Android Tiramisu-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-upside-down-cake-chan-commune",
+    "perso": "android-upside-down-cake-chan",
+    "nom": "Android Upside Down-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-vanilla-ice-cream-chan-commune",
+    "perso": "android-vanilla-ice-cream-chan",
+    "nom": "Android Vanilla-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "android-chan-commune",
+    "perso": "android-chan",
+    "nom": "Android-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "arch-commune",
+    "perso": "arch",
+    "nom": "Arch-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "bsd-daemon-chan-commune",
+    "perso": "bsd-daemon-chan",
+    "nom": "BSD-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "debian-tan-commune",
+    "perso": "debian-tan",
+    "nom": "Debian-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "fedora-commune",
+    "perso": "fedora",
+    "nom": "Fedora-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "gentoo-commune",
+    "perso": "gentoo",
+    "nom": "Gentoo-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "kali-chan-commune",
+    "perso": "kali-chan",
+    "nom": "Kali-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "mint-chan-commune",
+    "perso": "mint-chan",
+    "nom": "Linux Mint-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "linux-commune",
+    "perso": "linux",
+    "nom": "Linux-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "longhorn-commune",
+    "perso": "longhorn",
+    "nom": "Longhorn-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "macos-chan-commune",
+    "perso": "macos-chan",
+    "nom": "macOS-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "mandriva-commune",
+    "perso": "mandriva",
+    "nom": "Mandriva-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "ms-dos-commune",
+    "perso": "ms-dos",
+    "nom": "MS-DOS-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "nixos-chan-commune",
+    "perso": "nixos-chan",
+    "nom": "NixOS-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "opensuse-chan-commune",
+    "perso": "opensuse-chan",
+    "nom": "openSUSE-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "pop-os-chan-commune",
+    "perso": "pop-os-chan",
+    "nom": "Pop OS-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "slackware-commune",
+    "perso": "slackware",
+    "nom": "Slackware-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "solaris-commune",
+    "perso": "solaris",
+    "nom": "Solaris-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "tails-chan-commune",
+    "perso": "tails-chan",
+    "nom": "Tails-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "ubuntu-commune",
+    "perso": "ubuntu",
+    "nom": "Ubuntu-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-10-toko-commune",
+    "perso": "windows-10-toko",
+    "nom": "Windows 10-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-2000-commune",
+    "perso": "windows-2000",
+    "nom": "Windows 2000-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-7-nanami-commune",
+    "perso": "windows-7-nanami",
+    "nom": "Windows 7-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-8-yu-et-ai-commune",
+    "perso": "windows-8-yu-et-ai",
+    "nom": "Windows 8-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-95-commune",
+    "perso": "windows-95",
+    "nom": "Windows 95-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-98-commune",
+    "perso": "windows-98",
+    "nom": "Windows 98-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-98se-commune",
+    "perso": "windows-98se",
+    "nom": "Windows 98SE-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-ce-commune",
+    "perso": "windows-ce",
+    "nom": "Windows CE-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-me-commune",
+    "perso": "windows-me",
+    "nom": "Windows ME-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-nt-commune",
+    "perso": "windows-nt",
+    "nom": "Windows NT-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-vista-commune",
+    "perso": "windows-vista",
+    "nom": "Windows Vista-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "windows-xp-commune",
+    "perso": "windows-xp",
+    "nom": "Windows XP-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "airpods-chan-commune",
+    "perso": "airpods-chan",
+    "nom": "AirPods-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "amd-chan-commune",
+    "perso": "amd-chan",
+    "nom": "AMD-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "apple-tv-chan-commune",
+    "perso": "apple-tv-chan",
+    "nom": "Apple TV-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "apple-watch-chan-commune",
+    "perso": "apple-watch-chan",
+    "nom": "Apple Watch-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "asus-rog-chan-commune",
+    "perso": "asus-rog-chan",
+    "nom": "ASUS ROG-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "azure-claudia-commune",
+    "perso": "azure-claudia",
+    "nom": "Azure-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "bambu-lab-chan-commune",
+    "perso": "bambu-lab-chan",
+    "nom": "Bambu Lab-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "blackhole-chan-commune",
+    "perso": "blackhole-chan",
+    "nom": "Blackhole-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "cloudflare-chan-commune",
+    "perso": "cloudflare-chan",
+    "nom": "Cloudflare-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "corsair-chan-commune",
+    "perso": "corsair-chan",
+    "nom": "Corsair-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "docker-chan-commune",
+    "perso": "docker-chan",
+    "nom": "Docker-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "earth-chan-commune",
+    "perso": "earth-chan",
+    "nom": "Earth-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "framework-chan-commune",
+    "perso": "framework-chan",
+    "nom": "Framework-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "home-assistant-chan-commune",
+    "perso": "home-assistant-chan",
+    "nom": "Home Assistant-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "homepod-mini-chan-commune",
+    "perso": "homepod-mini-chan",
+    "nom": "HomePod Mini-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "huawei-chan-commune",
+    "perso": "huawei-chan",
+    "nom": "Huawei-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "intel-chan-commune",
+    "perso": "intel-chan",
+    "nom": "Intel-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "ipad-chan-commune",
+    "perso": "ipad-chan",
+    "nom": "iPad-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "iphone-chan-commune",
+    "perso": "iphone-chan",
+    "nom": "iPhone-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "mac-mini-chan-commune",
+    "perso": "mac-mini-chan",
+    "nom": "Mac Mini-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "mac-chan-commune",
+    "perso": "mac-chan",
+    "nom": "Mac-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "moon-chan-commune",
+    "perso": "moon-chan",
+    "nom": "Moon-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "adobe-chan-commune",
+    "perso": "adobe-chan",
+    "nom": "Adobe-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "arc-browser-chan-commune",
+    "perso": "arc-browser-chan",
+    "nom": "Arc Browser-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "bilibili-chan-commune",
+    "perso": "bilibili-chan",
+    "nom": "Bilibili-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "blender-chan-commune",
+    "perso": "blender-chan",
+    "nom": "Blender-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "brave-chan-commune",
+    "perso": "brave-chan",
+    "nom": "Brave-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "canva-chan-commune",
+    "perso": "canva-chan",
+    "nom": "Canva-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "chrome-chan-commune",
+    "perso": "chrome-chan",
+    "nom": "Chrome-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "crunchyroll-hime-commune",
+    "perso": "crunchyroll-hime",
+    "nom": "Crunchyroll-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "discord-chan-commune",
+    "perso": "discord-chan",
+    "nom": "Discord-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "duckduckgo-chan-commune",
+    "perso": "duckduckgo-chan",
+    "nom": "DuckDuckGo-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "edge-chan-commune",
+    "perso": "edge-chan",
+    "nom": "Edge-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "epic-games-chan-commune",
+    "perso": "epic-games-chan",
+    "nom": "Epic Games-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "figma-chan-commune",
+    "perso": "figma-chan",
+    "nom": "Figma-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "firefox-commune",
+    "perso": "firefox",
+    "nom": "Firefox-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "github-chan-commune",
+    "perso": "github-chan",
+    "nom": "GitHub-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "godot-chan-commune",
+    "perso": "godot-chan",
+    "nom": "Godot-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "instagram-chan-commune",
+    "perso": "instagram-chan",
+    "nom": "Instagram-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "internet-explorer-inori-commune",
+    "perso": "internet-explorer-inori",
+    "nom": "Internet Explorer-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "krita-kiki-commune",
+    "perso": "krita-kiki",
+    "nom": "Krita-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "opera-commune",
+    "perso": "opera",
+    "nom": "Opera-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "pixiv-chan-commune",
+    "perso": "pixiv-chan",
+    "nom": "Pixiv-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "reddit-chan-commune",
+    "perso": "reddit-chan",
+    "nom": "Reddit-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "seamonkey-commune",
+    "perso": "seamonkey",
+    "nom": "SeaMonkey-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "silverlight-hikaru-commune",
+    "perso": "silverlight-hikaru",
+    "nom": "Silverlight-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "spotify-chan-commune",
+    "perso": "spotify-chan",
+    "nom": "Spotify-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "steam-chan-commune",
+    "perso": "steam-chan",
+    "nom": "Steam-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "twitch-chan-commune",
+    "perso": "twitch-chan",
+    "nom": "Twitch-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "twitter-chan-commune",
+    "perso": "twitter-chan",
+    "nom": "Twitter-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "vscode-chan-commune",
+    "perso": "vscode-chan",
+    "nom": "VS Code-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "wikipe-tan-commune",
+    "perso": "wikipe-tan",
+    "nom": "Wikipedia-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "youtube-chan-commune",
+    "perso": "youtube-chan",
+    "nom": "YouTube-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "civitai-chan-commune",
+    "perso": "civitai-chan",
+    "nom": "Civitai-chan",
+    "rarete": "commune",
+    "cat": "ai"
+  },
+  {
+    "id": "huggingface-chan-commune",
+    "perso": "huggingface-chan",
+    "nom": "Hugging Face-chan",
+    "rarete": "commune",
+    "cat": "ai"
+  }
+]

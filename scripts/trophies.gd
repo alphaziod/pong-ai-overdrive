@@ -365,7 +365,7 @@ func tick(dt: float, save: SaveData, is_live: bool, cartes: Array, sounds: PongS
 		"afk30": float(fact["afk"]) >= 1800.0,
 		"konami": bool(fact["konami"]),
 		"iddqd": bool(fact["iddqd"]),
-		"mute": save.sound_off,
+		"mute": save.sound_off or save.sound_vol <= 0.001,
 		"loud": (not save.sound_off) and save.sound_vol >= 0.99,
 		"dj": int(fact["vol"]) >= 20,
 		"pause10": int(fact["pause"]) >= 10,

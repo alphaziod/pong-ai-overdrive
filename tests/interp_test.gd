@@ -8,6 +8,22 @@ func check(ok: bool, label: String) -> void:
 		push_error(label)
 
 func _init() -> void:
+	var live := OverdriveFight.new(77)
+	live.song_clock_live = true
+	live.song_heard_time = 10.0
+	var ticks := FixedSteps.new()
+	var times := []
+	var record := func(): times.append(live.song_heard_time)
+	ticks.advance(5.0 * FixedSteps.STEP, live, record, 10.020)
+	check(times.size() == 5, "five clock samples")
+	for i in times.size():
+		check(absf(times[i] - (10.0 + 0.004 * (i + 1))) < 0.000001, "distinct substep %d" % i)
+	ticks.advance(0.0, live, record, 10.019)
+	check(is_equal_approx(live.song_heard_time, 10.020), "small backwards sample ignored")
+	ticks.advance(0.0, live, record, 1.25)
+	check(live.song_heard_time == 1.25, "seek respected")
+	print("Audio substeps ", times)
+
 	# 1. Uniform ball motion at 144 Hz and 240 Hz (no 1-step/2-step stutter).
 	for hz in [144, 240]:
 		var fight := OverdriveFight.new(42)

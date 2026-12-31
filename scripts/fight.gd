@@ -1,6 +1,13 @@
 class_name OverdriveFight
 extends PongCore
 
+# ============================================================================
+# DESIGN LAW (owner, 2026-12-29 — READ BEFORE TUNING ANY BOSS OR MODE):
+# The game MUST stay HARD, INTENSE, and FAIR — NEVER easy mode, NEVER untankable!
+# Difficulty must come from MECHANICS and SHARP, LOGICAL, READABLE BALL RETURNS,
+# never from slow boring floaters and never from cheap sub-reaction RNG teleports.
+# ============================================================================
+
 # Direct port of Overdrive / ProOverdrive / BetaFight / normal Pong progression
 # from reference-2/maquette-arcade/arcade.js & overdrive.js.
 
@@ -85,7 +92,38 @@ const SHOW: float = 3.28
 const CARD_UP: float = 0.32 # the card of the boss still covers everything
 var await_song: bool = false # it stays up until the maps open
 var map_after: bool = false # another map of Mapper waits after this one
-var map_switched: bool = false # already switched map once in this fight
+var maps_played: Array[String] = [] # maps already finished via RELAX in this fight
+# Number of remaining single-use save tokens for this Mapperatorinator run (spent inside MapSelect).
+var mapper_save_tokens: int = SaveData.MAPPER_SAVE_TOKENS_PER_RUN
+# Explicit osu! play mode separating raw demanding Boss maps from the 2 fluid 1/2-beat Predict variants:
+# "boss" (uncompromised raw maps), "predict_boss" (1/2 fluid boss rush), "predict_normal" (1/2 fluid normal run).
+var osu_play_mode: String = "boss"
+# Mode Extra: dedicated Mapperatorinator Boss Rush (100 HP per map, up to 2000 HP for 20 maps, max speed from ball 1).
+# Player uses an osu!-style 100 HP accuracy bar (300 heals, 100 light drain, miss heavy drain, gentle nerfed-regen RELAX).
+const EXTRA_STAGE_HP: int = 100
+const EXTRA_MAX_HP: int = 2000
+const EXTRA_PLAYER_HP: int = 100
+const B01_BOSS_HP: int = 100
+const EXTRA_DRAIN_RATE: float = 4.2 # Mode Extra emotional-elevator passive drain (HP/s, never kills by itself)
+var extra_rush: bool = false
+var b01_mode: bool = false
+var b01_hide_ball: bool = false
+var s20_standalone := false
+var s20_crash: bool = false
+var s20_intro: bool = false
+var s20_intro_t: float = 0.0
+var s20_intro_cue: int = 0
+var s20_intro_song_live: bool = false
+var s20_pong_cs_pending: float = 4.5
+const S20_INTRO_LEN: float = 2.25
+const S20_INTRO_PRE_ROLL: float = 0.449 # exact silent pre-roll (n0.T 0.974s - AR 9.5 pre 0.525s)
+var extra_stage: int = 0
+var extra_maps_total: int = 1
+var extra_switching: bool = false
+var extra_hp: float = float(EXTRA_PLAYER_HP)
+var _extra_hp_mirror: int = 0
+var extra_hp_vis: float = 1.0 # smooth osu!-style animated player HP fraction (glides both down & up)
+var extra_score: ExtraScore = ExtraScore.new()
 const CRASH_HITS: Array[float] = [0.0, 0.19, 0.43, 0.84, 1.25, 1.66, 2.07, 2.48, 2.925, 3.03, 3.13, 3.185]
 var building: bool = false
 var opening: bool = false
@@ -93,6 +131,12 @@ var intro_len: float = 3.0
 var intro_beat: int = -1
 var build_t: float = 0.0
 var build_beat: int = -1
+var rebooting: bool = false
+var reboot_t: float = 0.0
+const REBOOT_LEN: float = 1.35
+## Route key consumed by `ModeLauncher` after an osu!/Extra retry so `main.gd`
+## triggers the unified glitch placeholder instead of the Smash boss card.
+var pending_retry_transition: String = ""
 var _song_loaded: bool = false
 var boss_round: int = 2
 var from_round: int = 0
@@ -116,6 +160,8 @@ var save_data: SaveData = null
 var locale: PongLocale = null
 var god_mode: bool = false
 var paid_awarded: bool = false
+# Maximum unaccumulated OS mouse samples buffered per frame so 1000-8000 Hz mice never drop fast flicks.
+const MAX_CURSOR_PATH_SAMPLES: int = 256
 var cur_pos: Vector2 = Vector2(200.0, 146.0)
 var cur_path: Array[Vector2] = []
 var has_cursor: bool = false
@@ -135,14 +181,7 @@ func _init(seed_value: int = 1, boss_fight: bool = true) -> void:
 		setup_normal(0, "openai")
 
 func get_rank() -> int:
-	if pro:
-		return 6
-	if beta:
-		return 3
-	if not run_mode:
-		return 3
-	var final_idx: int = maxi(1, order_ids.size() - 1)
-	return roundi(float(boss_round) * 6.0 / float(final_idx))
+	return preload("fight/boss_schedule.gd").get_rank(self)
 
 # Intentional (owner): the paddle is brutal from the first ball, the trick starts readable, then explodes.
 # 2026-12-26: "the start is too simple, it does not get hard fast enough", for every boss: they all start one step higher.
@@ -156,63 +195,63 @@ var _trick_lost: int = 0
 var _stalled: bool = false
 
 func power() -> int:
-	return get_rank() if not run_mode or CheatRegistry.is_locked(ai_id) else FURY_POWER[fury]
+	return preload("fight/boss_schedule.gd").power(self)
 
-# How far his trick has hardened: 0 the player learns it, 4 infamous. Half his life gone: 3 at least.
 func level() -> int:
-	var l: int = fury if run_mode and not CheatRegistry.is_locked(ai_id) else roundi(float(get_rank()) * 4.0 / 6.0)
-	return maxi(l, 3) if rage and l > 0 else l
+	return preload("fight/boss_schedule.gd").level(self)
 
 func _calm_down() -> void:
-	_stalled = false
-	borrow_wait = 40.0 + extra_rng.next() * 10.0 if pro else 0.0
-	if cheats.has("mapper"):
-		cheats["mapper"].new_fight()
-	fury = 3 if pro or beta else (2 if get_rank() > 3 else 1) # a single fight (beta) starts just under the top
+	preload("fight/boss_schedule.gd").calm_down(self)
 
 func _rage_up(to: int) -> void:
-	if not run_mode or CheatRegistry.is_locked(ai_id) or mini(to, FURY_POWER.size() - 1) <= fury:
-		return
-	fury = mini(to, FURY_POWER.size() - 1)
-	shake = 0.5
-	_event("fury", {"level": fury})
+	preload("fight/boss_schedule.gd").rage_up(self, to)
 
 func is_cheat_active(cid: String) -> bool:
-	if active_cheats.has(cid) and float(active_cheats[cid]) > 0.0:
-		return true
-	# Backward compatibility for tests that set `fight.active = 5.05` directly on OpenAI.
-	return cid == ai_id and active > 0.0 and active_cheats.is_empty()
+	return preload("fight/boss_schedule.gd").is_cheat_active(self, cid)
 
 func active_cheat_ids() -> Array[String]:
-	var ids: Array[String] = []
-	for k in active_cheats:
-		if float(active_cheats[k]) > 0.0:
-			ids.append(str(k))
-	if ids.is_empty() and active > 0.0:
-		ids.append(ai_id)
-	return ids
+	return preload("fight/boss_schedule.gd").active_cheat_ids(self)
 
-# Intentional (owner, 2026-12-26): every boss has 150 HP, Mapper and Suno too (200 for one evening: too long). Phase 2 when 75 are left, half of it (100 came too soon).
-# The player went from 25 to 35: less than the boss (x1.4 against x1.6), the game stays hard.
+# Shared boss health keeps the second phase at half HP.
 const BOSS_HP: int = 150
 const PLAYER_HP: int = 30
 const PHASE_AT: int = 75
 func limit(side: int) -> int:
-	if not boss:
-		return 9
-	return PLAYER_HP if side == 1 else BOSS_HP
+	return preload("fight/extra_progress.gd").limit(self, side)
 
-# The movement of the web version for normal Pong; human-reactive movement for bosses (PaddleBrain).
+func goal_damage(side: int, fire_val: int) -> int:
+	if b01_mode and side == 1:
+		return int(B01Hp.preset()["hp_goal"])
+	if extra_rush and side == 1:
+		return 0 if _lazer_pong() else 50 # Mode Extra: 50 HP per goal conceded; lazer bar: applied with the goal event
+	return super.goal_damage(side, fire_val)
+
+func _sync_extra_hp_from_score() -> void:
+	preload("fight/extra_progress.gd").sync_extra_hp_from_score(self)
+
+func _reset_extra_hp() -> void:
+	preload("fight/extra_progress.gd").reset_extra_hp(self)
+
+func extra_hp_drain(amount: float) -> void:
+	preload("fight/extra_progress.gd").extra_hp_drain(self, amount)
+
+func extra_hp_delta(delta: float, can_kill: bool = true) -> bool:
+	return preload("fight/extra_progress.gd").extra_hp_delta(self, delta, can_kill)
+
+# Tutorial, ordinary bosses and map fights use separate movement policies.
 func think(dt: float, top: float, bottom: float) -> void:
-	var high: float = maxf(top, top_y)
-	var low: float = minf(bottom, low_y)
+	var high := maxf(top, top_y)
+	var low := minf(bottom, low_y)
+	if not boss:
+		super.think(dt, high, low)
+		return
+	if ai_id == "mapper" and cheats.has("mapper"):
+		cheats.mapper.move_ai(self, dt, high, low)
+		return
 	eye = PaddleBrain.pick(self, high, low)
 	if eye != null and not eye.has_miss:
 		PaddleBrain.aim(self, eye)
-	if boss:
-		PaddleBrain.move(self, dt, high, low)
-	else:
-		super.think(dt, high, low)
+	PaddleBrain.move(self, dt, high, low)
 
 # Intentional (owner): no pity. A boss that leads does not get slower nor sloppier.
 func lead() -> float:
@@ -222,8 +261,12 @@ func lead() -> float:
 # The LAG bonus froze them on the spot, and one goal after a long rally took up to 114 of the 125 life points they had.
 # Intentional (Saya): a goal costs the player 1 life point, a smash 2, never more. The tricks are what gets hard.
 const LAG_SPEED: float = 160.0
-# Intentional (owner, 2026-12-26): the stack of a rally stops at 20 for every boss, Mapper too: what makes him hard is his tricks, not this.
+# Intentional (owner, 2026-12-26): standard Overdrive boss rally stack cap is 20;
+# osu! mode (Mapperatorinator / Extra / Bonus 01) caps boss rally damage stacks at 10.
 const MOST_DAMAGE: int = 20
+const OSU_MOST_DAMAGE: int = 10
+# Debug-only runtime override for osu!/Extra max stake cap (0 = use OSU_MOST_DAMAGE = 10; set to 15 from F2 Debug for A/B testing).
+var osu_stake_cap_override: int = 0
 func _own_ramp() -> bool:
 	return not boss or CheatRegistry.is_locked(ai_id) # normal Pong, Mapper, Suno
 
@@ -232,6 +275,10 @@ func _own_ramp() -> bool:
 const QUICK: float = 5.0 # 7, then 6: the start was still too slow (owner, 2026-12-26)
 func pace() -> float:
 	var slow: float = super.pace()
+	if _s20_active():
+		var end: Dictionary = cheats["mapper"].s20.get("finish", {})
+		if end.get("phase", "") == "rally":
+			return maxf(80.0, float(end.get("speed", slow)))
 	return slow if _own_ramp() else maxf(slow, 700.0 - (700.0 - calm) * exp(-float(rally) / QUICK))
 
 # The ball of the bosses is faster than on the web: they aim as well as the web ones at the same exchange.
@@ -249,8 +296,13 @@ func ball_hidden() -> bool:
 func lag_speed() -> float:
 	return super.lag_speed() if _own_ramp() and ai_id != "mapper" else LAG_SPEED
 
+func max_stake() -> int:
+	if ai_id == "mapper" or extra_rush:
+		return osu_stake_cap_override if osu_stake_cap_override > 0 else OSU_MOST_DAMAGE
+	return MOST_DAMAGE
+
 func stake() -> int:
-	return mini(MOST_DAMAGE, super.stake()) if boss else super.stake()
+	return mini(max_stake(), super.stake()) if boss else super.stake()
 
 func half(side: int) -> float:
 	for cid in active_cheat_ids():
@@ -260,13 +312,19 @@ func half(side: int) -> float:
 				return h
 	return super.half(side)
 
+func _push_cursor_sample(pt: Vector2) -> void:
+	if cur_path.size() < MAX_CURSOR_PATH_SAMPLES:
+		cur_path.append(pt)
+	else:
+		cur_path[MAX_CURSOR_PATH_SAMPLES - 1] = pt
+
 func mouse(y: float, x: float = -9999.0) -> void:
-	if stuck:
+	# Keep spinner aim samples. During the scripted ending only the outro drives the paddle.
+	if stuck or (_s20_active() and MapperCheat.S20.finale(cheats.mapper)):
 		if x > -9000.0:
 			cur_pos = Vector2(x, y)
 			has_cursor = true
-			if cur_path.size() < 64:
-				cur_path.append(cur_pos)
+			_push_cursor_sample(cur_pos)
 		return
 	if turned > 0.0 and x > -9000.0: # smoothly blends from vertical (Y) to horizontal (X) during live rotation
 		super.mouse(lerpf(y, 146.0 + (x - 200.0) / TURN_WIDE, smoothstep(0.0, 1.0, turned)))
@@ -277,8 +335,7 @@ func mouse(y: float, x: float = -9999.0) -> void:
 	if x > -9000.0:
 		cur_pos = Vector2(x, y)
 		has_cursor = true
-		if cur_path.size() < 64:
-			cur_path.append(cur_pos)
+		_push_cursor_sample(cur_pos)
 
 func swing() -> void:
 	if boss:
@@ -287,221 +344,86 @@ func swing() -> void:
 				return
 	super.swing()
 
+func extra_stage_cap() -> int:
+	return preload("fight/extra_progress.gd").extra_stage_cap(self)
+
+func is_animation_locked() -> bool:
+	return preload("fight/song_flow.gd").is_animation_locked(self)
+
+func _s20_active() -> bool:
+	return preload("fight/extra_progress.gd").s20_active(self)
+
+func _lazer_pong() -> bool:
+	return preload("fight/extra_progress.gd").lazer_pong(self)
+
 func mercy(value: int) -> int:
-	if boss and cheats.has(ai_id):
-		return cheats[ai_id].mercy_keep(self, value)
-	return 0
+	return preload("fight/extra_progress.gd").mercy(self, value)
 
 func on_beat() -> bool:
-	var has_daw: bool = cheats.has("suno") and cheats["suno"].has_method("has_daw") and bool(cheats["suno"].has_daw())
-	return (ai_id == "mapper" or has_daw) and not falling and not over and pause_left <= 0.0
+	return preload("fight/song_flow.gd").on_beat(self)
 
-# Exact port of songClock(o, name, base) from reference-2/maquette-arcade/modeles.js:111-113
 func song_clock(o: Dictionary, track_name: String, base: float) -> float:
-	if song_clock_live and song_name == track_name:
-		return song_heard_time
-	return base + float(o.get("t", 0.0))
+	return preload("fight/song_flow.gd").song_clock(self, o, track_name, base)
 
 func emit_song_jump(track_name: String, from_sec: float = 0.0) -> void:
-	_event("song_jump", {"song": track_name, "from": from_sec})
+	preload("fight/song_flow.gd").emit_song_jump(self, track_name, from_sec)
 
-# Setup normal 5-level Pong match (arcade.js:302-308).
 func setup_normal(lv_index: int, opponent_id: String = "") -> void:
-	boss = false
-	run_mode = false
-	pro = false
-	beta = false
-	level_idx = clampi(lv_index, 0, ArcadeGfx.LEVELS.size() - 1)
-	var lv: Dictionary = ArcadeGfx.LEVELS[level_idx]
-	level_name = str(lv["n"])
-	level_col = str(lv["c"])
-	calm = float(lv.get("calm", 170.0))
-	bot = float(lv["bot"])
-	cap = float(lv.get("cap", 380.0))
-	spite = float(lv["spite"])
-	miss = float(lv["miss"])
-	step_gain = float(lv.get("step", 24.0))
-	if opponent_id.is_empty():
-		var pool: Array[Dictionary] = save_data.crew() if save_data != null else ArcadeGfx.AIS.slice(0, 20)
-		ai_id = str(pool[rng.next_int(pool.size())]["id"])
-	else:
-		ai_id = opponent_id
-	song_name = "pong"
-	intro = 1.9
-	me = 140.0
-	them = 140.0
-	score = [0, 0]
-	pot.clear()
-	cur_path.clear()
-	map_after = false
-	map_switched = false
-	over = false
-	outcome = ""
-	handled = false
-	paid_awarded = false
-	hello = _pick_joke("start", "PRET POUR UN ECHANGE ?")
-	serve(1)
-	wait = 3.0
+	preload("fight/mode_setup.gd").setup_normal(self, lv_index, opponent_id)
 
-# Setup full Overdrive / ProOverdrive / BetaFight run (overdrive.js:169-197).
+func uses_course_checkpoint() -> bool:
+	return preload("fight/mode_setup.gd").uses_course_checkpoint(self)
+
 func setup_run(save: SaveData, is_pro: bool = false, beta_boss_id: String = "") -> void:
-	save_data = save
-	boss = true
-	run_mode = true
-	pro = is_pro
-	beta = not beta_boss_id.is_empty()
-	max_hearts = LIVES
-	hearts = max_hearts
-	deaths = save.deaths if save != null else 0
-	won_all = false
-	outcome = ""
-	suno_tk = extra_rng.next_int(MusicBank.SUNO_TUBES.size())
+	preload("fight/mode_setup.gd").setup_run(self, save, is_pro, beta_boss_id)
 
-	if beta:
-		order_ids = [beta_boss_id]
-		from_round = 0
-		beaten = 0
-	else:
-		var crew_list: Array[Dictionary] = save.crew() if save != null else ArcadeGfx.AIS.slice(0, 20)
-		order_ids.clear()
-		for a in crew_list:
-			order_ids.append(str(a["id"]))
-		# Fisher-Yates shuffle
-		for i in range(order_ids.size() - 1, 0, -1):
-			var j: int = extra_rng.next_int(i + 1)
-			var tmp: String = order_ids[i]
-			order_ids[i] = order_ids[j]
-			order_ids[j] = tmp
-		# Resume saved stage checkpoint (normal Overdrive only).
-		if not pro and not own_course and save != null and save.course_at > 0 and not save.course_order.is_empty():
-			order_ids = save.course_order.duplicate()
-			from_round = save.course_at
-			beaten = save.course_at
-		else:
-			from_round = 0
-			beaten = 0
-		if not first_boss.is_empty():
-			order_ids.erase(first_boss)
-			order_ids.push_front(first_boss)
-		_free_last()
-	enter_round(from_round)
+func setup_extra(save: SaveData, mode_override: String = "") -> void:
+	preload("fight/mode_setup.gd").setup_extra(self, save, mode_override)
 
-# The last boss plays Liturgical Scrapyard: one that keeps its song trades places with another, not beaten yet.
-# Intentional (owner): anyone can open a run, the first boss plays its own song.
+func setup_b01(save: SaveData) -> void:
+	preload("fight/mode_setup.gd").setup_b01(self, save)
+
+func is_osu_boss_raw() -> bool:
+	return osu_play_mode == "boss"
+
+func is_osu_predict() -> bool:
+	return osu_play_mode == "predict_normal" or osu_play_mode == "predict_boss"
+
+func is_osu_predict_boss() -> bool:
+	return osu_play_mode == "predict_boss"
+
+func is_osu_predict_normal() -> bool:
+	return osu_play_mode == "predict_normal"
+
+func export_mapper_checkpoint(done_key: String) -> Dictionary:
+	return preload("fight/extra_progress.gd").export_mapper_checkpoint(self, done_key)
+
+func restore_mapper_checkpoint(cp: Dictionary) -> void:
+	preload("fight/extra_progress.gd").restore_mapper_checkpoint(self, cp)
+
 func _free_last() -> void:
-	var edge: int = order_ids.size() - 1
-	if not CheatRegistry.keeps_song(order_ids[edge]):
-		return
-	for j in range(from_round if first_boss.is_empty() else 1, edge):
-		if not CheatRegistry.keeps_song(order_ids[j]):
-			var moved: String = order_ids[edge]
-			order_ids[edge] = order_ids[j]
-			order_ids[j] = moved
-			return
+	preload("fight/mode_setup.gd").free_last(self)
 
-# A new song starts its own clock at once. Keeping the time of the previous song made the drop
-# look already past: cheats during the build-up, no drop, and a wrong beat for Mapper and Suno.
 func _load_song(track_name: String, from_sec: float = -1.0, opens: bool = false) -> void:
-	song_name = track_name
-	_song_loaded = true
-	drop_time = MusicBank.cue(track_name)
-	song_from = from_sec if from_sec >= 0.0 else (MusicBank.opening(track_name) if opens else MusicBank.entry(track_name))
-	song_time = song_from
-	song_heard_time = song_from
-	dropped = false
-	building = opens
-	build_t = 0.0
-	build_beat = -1
-	sang = 7.0
+	preload("fight/song_flow.gd").load_song(self, track_name, from_sec, opens)
 
-# The boss has been presented and his map is chosen: the match starts at once, on the new song.
+func start_soft_reboot() -> void:
+	preload("fight/song_flow.gd").start_soft_reboot(self)
+
+func start_s20_crash(pong_cs: float = 4.5) -> void:
+	preload("fight/song_flow.gd").start_s20_crash(self, pong_cs)
+
 func start_with_song() -> void:
-	_song_loaded = false
-	await_song = false
-	enter_round(boss_round)
-	if building:
-		_load_song(song_name)
-	intro = 0.0
-	soon = 0.05 # Intentional (owner): you serve, and his very first return is already a map
-	soon_ids = [ai_id]
+	preload("fight/song_flow.gd").start_with_song(self)
 
-# His first map is over and the other one is taken: the same match goes on (HP, hearts, stack, phase 2), on the new song.
-func next_song() -> void:
-	map_after = false
-	map_switched = true
-	# Intentional (owner, 2026-12-27): every map starts just before its first circle (arena rebuilds into entry), never in pre-song silence.
-	var entry_s: float = MusicBank.entry(song_name)
-	var floor_s: float = maxf(0.0, float(MapPack.info().get("g", 0.0)) - 0.15) if song_name == "move" and entry_s >= float(MapPack.info().get("g", 0.0)) - 0.25 else 0.0
-	_load_song(song_name, maxf(floor_s, entry_s - MapperCheat.BACK_FOR - MapperCheat.BACK_HOLD))
-	cheats["mapper"].next_map(self)
+func next_song(advance_stage: bool = true) -> void:
+	preload("fight/song_flow.gd").next_song(self, advance_stage)
 
 func enter_round(r: int) -> void:
-	boss_round = clampi(r, 0, order_ids.size() - 1)
-	ai_id = order_ids[boss_round]
-	var rk: int = get_rank()
-	var w: Dictionary = WALL[clampi(rk, 0, WALL.size() - 1)]
-	calm = 235.0
-	bot = 382.0 * (1.06 if pro else 1.0)
-	cap = 415.0
-	spite = 0.38
-	miss = -5.0 - (2.0 if pro else 0.0)
-	step_gain = 26.0
-	var next_song: String = MusicBank.song_for_round(order_ids, boss_round, from_round, beta, suno_tk)
-	var opens: bool = (not beta or tryout) and boss_round == from_round
-	if next_song != song_name or not _song_loaded or building != opens:
-		_load_song(next_song, -1.0, opens)
-	score = [0, 0]
-	life = [1.0, 1.0]
-	pot.clear()
-	cur_path.clear()
-	map_after = false
-	map_switched = false
-	rage = false
-	over = false
-	handled = false
-	falling = false
-	rising = false
-	ko_next = false
-	pause_left = 0.0
-	end_t = 0.0
-	intro = drop_time - song_from if building else 3.0
-	intro_len = 3.0
-	intro_beat = -1
-	opening = false
-	_calm_down()
-	_new_hello()
-	big = [0.0, 0.0]
-	hit = [0.0, 0.0]
-	lag = 0.0
-	end_stun()
-	row = 0
-	speed = 0.0
-	rally = 0
-	chain = 0
-	me = 146.0
-	them = 146.0
-	talk = {}
-	gift = {}
-	eye = null
-	wait = 4.0
-	_clear_all_cheats()
-	active = 0.0
-	soon = 0.0
-	soon_ids.clear()
-	aimbot = 0
-	revert_available = rk > 1 and not CheatRegistry.is_locked(ai_id)
-	stolen = 0.0
-	blink_left = 0.0
-	revived = false
-	dropped = song_time >= drop_time and not opening
-	rest = 1.2 if pro else (2.5 if dropped else 99.0)
-	triche_pct = 100 if pro else (boss_round + 1) * 5
-	first = 1
-	serve(first)
-	_event("round_enter", {"round": boss_round, "ai_id": ai_id, "song": song_name, "from": song_from, "rank": rk, "gap": float(w["gap"])})
+	preload("fight/mode_setup.gd").enter_round(self, r)
 
 func _new_hello() -> void:
-	hello = EntranceJokes.pick(ai_id, locale != null and locale.english, extra_rng, hello)
+	preload("fight/round_outcome.gd").new_hello(self)
 
 func coming(b: PongBall) -> bool:
 	return b.vx < 0.0
@@ -514,6 +436,8 @@ func ball_left(b: PongBall) -> float:
 	return (b.x - 24.0) / maxf(1.0, absf(b.vx))
 
 func emit_sfx(snd_name: String, n: int = 0) -> void:
+	if snd_name == "osu_hit" and _s20_active():
+		return
 	_event("sfx", {"name": snd_name, "n": n})
 
 func emit_word(text: String, col: String, z: float = 3.0, y: float = 90.0) -> void:
@@ -541,391 +465,60 @@ func sting(text: String) -> void:
 	emit_word(text, ArcadeGfx.P["red"], 3.0, 100.0)
 
 func _clear_all_cheats() -> void:
-	for cid in cheats:
-		cheats[cid].clear(self)
-	active_cheats.clear()
-	cheat_state.clear()
-	for b in balls:
-		b.meta.clear()
-	fakes.clear()
-	trio.clear()
+	preload("fight/boss_schedule.gd").clear_all_cheats(self)
 
 func say(key: String, seconds: float = 1.3) -> void:
 	words.append({"key": key, "left": seconds, "total": seconds})
 
 func _current_gap() -> float:
-	if not run_mode:
-		return CHEAT_GAP
-	var w: Dictionary = WALL[clampi(power(), 0, WALL.size() - 1)]
-	return float(w["gap"]) * (0.85 if pro else 1.0) * (1.75 if ai_id == "longcat" else 1.0) * (1.0 if CheatRegistry.is_locked(ai_id) else pow(FURY_GAP, fury) * (CLIMB if fury < FURY_POWER.size() - 1 else 1.0))
+	return preload("fight/boss_schedule.gd").current_gap(self)
 
-# Intentional (owner, 2026-12-27): normal Overdrive is 1v1 pure boss cheat (no borrowed cheats); PRO is chaos mode with borrowed cheats.
 func _phase() -> void:
-	rage = true
-	bot += 6.0
-	cap += 8.0
-	for cid in active_cheats.keys():
-		if cheats.has(cid):
-			cheats[cid].stop(self)
-	active_cheats.clear()
-	active = 0.0
-	soon = 0.9
-	soon_ids = [ai_id]
-	shake = 0.8
-	_rage_up(maxi(3, fury + 1))
-	say("phase", 1.8)
-	_event("phase", {"x": 378.0, "y": them, "bot": bot, "cap": cap})
+	preload("fight/boss_schedule.gd").phase(self)
 
 func _start_cheat() -> void:
-	var ids: Array[String] = soon_ids.duplicate() if not soon_ids.is_empty() else [ai_id]
-	soon_ids.clear()
-	_trick_lost = score[1]
-	var dur: float = 4.0 + float(power()) * 0.35 if run_mode else CHEAT_DURATION
-	active = dur
-	if pro and ids.size() > 1:
-		borrow_wait = 40.0 + extra_rng.next() * 10.0
-	for cid in ids:
-		if pro and ids.size() > 1 and active_cheats.has(cid):
-			active_cheats[cid] = maxf(active_cheats[cid], dur)
-			continue # keep the boss attack already in flight
-		active_cheats[cid] = dur
-		if cheats.has(cid):
-			cheats[cid].start(self)
-		elif cid == "openai":
-			hallu = forced_variant if forced_variant >= 0 else rng.next_int(2)
-	aimbot = 1 if (rage and power() > 1 and not CheatRegistry.is_locked(ai_id)) else 0
-	shake = 0.45
-	_event("cheat_start", {"ids": ids, "variant": hallu, "duration": active, "aimbot": aimbot})
+	preload("fight/boss_schedule.gd").start_cheat(self)
 
 # Intentional (owner, 2026-12-27): the trick of another AI is a rare surprise, every 40 to 50 s at the most.
 var borrow_wait: float = 40.0
 func _pick_cheat_ids(borrow := false) -> Array[String]:
-	var ids: Array[String] = [ai_id]
-	if CheatRegistry.is_locked(ai_id):
-		return ids
-	if not forced_borrow.is_empty() and forced_borrow != ai_id:
-		ids.append(forced_borrow)
-		return ids
-	if not pro or not borrow:
-		return ids
-	var candidates: Array[String] = []
-	var ai_field: bool = CheatRegistry.is_field(ai_id)
-	for cid in order_ids:
-		if cid == ai_id or CheatRegistry.is_locked(cid):
-			continue
-		if CheatRegistry.is_field(cid) != ai_field and cheats.has(cid):
-			candidates.append(cid)
-	if not candidates.is_empty():
-		ids.append(candidates[extra_rng.next_int(candidates.size())])
-	return ids
+	return preload("fight/boss_schedule.gd").pick_cheat_ids(self, borrow)
 
 func _cheats(dt: float) -> void:
-	if pro and not CheatRegistry.is_locked(ai_id):
-		borrow_wait -= dt
-		if borrow_wait <= 0.9 and soon_ids.size() < 2:
-			var pair := _pick_cheat_ids(true)
-			if pair.size() == 2:
-				soon_ids = pair
-				soon = 0.9
-				_event("cheat_warning", {"delay": soon, "ids": pair.duplicate()})
-			else:
-				borrow_wait = 40.0
-	if soon > 0.0:
-		soon -= dt
-		if soon <= 0.0:
-			soon = 0.0
-			_start_cheat()
-		return
-	if active > 0.0 or not active_cheats.is_empty():
-		var expired: Array[String] = []
-		for cid in active_cheats.keys():
-			active_cheats[cid] = float(active_cheats[cid]) - dt
-			if float(active_cheats[cid]) <= 0.0:
-				expired.append(str(cid))
-		for cid in expired:
-			active_cheats.erase(cid)
-			if cheats.has(cid):
-				cheats[cid].stop(self)
-		if active > 0.0:
-			active -= dt
-			if active <= 0.0:
-				active = 0.0
-		if active <= 0.0 and active_cheats.is_empty():
-			# Survived: harder. A goal gives one more try at the same level, but only one:
-			# losing on purpose must not keep the boss easy (Saya).
-			_stalled = score[1] != _trick_lost and not _stalled
-			if not _stalled:
-				_rage_up(fury + 1)
-			rest = _current_gap()
-			_event("cheat_end")
-		return
-	rest -= dt
-	if rest <= 0.0:
-		soon_ids = _pick_cheat_ids()
-		soon = 0.9
-		_event("cheat_warning", {"delay": soon, "ids": soon_ids.duplicate()})
+	preload("fight/boss_schedule.gd").cheats(self, dt)
 
 func _openai(dt: float) -> void:
-	if aimbot > 0 and (active > 0.0 or not active_cheats.is_empty()):
-		for ball in balls:
-			if ball.vx > 0.0 and ball.x > 356.0 and ball.x < 378.0 and absf(ball.y - them) > half(1) + 2.0:
-				aimbot -= 1
-				blink_y = them
-				blink_left = 0.4
-				them = clampf(ball.y + rng.next_int(9) - 4.0, TOP + half(1), BOTTOM - half(1))
-				speed = 0.0
-				eye = null
-				shake = 0.3
-				say("aimbot", 0.8)
-				_event("aimbot", {"x": 382.0, "y": them, "from": blink_y})
-				break
-	for cid in active_cheat_ids():
-		if cheats.has(cid):
-			cheats[cid].step(self, dt)
-	for cid in cheats:
-		cheats[cid].always(self, dt)
-	for ball in balls:
-		ball.was = ball.vx
+	preload("fight/boss_schedule.gd").openai(self, dt)
 
 func _revert(dt: float) -> void:
-	if revert_available and score[0] >= 40:
-		revert_available = false
-		stolen = 1.5
-	if stolen > 0.0:
-		stolen -= dt
-		if stolen <= 0.0 and score[0] < limit(0):
-			score[0] -= 20
-			life[1] = 1.0 - float(score[0]) / float(limit(0))
-			shake = 0.6
-			say("revert", 1.8)
-			_event("revert", {"score": score[0], "x": 180.0, "y": 22.0})
+	preload("fight/boss_schedule.gd").revert(self, dt)
 
 func _pick_joke(when: String, fallback: String = "", who_override: String = "") -> String:
-	var loc: PongLocale = locale if locale != null else PongLocale.new()
-	var bags: Dictionary = save_data.joke_bags if save_data != null else {}
-	var who: String = who_override if not who_override.is_empty() else ai_id
-	var j: String = loc.pick_joke(who, when, bags, extra_rng)
-	return j if not j.is_empty() else fallback
+	return preload("fight/round_outcome.gd").pick_joke(self, when, fallback, who_override)
 
 func _speak(when: String) -> void:
-	if over or intro > 0.0:
-		return
-	var line: String = _pick_joke(when)
-	if not line.is_empty():
-		talk = {"t": line, "left": 2.4}
+	preload("fight/round_outcome.gd").speak(self, when)
 
 func _finish_over() -> void:
-	handled = true
-	active = 0.0
-	soon = 0.0
-	soon_ids.clear()
-	_clear_all_cheats()
-	var won_now: bool = score[0] >= limit(0)
-	last_quote = _pick_joke("lose" if won_now else "win", last_quote)
-	nix_quote = _pick_joke("win" if won_now else "lose", nix_quote, "linux")
-	if not boss:
-		var won_normal: bool = score[0] >= limit(0)
-		outcome = "win" if won_normal else "lose"
-		if save_data != null:
-			if score[0] > save_data.best_pong:
-				save_data.best_pong = score[0]
-			if won_normal:
-				save_data.earned_level(level_idx)
-				if save_data.open_level(level_idx + 1):
-					_event("level_unlocked", {"level": level_idx + 1})
-				save_data.set_level(level_idx + 1)
-			else:
-				save_data.write_save()
-		_event(outcome)
-		return
-
-	if score[0] >= limit(0):
-		var rises: bool = forced_revival == 1 or (forced_revival != 0 and not revived and extra_rng.next() < CHEH)
-		if not revived and rises:
-			revived = true
-			over = false
-			rising = true
-			pause_left = 3.4
-			say("get_up", 3.4)
-			_event("revive_pending")
-		elif run_mode and boss_round < order_ids.size() - 1:
-			beaten += 1
-			stage_saved_banner = 0
-			if beaten % STAGE == 0:
-				hearts = max_hearts
-				stage_saved_banner = beaten / STAGE
-				if not pro and not beta and not trial and not own_course and save_data != null:
-					save_data.save_course(order_ids, beaten)
-			over = false
-			ko_next = true
-			pause_left = 2.8
-			_event("boss_ko", {"beaten": beaten, "stage": stage_saved_banner})
-		else:
-			beaten = boss_round + 1
-			won_all = true
-			outcome = "win"
-			end_t = 0.0
-			if run_mode and not beta and not trial and save_data != null:
-				if not own_course:
-					save_data.clear_course()
-					save_data.secret["pro" if pro else "won"] = true # a win in the debug app does not open PRO in his real game
-				save_data.write_save()
-			_event("win")
-	else:
-		hearts -= 1
-		deaths += 1
-		if save_data != null:
-			save_data.deaths = deaths
-		if hearts > 0:
-			over = false
-			falling = true
-			pause_left = 1.0
-			end_t = 0.0
-			say("heart_lost", 1.0)
-			if save_data != null:
-				save_data.write_save()
-			_event("heart_lost", {"hearts": hearts})
-		else:
-			outcome = "lose"
-			end_t = 0.0
-			if run_mode and not beta and not trial and not own_course and save_data != null:
-				save_data.clear_course()
-			_event("lose")
+	preload("fight/round_outcome.gd").finish_over(self)
 
 func _rise() -> void:
-	rising = false
-	handled = false
-	score[0] = roundi(float(limit(0)) * 0.7) # Intentional (owner, 2026-12-26): the player keeps the HP they had, or the revival does not matter
-	life[1] = 0.3
-	pot.clear()
-	balls.clear()
-	rally = 0
-	chain = 0
-	gift = {}
-	eye = null
-	revert_available = false
-	stolen = 0.0
-	rest = 1.2
-	me = 146.0
-	them = 146.0
-	first = 1
-	serve(first)
-	hold = 0.8
-	_event("revived", {"score": score[0]})
+	preload("fight/round_outcome.gd").rise(self)
 
-# overdrive.js retry(): the same boss comes back after a click, never by itself.
 func resume_after_death() -> void:
-	if falling and end_t >= 0.8:
-		_retry()
+	preload("fight/round_outcome.gd").resume_after_death(self)
 
 func _retry() -> void:
-	falling = false
-	handled = false
-	over = false
-	if ai_id == "suno":
-		suno_tk += 1
-		var next_song: String = MusicBank.song_for_round(order_ids, boss_round, from_round, beta, suno_tk)
-		if next_song != song_name:
-			_load_song(next_song, 0.0)
-			emit_song_jump(song_name, 0.0)
-	score = [0, 0]
-	life = [1.0, 1.0]
-	end_t = 0.0
-	talk = {}
-	pot.clear()
-	cur_path.clear()
-	map_after = false
-	map_switched = false
-	rage = false
-	revived = false
-	bot = 382.0 * (1.06 if pro else 1.0)
-	cap = 415.0
-	revert_available = get_rank() > 1 and not CheatRegistry.is_locked(ai_id)
-	stolen = 0.0
-	aimbot = 0
-	_clear_all_cheats()
-	active = 0.0
-	soon = 0.0
-	soon_ids.clear()
-	dropped = song_time >= drop_time
-	rest = 1.2 if pro else (2.5 if dropped else 99.0)
-	if ai_id == "mapper":
-		soon = 0.05
-		soon_ids = [ai_id]
-	me = 146.0
-	them = 146.0
-	speed = 0.0
-	rally = 0
-	chain = 0
-	row = 0
-	gift = {}
-	eye = null
-	wait = 4.0
-	hit = [0.0, 0.0]
-	big = [0.0, 0.0]
-	first = 1
-	serve(first)
-	intro = 1.8 # the short version: boss and name are already there
-	intro_len = 3.0
-	intro_beat = 2
-	_calm_down()
-	_new_hello()
-	_event("retry", {"hearts": hearts})
+	preload("fight/round_outcome.gd").retry(self)
 
-# The intro lasts until the drop is heard. If the sound card is stuck, the match starts anyway.
 func _build(dt: float) -> void:
-	if dropped or intro <= 0.0:
-		building = false
-		return
-	build_t += dt
-	if build_t > drop_time - song_from + 0.6:
-		song_time = drop_time
-	intro = maxf(intro, 0.02 + dt)
-	while build_beat + 1 < CRASH_HITS.size() and song_time - song_from >= CRASH_HITS[build_beat + 1]:
-		build_beat += 1
-		_event("build_beat", {"beat": build_beat})
+	preload("fight/song_flow.gd").build(self, dt)
 
-# The three landings of a boss entrance, then the end of the one that opens a run.
 func _entrance() -> void:
-	if opening:
-		intro = minf(intro, drop_time + SHOW - song_time) # hit-stops must not push the match off the bar
-	if await_song:
-		intro = maxf(intro, CARD_UP)
-	if intro <= 0.0:
-		if opening:
-			opening = false
-			soon = 0.05
-			soon_ids = [ai_id]
-			sang = 7.0
-			shake = 0.9
-			_event("opened", {})
-		return
-	if intro_beat < 2 and intro_len - intro >= float(intro_beat + 1) * SHOW / 8.0:
-		intro_beat += 1
-		_event("entrance", {"beat": intro_beat})
+	preload("fight/song_flow.gd").entrance(self)
 
-# overdrive.js dropping(): the build-up plays once, and the drop starts the cheating on the beat.
 func _dropping() -> void:
-	if dropped or song_time < drop_time:
-		return
-	dropped = true
-	shake = 0.9
-	if building:
-		building = false
-		opening = true
-		intro = SHOW
-		intro_len = SHOW
-		hold = 0.0
-		return
-	say("overdrive", 1.5)
-	_event("drop", {"song_time": song_time})
-	if (pro or ai_id == "mapper") and (soon > 0.0 or not active_cheat_ids().is_empty()): # his map is not cut in the middle
-		return
-	if intro <= 0.0 and pause_left <= 0.0 and not over:
-		soon = 0.05
-		soon_ids = [ai_id]
-	else:
-		rest = 1.0
+	preload("fight/song_flow.gd").dropping(self)
 
 func step(dt: float = 1.0 / 260.0) -> void:
 	if not outcome.is_empty():
@@ -939,9 +532,7 @@ func step(dt: float = 1.0 / 260.0) -> void:
 		if float(talk["left"]) <= 0.0:
 			talk = {}
 	if boss:
-		for s in range(2):
-			var v: float = 1.0 - float(score[1 - s]) / float(limit(1 - s))
-			life[s] += clampf(v - life[s], -0.28 * dt, 1.0)
+		preload("fight/extra_progress.gd").update_bars(self, dt)
 		var active_count: int = active_cheat_ids().size()
 		var base_pct: int = 100 if pro else (boss_round + 1) * 5
 		triche_pct = base_pct + (active_count * 200 + int(fmod(ticks * 17.0, 99.0)) if active_count > 0 else 0)
@@ -950,6 +541,8 @@ func step(dt: float = 1.0 / 260.0) -> void:
 		if float(words[i]["left"]) <= 0.0:
 			words.remove_at(i)
 	blink_left = maxf(0.0, blink_left - dt)
+	if preload("fight/song_flow.gd").advance_intro(self, dt):
+		return
 	if building:
 		_build(dt)
 	if boss:
@@ -970,33 +563,21 @@ func step(dt: float = 1.0 / 260.0) -> void:
 	if boss:
 		if not rage and not over and freeze <= 0.0 and (turned <= 0.0 or turned >= 1.0) and score[0] >= limit(0) - PHASE_AT: # never in the middle of an arena that turns or builds itself
 			_phase()
-	var live: bool = not over and intro <= 0.0 and hold <= 0.0
+	# S20's chart, hitsounds and RX boundaries keep running during a normal serve.
+	var live: bool = not over and intro <= 0.0 and (hold <= 0.0 or _s20_active())
 	if boss and live:
+		if extra_rush and not over and not falling:
+			preload("fight/extra_progress.gd").track_progress(self, dt)
 		_cheats(dt)
 	var saved_spite: float = spite
 	if boss and live:
-		for cid in active_cheat_ids():
-			if cheats.has(cid):
-				var sp: float = cheats[cid].spite_override(self)
-				if sp >= 0.0:
-					spite = sp
+		preload("fight/boss_schedule.gd").apply_spite(self)
 	if live and freeze > 0.0:
 		freeze -= dt
 	else:
-		super.step(dt)
+		super.step(dt * cheats["mapper"].s20_rate() if _s20_active() else dt)
 	spite = saved_spite
-	if god_mode and not auto and not over:
-		score[1] = 0
-	for ev in events:
-		var ek: String = str(ev["kind"])
-		if ek == "talk":
-			_speak(str(ev["data"].get("when", "hit")))
-		elif ek == "goal":
-			_speak("point" if int(ev["data"].get("side", 0)) == 1 else "lost")
-			if boss and int(ev["data"].get("side", 1)) == 0:
-				for cid in active_cheat_ids():
-					if cheats.has(cid) and cheats[cid].outplayed(self):
-						feat("m-" + cid)
+	preload("fight/extra_progress.gd").resolve_events(self)
 	if boss:
 		_carried_feats()
 	if boss and not over and live:

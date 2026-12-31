@@ -50,7 +50,7 @@ func _init() -> void:
 	s2.own["x-mapper"] = 1
 	var run := OverdriveFight.new(4242, true)
 	run.setup_run(s2, false)
-	check(run.order_ids.size() == 20, "Without its map, Mapperatorinator is not in the run")
+	check(run.order_ids.size() == 20 and not run.order_ids.has("mapper"), "Run includes 20 regular bosses (Mapper is in Mode Extra)")
 	check(not CheatRegistry.keeps_song(run.order_ids[-1]), "Paid and soul bosses never last")
 	check(run.hearts == 3 and run.building and is_equal_approx(run.drop_time - run.song_from, 3.296), "Run starts with 3 lives, on the growl of Bass Roar")
 	var first_seen := {}
@@ -64,7 +64,7 @@ func _init() -> void:
 			var played: String = MusicBank.song_for_round(r.order_ids, k, 0, false, 0)
 			check(played != "roar" or r.order_ids[k] == "gemini", "Bass Roar is only for Gemini")
 			check(k == 0 or played != MusicBank.song_for_round(r.order_ids, k - 1, 0, false, 0), "Never the same song twice in a row")
-	check(first_seen.size() == 20, "All 20 bosses can open a run (%d)" % first_seen.size())
+	check(first_seen.size() == 20, "All 20 Overdrive bosses can open a run (%d)" % first_seen.size())
 	for who in first_seen: # each opening goes through: growl, drop, entrance, match with the cheat on
 		var o := OverdriveFight.new(1, true)
 		for sd in range(9000, 9600):
@@ -85,6 +85,7 @@ func _init() -> void:
 		check(not o.opening and o.intro <= 0.0 and o.dropped, "%s: the match started" % who)
 	# The opening: crash during the growl, entrance on the drop, then the match with the cheat at once
 	var show := OverdriveFight.new(4243, true)
+	show.first_boss = "openai"
 	show.setup_run(s2, false)
 	show.song_time = show.song_from + 1.57
 	show.step()
@@ -127,7 +128,8 @@ func _init() -> void:
 		var one := OverdriveFight.new(9, true)
 		one.setup_run(s2, false, id)
 		one.pot = [100]
-		check(one.limit(0) == 150 and one.limit(1) == 30 and one.stake() == 20, "HP and stack of " + id)
+		var exp_stake: int = OverdriveFight.OSU_MOST_DAMAGE if id == "mapper" else OverdriveFight.MOST_DAMAGE
+		check(one.limit(0) == 150 and one.limit(1) == 30 and one.stake() == exp_stake, "HP and stack of " + id)
 	for id in CheatRegistry.META:
 		check(EntranceJokes.ALL[id].size() == 3, "Three entrance jokes for " + id)
 	var last_song: String = MusicBank.song_for_round(run.order_ids, run.order_ids.size() - 1, 0, false, 0)

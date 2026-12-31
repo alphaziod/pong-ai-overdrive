@@ -5,20 +5,36 @@ extends RefCounted
 # what the map is on the left, its picture behind, and its drop playing.
 # Every picture and every number comes from the file of the map.
 
+const Fault = preload("res://scripts/cheats/maps/sys_404_select.gd")
 const PINK: String = "#ff66ab"
 const CARD_H: float = 36.0
 const MID_Y: float = 122.0
 const LEFT: float = 206.0
 const LEAN: float = 7.0 # how much the cards lean
 const BACK := Rect2(-28.0, 236.0, 78.0, 20.0)
-const ADD := Rect2(62.0, 236.0, 96.0, 20.0)
-const RANDOM := Rect2(166.0, 236.0, 70.0, 20.0)
+# Why: replaces the obsolete "+ AJOUTER" button (pack must already be up to date before launch)
+# with the optional Mapperatorinator run save token strictly in the exact same UI slot.
+const SAVE_TOKEN := Rect2(62.0, 236.0, 96.0, 20.0)
+const RANDOM := Rect2(166.0, 236.0, 82.0, 20.0)
 const FACE := Vector2(-14.0, 11.0)
 const PLAY := Rect2(330.0, 226.0, 98.0, 30.0)
 
 var open: bool = false
-# Intentional (owner, 2026-12-26): the map of Sotarks ends with its RELAX, then he comes back here and the player must take the other one.
-var done: String = "" # the map just played: it stays in the list, it cannot be taken
+var final_key := ""
+var final_only := false
+var final_ready := false
+var calm := false
+# Save-token button state synchronized by main.gd: "save" | "saved" | "load" | "none".
+var token_mode: String = "none"
+var token_count: int = 0
+
+func on_final() -> bool:
+	return not maps.is_empty() and maps[at] == final_key
+
+# Intentional (owner, 2026-12-27): after ANY RELAX part, back here and another map is compulsory.
+var continuing := false
+var done: String = "" # empty after a loss, even when continuing the same run
+var played: Array[String] = [] # all maps finished in this fight (locked while unplayed maps remain)
 var maps: Array[String] = []
 var at: int = 0
 var roll: float = 0.0 # where the list really is, it follows "at"
@@ -38,7 +54,9 @@ var hot: String = ""
 var _art: Dictionary = {}
 var floors: Dictionary = {}
 
-func show() -> void:
+func show(allow_final := false, only_final := false) -> void:
+	final_only = only_final
+	final_ready = allow_final
 	open = true
 	age = 0.0
 	leaving = -1.0
@@ -46,15 +64,35 @@ func show() -> void:
 	from_card = false
 	pace = clampf(float(MapPack.info()["beat"]), 0.25, 0.36)
 	_was = ""
+	continuing = only_final
 	done = ""
+	played.clear()
+	hot = ""
 	refresh()
 	roll = float(at)
 
-func show_next(played: String) -> void:
+func show_next(just_done: String, history: Array[String] = []) -> void:
 	show()
-	done = played
+	continuing = true
+	done = just_done
+	played.assign(history)
+	if not done.is_empty() and not played.has(done):
+		played.append(done)
+	# Once the pool is exhausted only the latest clear stays locked.
+	if maps.all(func(key: String) -> bool: return is_locked(key)):
+		played.clear()
+		if not done.is_empty():
+			played.append(done)
 	refresh()
+	if done.is_empty() and maps.size() > 1 and maps[at] == MapPack.current:
+		for i in maps.size():
+			if i != at and not is_locked(maps[i]):
+				at = i
+				break
 	roll = float(at)
+
+func is_locked(key: String) -> bool:
+	return not final_ready if key == final_key else final_only or played.has(key)
 
 # Its picture hides everything: only then may the arena behind change.
 func covers() -> bool:
@@ -62,7 +100,9 @@ func covers() -> bool:
 
 func hide() -> void:
 	open = false
+	continuing = false
 	done = ""
+	played.clear()
 	leaving = -1.0
 	veil = 0.0
 
@@ -79,7 +119,7 @@ func warm(refresh_art := false) -> void:
 	if refresh_art:
 		_art.clear()
 		floors.clear()
-	for key in MapPack.list():
+	for key in MapPack.playable_list():
 		_tex(key)
 		if not floors.has(key):
 			floors[key] = MapPack.floor_art(key)
@@ -95,10 +135,16 @@ func _in(start: float, long: float = 1.1) -> float:
 	return u
 
 func refresh() -> void:
-	maps = MapPack.list()
-	at = maxi(0, maps.find(MapPack.current))
-	if maps.size() > 1 and maps[at] == done:
-		at = 0 if at > 0 else 1
+	maps = MapPack.playable_list()
+	final_key = MapPack.final_boss_key()
+	if not final_key.is_empty():
+		maps.append(final_key)
+	at = maps.size() - 1 if final_only and not final_key.is_empty() else maxi(0, maps.find(MapPack.current))
+	if not final_only and maps.size() > 1 and is_locked(maps[at]):
+		for i in range(maps.size()):
+			if not is_locked(maps[i]):
+				at = i
+				break
 	since = 0.0
 
 func step(dt: float) -> void:
@@ -114,9 +160,13 @@ func step(dt: float) -> void:
 
 func move(by: int) -> bool:
 	var to: int = clampi(at + by, 0, maps.size() - 1)
-	if to != at and maps[to] == done:
-		to = clampi(to + signi(by), 0, maps.size() - 1)
-	if to == at or maps[to] == done:
+	var step_dir: int = signi(by)
+	while step_dir != 0 and to != at and is_locked(maps[to]) and maps[to] != final_key:
+		var nxt: int = clampi(to + step_dir, 0, maps.size() - 1)
+		if nxt == to:
+			break
+		to = nxt
+	if to == at or (is_locked(maps[to]) and maps[to] != final_key):
 		return false
 	_was = maps[at]
 	at = to
@@ -126,7 +176,7 @@ func move(by: int) -> bool:
 func _card_box(i: int) -> Rect2:
 	var d: float = float(i) - roll
 	var x: float = LEFT + minf(absf(d), 4.0) * 9.0 + 14.0 * minf(1.0, absf(d))
-	return Rect2(x + (1.0 - _in(0.5 + 0.3 * float(i))) * 260.0, MID_Y - CARD_H * 0.5 + d * (CARD_H + 5.0), 440.0 - x, CARD_H)
+	return Rect2(x + (1.0 - _in(0.5 + 0.3 * minf(4.0, absf(d)))) * 260.0, MID_Y - CARD_H * 0.5 + d * (CARD_H + 5.0), 440.0 - x, CARD_H)
 
 static func _out(u: float) -> float:
 	return 1.0 - pow(1.0 - u, 3.0)
@@ -134,8 +184,12 @@ static func _out(u: float) -> float:
 func zone(gx: float, gy: float) -> String:
 	if leaving >= 0.0:
 		return ""
-	for b in [[BACK, "back"], [ADD, "add"], [RANDOM, "random"], [PLAY, "play"]]:
-		if b[0].has_point(Vector2(gx, gy)) and (done.is_empty() or b[1] == "play" or b[1] == "add"):
+	if not final_key.is_empty() and Fault.PIN.has_point(Vector2(gx, gy)):
+		return "pin"
+	if PLAY.has_point(Vector2(gx, gy)):
+		return "play"
+	for b in [[BACK, "back"], [SAVE_TOKEN, "save_token"], [RANDOM, "random"]]:
+		if not final_only and b[0].has_point(Vector2(gx, gy)) and (not continuing or b[1] == "save_token"):
 			return b[1]
 	if gy > 24.0 and gy < 226.0:
 		for i in range(maps.size()):
@@ -175,7 +229,7 @@ func draw_picture(g: Canvas2D, gfx: ArcadeGfx, seen: float, under: float = -1.0)
 	var z: float = 1.03 + 0.09 * (1.0 - _out(clampf(age / pace / 5.0, 0.0, 1.0)))
 	g.image_smoothing = true
 	for c in [[_was, 1.0], [maps[at], fresh]]: # the new one comes over the old one: the screen never goes dark
-		var tex: Texture2D = _tex(c[0]) if not str(c[0]).is_empty() else null
+		var tex: Texture2D = _tex(c[0]) if not str(c[0]).is_empty() and c[0] != final_key else null
 		if tex != null:
 			g.global_alpha = seen * float(c[1])
 			g.draw_image(tex, 200.0 - 228.0 * z, 128.0 - 128.0 * z, 456.0 * z, 256.0 * z)
@@ -183,6 +237,17 @@ func draw_picture(g: Canvas2D, gfx: ArcadeGfx, seen: float, under: float = -1.0)
 	g.global_alpha = maxf(seen, under) * 0.5
 	gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.WW, ArcadeGfx.H, "#0b0713")
 	g.global_alpha = 1.0
+	if on_final():
+		Fault.background(gfx, g, age, seen, calm)
+
+func _details(key: String) -> Dictionary:
+	return MapPack.info(key)
+
+func _position_label() -> String:
+	return "%d/%d" % [route_rank(), maps.size()]
+
+func route_rank() -> int:
+	return maps.size() if final_only else mini(played.size() + 1, maps.size())
 
 func draw(gfx: ArcadeGfx, g: Canvas2D, glow: float, card: Callable = Callable()) -> void:
 	var x0: float = -ArcadeGfx.SIDE
@@ -204,7 +269,9 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, glow: float, card: Callable = Callable())
 	g.global_alpha = 1.0
 	gfx.rect(x0, 22.0, wide, 1.0, PINK)
 	gfx.draw_text("CHOIX DE LA MAP" if done.is_empty() else "MAP SUIVANTE", 0.0, 6.0, "#ffffff", 2.0)
-	gfx.right("%d MAP%s" % [maps.size(), "S" if maps.size() > 1 else ""], 420.0, 8.0, PINK)
+	if not final_key.is_empty():
+		Fault.pin(gfx, g, age, final_ready, hot == "pin", calm)
+	gfx.right(_position_label(), 420.0, 8.0, PINK)
 	g.restore()
 	var landed: float = clampf((age / pace - CARD_OUT * 0.75) / (CARD_OUT * 0.25), 0.0, 1.0) # his face, where the card has thrown it
 	if landed > 0.0:
@@ -220,14 +287,36 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, glow: float, card: Callable = Callable())
 	g.global_alpha = 0.92
 	gfx.rect(x0, 236.0, wide, 20.0, "#140d22")
 	g.global_alpha = 1.0
-	if done.is_empty(): # else there is no way back
+	if not continuing: # else there is no way back
 		_button(gfx, g, BACK, "RETOUR", "#c2185b" if hot != "back" else PINK, "back")
-	_button(gfx, g, ADD, "+ AJOUTER", "#2b2142" if hot != "add" else "#4a3a70", "add")
-	if done.is_empty():
+	if final_only:
+		gfx.draw_text("19/19  //  SYS_404", -8.0, 244.0, "#ff4466")
+	else:
+		var tok_lbl: String
+		var tok_col: String
+		match token_mode:
+			"save":
+				tok_lbl = "JETON SAVE (%d)" % token_count
+				tok_col = "#0d6d7a" if hot != "save_token" else "#16a6ba"
+			"saved":
+				tok_lbl = "SAVE ACTIF"
+				tok_col = "#1a4a38"
+			"load":
+				tok_lbl = "CHARGER SAVE"
+				tok_col = "#8f5f10" if hot != "save_token" else "#c9891a"
+			_:
+				tok_lbl = "JETON SAVE (0)"
+				tok_col = "#221a36"
+		_button(gfx, g, SAVE_TOKEN, tok_lbl, tok_col, "save_token")
+	if not continuing:
 		_button(gfx, g, RANDOM, "HASARD", "#2b2142" if hot != "random" else "#4a3a70", "random")
 	g.restore()
 	g.save()
 	g.translateXY(130.0 * (1.0 - _in(1.5, 1.0)), 0.0)
+	if on_final():
+		Fault.play(gfx, g, age, final_ready and age >= 0.40, hot == "play", calm)
+		g.restore()
+		return
 	_lean(g, PLAY.position.x, PLAY.position.y, PLAY.size.x + 20.0, PLAY.size.y, "#ffffff" if hot == "play" else PINK, 9.0)
 	gfx.mid("JOUER", 384.0, PLAY.position.y + 10.0, "#0b0713" if hot == "play" else "#ffffff", 2.0)
 	g.restore()
@@ -237,7 +326,10 @@ func _button(gfx: ArcadeGfx, g: Canvas2D, b: Rect2, t: String, c: String, _z: St
 	gfx.mid(t, b.get_center().x + 3.0, b.position.y + 7.0, "#ffffff")
 
 func _draw_map(gfx: ArcadeGfx, g: Canvas2D) -> void:
-	var m: Dictionary = MapPack.info(maps[at])
+	if on_final():
+		Fault.details(gfx, g, age, final_ready, calm)
+		return
+	var m: Dictionary = _details(maps[at])
 	var shade: float = _in(0.5, 1.5)
 	for i in range(8): # darker under the text
 		g.global_alpha = 0.16 * shade
@@ -289,7 +381,10 @@ func _draw_list(gfx: ArcadeGfx, g: Canvas2D, glow: float) -> void:
 		if b.end.y < 20.0 or b.position.y > 238.0:
 			continue
 		var on: bool = i == at
-		var m: Dictionary = MapPack.info(maps[i])
+		if maps[i] == final_key:
+			Fault.card(gfx, g, b, age, final_ready, on or hot == "map%d" % i, calm)
+			continue
+		var m: Dictionary = _details(maps[i])
 		var x: float = b.position.x
 		var y: float = b.position.y
 		if on: # it breathes slowly with the bass: on every beat, it blinked
@@ -319,7 +414,7 @@ func _draw_list(gfx: ArcadeGfx, g: Canvas2D, glow: float) -> void:
 		gfx.draw_raw_text(_cut(gfx, str(m["title"]), w), tx + 3.0, y + 5.0, "#ffffff")
 		gfx.draw_raw_text(_cut(gfx, str(m["artist"]), w), tx + 1.0, y + 15.0, "#b8a8dc")
 		gfx.draw_raw_text(_cut(gfx, str(m["diff"]), w), tx - 1.0, y + 25.0, "#ffd36b" if on else "#8d7cb8")
-		if maps[i] == done:
+		if is_locked(maps[i]):
 			g.global_alpha = 0.72
 			_lean(g, x, y, b.size.x + 20.0, CARD_H, "#0b0713")
 			g.global_alpha = 1.0

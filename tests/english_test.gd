@@ -45,7 +45,10 @@ func _init() -> void:
 			for line in v[who][w]:
 				for x in words(str(line)): if x in ["LE","LES","UNE","DES","EST","PAS","TON","TES","POUR","AVEC","TU","SANS","DANS"]: bad += 1; printerr("FRENCH JOKE: ", who, " ", line); break
 	for f in ["suno_songs", "suno_tubes"]:
-		var songs: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/%s.json" % f))
+		var fp: String = "res://assets/data/%s.json" % f
+		if not FileAccess.file_exists(fp):
+			continue
+		var songs: Variant = JSON.parse_string(FileAccess.get_file_as_string(fp))
 		for k in songs if songs is Dictionary else {}:
 			var p: String = str(songs[k].get("p", "")) if songs[k] is Dictionary else ""
 			if not p.is_empty() and not PongLocale._en_dict.has(p):

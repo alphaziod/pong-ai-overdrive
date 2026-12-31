@@ -95,24 +95,25 @@ func _ready() -> void:
 			testing = true
 			api = "http://127.0.0.1:%d/latest" % port
 			files_at = "http://127.0.0.1:%d/" % port
-	if not OS.has_feature("template") or own_build() or (DisplayServer.get_name() == "headless" and not testing):
+	if (DisplayServer.get_name() == "headless" and not testing) or not ASSETS.has(OS.get_name()):
 		return
-	target = running_file()
-	for tail in [".old", ".part"]:
-		if not target.is_empty() and FileAccess.file_exists(target + tail):
-			DirAccess.remove_absolute(target + tail)
+	if OS.has_feature("template") and not own_build():
+		target = running_file()
+		for tail in [".old", ".part"]:
+			if not target.is_empty() and FileAccess.file_exists(target + tail):
+				DirAccess.remove_absolute(target + tail)
 	check()
 
 func has_update() -> bool:
 	return state in ["found", "load", "verify", "ready", "error"]
 
 func visible() -> bool:
-	return has_update() or (not own_build() and OS.has_feature("template") and ASSETS.has(OS.get_name()))
+	return has_update() or ASSETS.has(OS.get_name())
 
 func label(english: bool) -> String:
 	match state:
-		"found": return ("UPDATE V%s" if english else "MAJ V%s") % found["version"]
-		"load": return ("UPDATING %d %%" if english else "MAJ %d %%") % roundi(progress() * 100.0)
+		"found": return ("UPDATE V%s" if english else "METTRE A JOUR V%s") % found["version"]
+		"load": return ("DOWNLOADING %d %%" if english else "TELECHARGEMENT %d %%") % roundi(progress() * 100.0)
 		"verify": return "VERIFYING..." if english else "VERIF SHA256..."
 		"ready": return "UPDATE READY!" if english else "MAJ PRETE !"
 		"error": return "UPDATE FAILED" if english else "MAJ ECHOUEE"
@@ -121,8 +122,14 @@ func label(english: bool) -> String:
 			if _flash_ok > 0.0:
 				return ("UP TO DATE V%s" if english else "A JOUR V%s") % version()
 			var tag: String = os_badge()
-			return "V%s - %s" % [version(), tag] if not tag.is_empty() else "V%s" % version()
+			var pfx: String = "UPDATE" if english else "MAJ"
+			return "%s V%s (%s)" % [pfx, version(), tag] if not tag.is_empty() else "%s V%s" % [pfx, version()]
 	return ""
+
+func short_label(english: bool) -> String:
+	if _flash_ok > 0.0 or state not in ["current", "off"]:
+		return label(english)
+	return ("%s V%s" % ["UPD" if english else "MAJ", version()])
 
 func sublabel(english: bool) -> String:
 	var tag: String = os_badge()
@@ -141,7 +148,7 @@ func progress() -> float:
 func check(manual: bool = false) -> void:
 	if state in ["check", "load", "verify", "ready"]:
 		return
-	if own_build() and not testing:
+	if DisplayServer.get_name() == "headless" and not testing:
 		return
 	_manual = manual
 	_recheck_t = 0.0
@@ -175,6 +182,8 @@ func set_auto(on: bool) -> void:
 
 # Only where the file can be replaced: otherwise the button stays, and the page of the release never opens by itself.
 func _by_itself() -> void:
+	if own_build() and not testing:
+		return
 	if state != "found" or not _can_write():
 		return
 	_alone = true
@@ -204,8 +213,8 @@ func _can_write() -> bool:
 	return true
 
 func _download() -> void:
-	# Started outside AppImage or from a read-only folder: open the direct OS binary download URL directly.
-	if not _can_write():
+	# Owner's local build never overwrites itself; read-only / non-AppImage opens the direct OS download URL.
+	if (own_build() and not testing) or not _can_write():
 		OS.shell_open(str(found.get("url", PAGE)))
 		return
 	state = "load"

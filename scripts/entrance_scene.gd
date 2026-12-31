@@ -1,7 +1,8 @@
 class_name EntranceScene
 extends RefCounted
 
-# Every boss walks in big, before the match: face, name, title, a joke. One landing per beat, 3 s, a click skips it.
+# Every boss and sub-boss walks in big before the match: face, name, title, and a joke.
+# Entrance animations are locked against skipping/quitting to preserve atmosphere and honor every boss.
 # The first boss of a run lands on the drop of its own song.
 
 const BEAT: float = OverdriveFight.SHOW / 8.0
@@ -83,8 +84,8 @@ static func draw(r: PongArenaRenderer, fight: OverdriveFight, now: float, leave:
 
 	# Name and title, from the left.
 	var away: float = -300.0 * out
-	var badge: String = ("PRO  -  " if fight.pro else "") + ("TEST" if fight.beta else "BOSS %d / %d" % [fight.boss_round + 1, fight.order_ids.size()])
-	gfx.draw_text(badge, 14.0 + away, 22.0, ArcadeGfx.P["sun"], 2.0, "#05060f")
+	var badge: String = ("MODE EXTRA  -  %d PV" % fight.limit(0)) if fight.extra_rush else (("PRO  -  " if fight.pro else "") + ("TEST" if fight.beta else "BOSS %d / %d" % [fight.boss_round + 1, fight.order_ids.size()]))
+	gfx.draw_text(badge, 14.0 + away, 22.0, "#00eeff" if fight.extra_rush else ArcadeGfx.P["sun"], 2.0, "#05060f")
 	gfx.draw_text("MUSIQUE : " + MusicBank.title_of(fight.song_name), 14.0 + away, 40.0, ArcadeGfx.P["muted"])
 	var named: float = t - BEAT
 	if named >= 0.0:

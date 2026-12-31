@@ -22,6 +22,9 @@ const N: Dictionary = {
 }
 const RAINBOW: Array[String] = ["#35e0ff", "#7b4dff", "#ff3fa4"]
 
+# Token cost to permanently unlock each special paid boss (Mapperatorinator, Suno) in the Shop.
+const PAID_BOSS_COST: int = 30000
+
 # arcade.js:8-30
 const AIS: Array[Dictionary] = [
 	{"id": "claude", "name": "CLAUDE", "col": "#d97757"},
@@ -44,7 +47,7 @@ const AIS: Array[Dictionary] = [
 	{"id": "hunyuan", "name": "HUNYUAN", "col": "#ffd34d"},
 	{"id": "nova", "name": "NOVA", "col": "#e0489a"},
 	{"id": "rwkv", "name": "RWKV", "col": "#8f7bff"},
-	{"id": "mapper", "name": "MAPPERATORINATOR", "col": "#ff66ab", "paid": 10000},
+	{"id": "mapper", "name": "MAPPERATORINATOR", "col": "#ff66ab", "paid": PAID_BOSS_COST},
 ]
 
 # arcade.js:287-293

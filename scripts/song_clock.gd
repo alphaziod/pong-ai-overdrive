@@ -26,6 +26,7 @@ var previous_raw: float = -1.0
 var smooth_time: float = 0.0
 var last_ticks_usec: int = -1
 var started: bool = false
+var _heard_net_floor: float = -INF
 
 func _init(audio_player: AudioStreamPlayer, start: float, end: float, user_offset_ms: float = 0.0) -> void:
 	player = audio_player
@@ -44,6 +45,7 @@ func reset() -> void:
 	smooth_time = 0.0
 	last_ticks_usec = -1
 	started = false
+	_heard_net_floor = -INF
 
 func _apply_offset(t: float) -> float:
 	if offset_ms == 0.0:
@@ -74,7 +76,7 @@ func sample_at(now_usec: int, pos: float, playing: bool, paused: bool) -> float:
 				audio_pos += loop_length
 		smooth_time = maxf(smooth_time, audio_pos)
 		return _apply_offset(smooth_time)
-	var predicted: float = smooth_time + dt
+	var predicted: float = smooth_time + dt * (player.pitch_scale if player != null else 1.0)
 	var error: float = audio_pos - predicted
 	if error > RESYNC_GAP:
 		smooth_time = audio_pos
@@ -95,14 +97,23 @@ func sample() -> float:
 	else: # over LATENCY_TAU seconds: 2 % at each picture was ten times faster at 240 fps, and the circles went back and forth
 		var dt: float = clampf(float(Time.get_ticks_usec() - last_ticks_usec) / 1000000.0, 0.0, FREEZE_DT) if last_ticks_usec >= 0 else 0.0
 		avg_latency = lerpf(avg_latency, latency, 1.0 - exp(-dt / LATENCY_TAU))
-	return sample_at(Time.get_ticks_usec(), playback, player.playing, player.stream_paused)
+	var mixed := playback + clampf(since_mix, 0.0, FREEZE_DT) * player.pitch_scale
+	var res := sample_at(Time.get_ticks_usec(), mixed, player.playing, player.stream_paused)
+	if started and player.playing and not player.stream_paused:
+		# Why: prevents upward driver latency spikes from ever stepping heard_time() backwards mid-stream.
+		_heard_net_floor = maxf(_heard_net_floor, smooth_time - avg_latency)
+	return res
 
 func heard_time() -> float:
-	return maxf(0.0, smooth_time - avg_latency + offset_ms * 0.001)
+	var net_t: float = maxf(_heard_net_floor, smooth_time - avg_latency) if _heard_net_floor > -1e8 else (smooth_time - avg_latency)
+	return maxf(0.0, net_t + offset_ms * 0.001)
 
 # Exact heard time at the current microsecond (for _unhandled_input clicks arriving between _process ticks).
 func heard_time_now() -> float:
 	var extra: float = 0.0
 	if started and last_ticks_usec >= 0 and (player == null or (player.playing and not player.stream_paused)):
 		extra = clampf(float(Time.get_ticks_usec() - last_ticks_usec) / 1000000.0, 0.0, FREEZE_DT)
-	return maxf(0.0, smooth_time + extra - avg_latency + offset_ms * 0.001)
+	if player != null:
+		extra *= player.pitch_scale
+	var base_net: float = maxf(_heard_net_floor, smooth_time - avg_latency) if _heard_net_floor > -1e8 else (smooth_time - avg_latency)
+	return maxf(0.0, base_net + extra + offset_ms * 0.001)

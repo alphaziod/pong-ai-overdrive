@@ -25,7 +25,7 @@ const LOOPS: Dictionary = {
 	"fate": [7.0, 134.059],
 	"decay": [7.0, 138.252],
 	"protocol": [7.0, 108.475],
-	"move": [9.336000, 49.624333, 30.675],
+	"move": [9.346000, 48.894119, 30.675],
 	"tubephonk": [10.638458, 65.107313],
 	"tubebrphonk": [10.588229, 67.058792],
 	"tubeakato": [10.464896, 55.115125],
@@ -107,7 +107,7 @@ const TUNES: Dictionary = {
 # Loudness and EQ are baked in the files by tools/master_music.py: bosses -14 LUFS, menu -16.5.
 # The free tracks (pong, snake) keep their own level.
 const FREE_DB: float = 5.0
-const LEVEL_DB: float = -2.5
+const LEVEL_DB: float = -3.0 # Clean -18.5 LUFS music bed leaving 9 dB of crisp headroom for hitsounds, SFX & voice
 # The growl of Bass Roar is 5 dB under its drop in the file: the click on OVERDRIVE needs it to scream.
 const GROWL_DB: float = 1.5
 const SHOP_DB: float = -3.0
@@ -122,7 +122,9 @@ const BEATS: Dictionary = {
 var player: AudioStreamPlayer
 var clock: SongClock
 var current_song: String = ""
+var playing_map: String = ""
 var song_db: float = 0.0
+var _supplied_song: bool = false
 var current_loop_start: float = 0.0
 var current_loop_end: float = 0.0
 var muted: bool = false
@@ -138,6 +140,7 @@ var _brake: float = -1.0
 var _rate: float = 1.0
 var _muffle: float = 18000.0
 var rate_target: float = 1.0
+var transition_rate: float = 1.0
 var muffled: bool = false
 var loader_fade: float = 1.0
 var _filter: AudioEffectLowPassFilter
@@ -147,7 +150,7 @@ var _mix_t: float = 0.0
 
 # The song of Mapperatorinator is the one of the map that is chosen.
 static func loop_of(song_name: String) -> Array:
-	if song_name == "move" and MapPack.current != "make-a-move":
+	if song_name == "move":
 		var m: Dictionary = MapPack.info()
 		return [m["from"], m["end"], m["drop"]]
 	return LOOPS[song_name]
@@ -167,7 +170,7 @@ static func opening(song_name: String) -> float:
 	return maxf(0.0, cue(song_name) - (cue("roar") - entry("roar")))
 
 static func title_of(song_name: String) -> String:
-	if song_name == "move" and MapPack.current != "make-a-move":
+	if song_name == "move":
 		return ("%s - %s" % [MapPack.info()["artist"], MapPack.info()["title"]]).to_upper()
 	return str(TUNES.get(song_name, "OF FAR DIFFERENT NATURE"))
 
@@ -229,7 +232,7 @@ func _setup_buses() -> void:
 		AudioServer.set_bus_send(at, "Master")
 		AudioServer.add_bus_effect(at, AudioEffectLowPassFilter.new())
 		var limiter := AudioEffectHardLimiter.new()
-		limiter.ceiling_db = -1.0
+		limiter.ceiling_db = -0.5 # Transparent broadcast safety ceiling on Master
 		AudioServer.add_bus_effect(0, limiter)
 	if AudioServer.get_bus_effect_count(at) < 2:
 		var ear := AudioEffectSpectrumAnalyzer.new()
@@ -247,11 +250,12 @@ func _setup_buses() -> void:
 
 # The file ends exactly on the loop end, so the engine loops it to the sample, without any seek.
 func _load_stream(song_name: String) -> AudioStream:
+	# "move" names 20 different tracks. MapPack owns their cache and their sample cuts.
+	if song_name == "move":
+		return MapPack.stream()
 	if _streams.has(song_name):
 		return _streams[song_name]
 	var path: String = "res://assets/music/%s.ogg" % song_name
-	if song_name == "move" and not MapPack.bundled():
-		return MapPack.stream()
 	if not ResourceLoader.exists(path):
 		return null
 	var ogg := load(path) as AudioStreamOggVorbis
@@ -262,9 +266,6 @@ func _load_stream(song_name: String) -> AudioStream:
 	_streams[song_name] = ogg
 	return ogg
 
-func forget(song_name: String) -> void:
-	_streams.erase(song_name)
-
 func preload_song(song_name: String) -> void:
 	_load_stream(song_name)
 
@@ -274,7 +275,8 @@ func base_db_for(song_name: String) -> float:
 	if _growl != null and _growl.playing:
 		return -80.0
 	var growl: bool = song_name == "roar" and player != null and player.playing and player.get_playback_position() < cue("roar")
-	return LEVEL_DB + song_db + (GROWL_DB if growl else 0.0) + (0.0 if LOOPS.has(song_name) else FREE_DB) + linear_to_db(master_vol * master_vol)
+	# Why: FREE_DB (+5 dB) compensates only bundled unmastered normal-Pong/Snake loops; supplied beatmap tracks manage their own studio song_db.
+	return LEVEL_DB + song_db + (GROWL_DB if growl else 0.0) + (0.0 if (LOOPS.has(song_name) or _supplied_song) else FREE_DB) + linear_to_db(master_vol * master_vol)
 
 # Shop and menu, both near 144 BPM: the old song sinks behind a filter while the new one climbs,
 # and its drop lands on a beat of the old one.
@@ -301,10 +303,11 @@ static func _next_half_bar(song_name: String, from: float) -> float:
 	var two_beats: float = span / roundf(span / (float(at[1]) - float(at[0])) * 8.0)
 	return float(at[i]) + ceilf((from - float(at[i])) / two_beats) * two_beats
 
-func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = false, extra_db: float = 0.0) -> void:
-	if song_name == current_song and not force_restart and player.playing:
+func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = false, extra_db: float = 0.0, supplied: AudioStream = null) -> void:
+	var map_key := MapPack.current if song_name == "move" else ""
+	if song_name == current_song and playing_map == map_key and not force_restart and player.playing:
 		return
-	var stream: AudioStream = _load_stream(song_name)
+	var stream: AudioStream = supplied if supplied != null else _load_stream(song_name)
 	if stream == null:
 		return
 	if player.playing and not player.stream_paused:
@@ -320,8 +323,17 @@ func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = f
 	_tape.clear()
 	_back.stop()
 	current_song = song_name
+	playing_map = map_key
 	song_db = extra_db
-	if LOOPS.has(song_name):
+	_supplied_song = supplied != null
+	if supplied is AudioStreamWAV and supplied.loop_mode == AudioStreamWAV.LOOP_FORWARD:
+		current_loop_start = float(supplied.loop_begin) / supplied.mix_rate
+		current_loop_end = float(supplied.loop_end) / supplied.mix_rate
+	elif supplied != null or (song_name == "move" and bool(MapPack.info().get("final_boss", false))):
+		# Stage 20 never loops: disable SongClock loop wrap so the closing outro plays naturally to the end.
+		current_loop_start = 0.0
+		current_loop_end = 0.0
+	elif LOOPS.has(song_name):
 		current_loop_start = float(loop_of(song_name)[0])
 		current_loop_end = float(loop_of(song_name)[1])
 	else:
@@ -335,6 +347,8 @@ func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = f
 	_fade_time = 0.06 if clean_handoff else (0.7 if LOOPS.has(song_name) else 0.4)
 	if from_sec > 0.0 and (from_sec == cue(song_name) or song_name == "roar"):
 		_fade_time = 0.04 # menu, shop, start of a run: it hits at once
+	elif song_name == "move" and from_sec <= 0.05 and bool(MapPack.info().get("final_boss", false)):
+		_fade_time = 0.04 # Stage 20 0:00 has a silent 0.45s pre-roll into an immediate pickup riser
 	if clean_handoff:
 		_muffle = 18000.0
 		if _filter != null:
@@ -343,6 +357,7 @@ func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = f
 	_brake = -1.0
 	_rate = 1.0
 	rate_target = 1.0
+	transition_rate = 1.0
 	player.stream = stream
 	player.stream_paused = false
 	player.pitch_scale = 1.0
@@ -373,15 +388,23 @@ const REWIND_RATE: float = 2.0 # it is read twice as coarse, it goes by fast
 var _tape: Dictionary = {}
 var _back: AudioStreamPlayer
 
-func tape(stop: float, to: float = 0.0, long: float = 0.0) -> void:
-	if not player.playing or _brake >= 0.0:
+func tape(stop: float, to: float, long: float) -> void:
+	if _brake >= 0.0:
 		return
-	_tape = {"t": 0.0, "stop": stop, "hand": 0.0, "for": long}
-	if long > 0.0 and player.stream != null:
-		var from: float = minf(maxf(player.get_playback_position(), to + REWIND), current_loop_end - 0.1)
-		var reader: AudioStreamPlayback = player.stream.instantiate_playback()
-		reader.start(to)
-		_tape.merge({"reader": reader, "left": maxi(1, int((from - to) * AudioServer.get_mix_rate() / REWIND_RATE)), "raw": PackedVector2Array(), "pcm": PackedByteArray(), "n": 0})
+	var stream: AudioStream = player.stream if player.stream != null else _load_stream(current_song)
+	if stream == null:
+		return
+	_back.stop()
+	_tape = {"t": 0.0, "stop": maxf(0.0, stop), "hand": 0.0, "for": maxf(0.1, long)}
+	if long > 0.0:
+		var stream_end: float = maxf(2.0, (current_loop_end if current_loop_end > 0.5 else stream.get_length()) - 0.1)
+		var pos: float = player.get_playback_position() if player.playing else to
+		var span: float = clampf(maxf(pos - to, REWIND), 2.0, minf(REWIND, stream_end))
+		var read_from: float = clampf(to, 0.0, maxf(0.0, stream_end - span))
+		var read_to: float = minf(stream_end, read_from + span)
+		var reader: AudioStreamPlayback = stream.instantiate_playback()
+		reader.start(read_from)
+		_tape.merge({"reader": reader, "left": maxi(64, int((read_to - read_from) * AudioServer.get_mix_rate() / REWIND_RATE)), "raw": PackedVector2Array(), "pcm": PackedByteArray(), "n": 0})
 
 # True once the piece is ready. all: no time left, the rest at once.
 func _make_rewind(all: bool) -> bool:
@@ -423,9 +446,9 @@ func _make_rewind(all: bool) -> bool:
 
 func _run_tape(delta: float) -> void:
 	_tape["t"] = float(_tape["t"]) + delta
-	var stop_at: float = _tape["stop"]
-	if float(_tape["t"]) < stop_at:
-		var v: float = clampf(float(_tape["t"]) / (stop_at * 0.75), 0.0, 1.0)
+	var stop_at: float = float(_tape["stop"])
+	if stop_at > 0.0 and float(_tape["t"]) < stop_at:
+		var v: float = clampf(float(_tape["t"]) / maxf(0.05, stop_at * 0.75), 0.0, 1.0)
 		player.pitch_scale = maxf(0.2, 1.0 - v)
 		fade = 1.0 - v
 		if not _tape.has("ready"):
@@ -435,16 +458,23 @@ func _run_tape(delta: float) -> void:
 	fade = 0.0
 	if _tape.has("reader") and not _tape.has("on"):
 		if not _tape.has("ready"):
-			_make_rewind(true)
-		var piece := AudioStreamWAV.new()
-		piece.format = AudioStreamWAV.FORMAT_16_BITS
-		piece.mix_rate = int(AudioServer.get_mix_rate() / REWIND_RATE)
-		piece.data = _tape["pcm"]
+			# Build incrementally so stop_at == 0.0 (S20 switches) never freezes a frame decoding 14s synchronously.
+			var finish_now: bool = stop_at > 0.0 or float(_tape["t"]) >= 0.18
+			if _make_rewind(finish_now):
+				_tape["ready"] = true
+			elif not finish_now:
+				return
+		var pcm: PackedByteArray = _tape.get("pcm", PackedByteArray())
 		_tape.erase("raw")
 		_tape["on"] = true
-		_back.stream = piece
-		_back.volume_db = -80.0
-		_back.play()
+		if pcm.size() >= 16:
+			var piece := AudioStreamWAV.new()
+			piece.format = AudioStreamWAV.FORMAT_16_BITS
+			piece.mix_rate = int(AudioServer.get_mix_rate() / REWIND_RATE)
+			piece.data = pcm
+			_back.stream = piece
+			_back.volume_db = -80.0
+			_back.play()
 	var goal: float = 0.35 + 0.75 * clampf(float(_tape["hand"]) / 3.0, 0.0, 1.0)
 	_tape["loud"] = lerpf(float(_tape.get("loud", 0.35)), goal, 1.0 - exp(-delta / 0.08))
 	_back.volume_db = maxf(-80.0, base_db_for(current_song) + linear_to_db(float(_tape["loud"])))
@@ -455,9 +485,12 @@ func tape_hand(hand: float) -> void: # turns per second
 		_tape["hand"] = hand
 
 func tape_end(to: float) -> void:
-	if not _tape.is_empty() and player.playing:
-		play_song(current_song, to, true, song_db)
+	_back.stop()
+	if not _tape.is_empty() and not current_song.is_empty():
+		play_song(current_song, maxf(0.0, to), true, song_db)
 		_fade_time = 0.04
+	else:
+		_tape.clear()
 
 # K.O.: the record slows down and dies (audio.js brake()).
 func brake() -> void:
@@ -512,7 +545,7 @@ func _process(delta: float) -> void:
 	else:
 		fade = minf(1.0, fade + delta / _fade_time)
 		_rate = lerpf(_rate, rate_target, 1.0 - exp(-delta / 0.2))
-		player.pitch_scale = _rate
+		player.pitch_scale = _rate * transition_rate
 	var target_muffle: float = 1500.0 if muffled else lerpf(1600.0, 18000.0, loader_fade)
 	_muffle = lerpf(_muffle, target_muffle, 1.0 - exp(-delta / (0.1 if loader_fade < 0.99 else 0.2)))
 	_filter.cutoff_hz = _muffle
@@ -520,8 +553,11 @@ func _process(delta: float) -> void:
 func stop_song() -> void:
 	loader_fade = 1.0
 	_tape.clear()
+	_back.stop()
 	player.stop()
 	current_song = ""
+	playing_map = ""
+	_supplied_song = false
 	_growl.stop()
 
 func set_offset_ms(ms: float) -> void:
@@ -530,8 +566,11 @@ func set_offset_ms(ms: float) -> void:
 		clock.offset_ms = ms
 
 func set_paused(is_paused: bool) -> void:
+	if not is_paused and player.stream_paused and clock != null and clock.started:
+		clock.last_ticks_usec = Time.get_ticks_usec()
 	player.stream_paused = is_paused
 	_growl.stream_paused = is_paused
+	_back.stream_paused = is_paused
 
 func sample_time() -> float:
 	return clock.sample() if clock != null else 0.0
