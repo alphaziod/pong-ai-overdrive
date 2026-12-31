@@ -6,7 +6,7 @@
 
 This is Pong. Two paddles, one ball, 1972 technology.
 Except the other paddle is an AI, it cheats, and it is proud of it.
-There are **20 of them**. Yes, it got out of hand. No, nobody stopped me.
+There are **20+ of them**, an **osu! Mode Extra Boss Rush**, **423 collectible `-chan` cards**, and an **AI Lore page** roasting all of them. Yes, it got out of hand. No, nobody stopped me.
 
 ## What is wrong with this game
 
@@ -17,8 +17,16 @@ There are **20 of them**. Yes, it got out of hand. No, nobody stopped me.
 - **Qwen** presses CTRL+Z on your best shots, then forces an update on you in the middle of a rally.
 - **Kimi** squeezes the arena in a hydraulic press and lets a ghost throw the ball back.
 - **LongCat** is a long cat. That is the whole joke. It works.
+- **Claude** rotates the entire arena live mid-rally and sends sub-agents to hold the court.
+- **Mapperatorinator** turns Pong into a full **Mode Extra osu! Boss Rush** (`100 HP/map`, up to `2,000 HP`, `1,000,000` osu!lazer-style score per map, `OD 9.4`, 1 save token per run, and hidden secrets if you survive).
 
-And thirteen more, all just as reasonable.
+And a dozen more, all just as reasonable.
+
+## What else is inside
+
+- **423 Collectible `-chan` Cards**: **OS** (165), **AI** (97), **SOFT** (93), and **TECH** (68), all pulled from one unified booster pack across **4 rarity tiers** with live animated visual filters (**C** Commune, **R** Rare, **UR** Ultra Rare, and **UP** Ultra Prismatic). Browse them in a scrollable, filterable Collection with full-screen zoom.
+- **AI Lore (`H : AI LORE`)**: 22 bilingual dossiers (FR + EN) mixing real AI history, why each boss cheats the way it does, absurd weaknesses, and clickable boss quotes.
+- **Shop & Cosmetics**: boosters for cards, Arch-chan icons, custom paddles, and animated nickname styles — plus **120+ achievements** and **Overdrive Full Cheat (PRO)** for double-cheat chaos.
 
 ## ⚠️ Balancing in progress
 
@@ -37,28 +45,30 @@ From the [latest release](https://github.com/alphaziod/pong-ai-overdrive/release
 
 Windows may say it does not know this program. Fair enough: the exe is not signed.
 
-**Updates:** when a new version is out, a button shows up in the menu. One click downloads it, checks it and restarts the game. At startup the game only asks GitHub for the latest version number, and nothing is downloaded before you click.
+**1-Click Updates:** when a new version is out, a glowing button shows up at the top of the menu (`LINUX` / `WIN`). One click downloads it, verifies the SHA-256 checksum, replaces the binary, and restarts automatically. At startup the game only checks GitHub for the latest version number, and nothing is downloaded before you click.
 
-## Unlock Mapperatorinator
+## Unlock Mapperatorinator (Mode Extra)
 
-Mapperatorinator is a bonus boss unlocked with an external `.zip` pack (not bundled in the game). Add it once:
+Mapperatorinator is a bonus Mode Extra Boss Rush unlocked with an external `.zip` pack (not bundled in the game). Add it once:
 
-1. Beat the 5 levels of normal Pong. The pink button **UNLOCK MAPPERATORINATOR** shows up on the menu.
+1. Beat the 5 levels of normal Pong. The pink button **UNLOCK MAPPERATORINATOR** shows up at the top-left of the menu.
 2. Click it, then **DOWNLOAD THE .ZIP**: it opens the [MEGA page](https://mega.nz/folder/xi8lhQiB#NgLHp2psbKlw_rgboI8oaw). Download `Pong Overdrive.zip` and do not unzip it.
 3. Drop the `.zip` on the game window, or click **CHOOSE THE FILE**.
-4. The pink button now starts Mapperatorinator.
+4. Clicking **LAUNCH MAPPERATORINATOR** (or **Mode Extra**) opens the Mode Extra confirmation terminal to start the real Boss Rush (`100 HP/map`, `2,000 HP` total, `1M/map` scoring, `1` save token per run, and hidden secrets).
 
-The game only accepts the latest `.zip`. If it refuses yours or asks to update, download `Pong Overdrive.zip` again. This fight is free: no tokens, no achievements, no lost progress.
+The game only accepts the latest `.zip`. If it refuses yours or asks to update, download `Pong Overdrive.zip` again.
 
 ## Controls
 
 | | |
 |---|---|
-| Move | mouse |
-| Smash | **Space** |
+| Move | Mouse |
+| Smash / Action | **Space** (rebindable in Settings) |
 | Pause | Escape |
-| Full screen | F |
+| Full screen | F / F11 |
 | Français / English | L |
+| Shop / Collection / AI Lore | B / C / H |
+| Mode Extra / Achievements / Settings | E / S / R |
 
 ## From source
 
