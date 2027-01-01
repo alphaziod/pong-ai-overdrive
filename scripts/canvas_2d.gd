@@ -539,6 +539,27 @@ func stroke_round_polyline(pts: PackedVector2Array, width: float, col_val: Varia
 	for pt in xpts:
 		RenderingServer.canvas_item_add_circle(rid, pt, r, col)
 
+# X scale of the current matrix, to keep stroke and ribbon widths consistent under widen().
+func current_scale() -> float:
+	return maxf(0.01, absf(_xform.get_scale().x))
+
+# Applies the current matrix to a local point (canvas coordinates).
+func to_canvas(v: Vector2) -> Vector2:
+	return _xform * v
+
+# Filled mesh from canvas-space points, per-vertex colours, triangle indices.
+func fill_mesh(points: PackedVector2Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+	if indices.is_empty() or points.is_empty() or colors.size() != points.size() or global_alpha <= 0.0005:
+		return
+	var rid: RID = _ensure_rid(false)
+	var cols := PackedColorArray()
+	cols.resize(colors.size())
+	var ga: float = clampf(global_alpha, 0.0, 1.0)
+	for i in range(colors.size()):
+		var c: Color = colors[i]
+		cols[i] = Color(c.r, c.g, c.b, c.a * ga)
+	RenderingServer.canvas_item_add_triangle_array(rid, indices, points, cols)
+
 func fill_rect(x: float, y: float, w: float, h: float) -> void:
 	if w <= 0.0 or h <= 0.0:
 		return

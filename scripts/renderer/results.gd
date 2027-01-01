@@ -101,6 +101,126 @@ static func draw_verdict(view: PongArenaRenderer, t: String, c: String, k: float
 	view.gfx.mid(t, 200.0, 109.0, c, 5.0, "#000000")
 	g.global_alpha = 1.0
 
+# ---------- Death screen (V2-B03): cause of the last PV, almost summary, rematch prompt ----------
+
+static func _tr(locale: PongLocale, s: String) -> String:
+	return locale.tr_str(s) if locale != null else s
+
+static func death_save(view: PongArenaRenderer) -> SaveData:
+	if view.fight != null and view.fight.save_data != null:
+		return view.fight.save_data
+	if view.game != null:
+		var s: Variant = view.game.get("save")
+		if s is SaveData:
+			return s as SaveData
+	return null
+
+# What the death screen offers: "rematch" with hearts left, "checkpoint" at 0 hearts (run lost),
+# "menu" for a beta boss or a boss test, "" when it is not a death screen. Never "rematch" at 0 hearts (owner rule).
+static func death_action(view: PongArenaRenderer) -> String:
+	var f: OverdriveFight = view.fight
+	if f == null or not f.boss or f.auto:
+		return ""
+	if f.falling and f.hearts > 0:
+		return "rematch"
+	if f.falling or f.outcome == "lose":
+		return "menu" if (f.beta or not f.run_mode) else "checkpoint"
+	return ""
+
+static func death_rematch_allowed(view: PongArenaRenderer) -> bool:
+	return death_action(view) == "rematch"
+
+# Boss number the existing saved-course resume opens (setup_run resumes at save.course_at).
+static func death_resume_boss(view: PongArenaRenderer) -> int:
+	if death_action(view) != "checkpoint" or view.fight.pro or view.fight.own_course:
+		return 1
+	var s: SaveData = death_save(view)
+	if s == null or s.course_at <= 0 or s.course_order.is_empty():
+		return 1
+	return clampi(s.course_at + 1, 1, s.course_order.size())
+
+static func death_cause_label(view: PongArenaRenderer, english: bool = false) -> String:
+	var id: String = view.fight.last_death_cause() if view.fight != null else ""
+	return DeathCause.label(id, english)
+
+# Best tricks survived against this boss (the record after death_record()).
+static func death_record_tricks(view: PongArenaRenderer) -> int:
+	var tricks: int = int(view.fight.death_summary().get("tricks_survived", 0)) if view.fight != null else 0
+	var s: SaveData = death_save(view)
+	if view.fight != null and s != null and s.records.get(view.fight.ai_id) is Dictionary:
+		return maxi(tricks, int((s.records[view.fight.ai_id] as Dictionary).get("best_tricks", 0)))
+	return tricks
+
+# FR literals; a locale translates them (the renderer's gfx also does it through tr_str when drawing).
+static func death_summary_lines(view: PongArenaRenderer, locale: PongLocale = null) -> Array[String]:
+	var s: Dictionary = view.fight.death_summary() if view.fight != null else {"boss_hp_left": 0, "tricks_survived": 0, "hearts_left": 0}
+	var hp: int = int(s.get("boss_hp_left", 0))
+	var tricks: int = int(s.get("tricks_survived", 0))
+	var hearts: int = int(s.get("hearts_left", 0))
+	# Resolve English cause label using either explicit locale or the renderer's active locale so EN never mixes FR cause names.
+	var effective_locale: PongLocale = locale if locale != null else (view.gfx.locale if view.gfx != null else null)
+	var is_en: bool = effective_locale != null and effective_locale.english
+	var tricks_line: String = ("TU AS SURVECU A %d TRICHE (RECORD : %d)" if tricks == 1 else "TU AS SURVECU A %d TRICHES (RECORD : %d)") % [tricks, death_record_tricks(view)]
+	var hearts_line: String = "1 COEUR RESTANT" if hearts == 1 else "%d COEURS RESTANTS" % hearts
+	var out: Array[String] = [
+		"BOSS A %d PV PRES" % hp,
+		tricks_line,
+		hearts_line,
+		"CAUSE : %s  -  1 PV" % death_cause_label(view, is_en),
+	]
+	if locale != null:
+		for i in range(out.size()):
+			out[i] = locale.tr_str(out[i])
+	return out
+
+static func death_prompt(view: PongArenaRenderer, locale: PongLocale = null) -> String:
+	var line: String = ""
+	match death_action(view):
+		"rematch":
+			line = "ESPACE : REJOUER CE BOSS  -  ECHAP : MENU"
+		"checkpoint":
+			line = "ESPACE : REPRISE AU BOSS %d  -  ECHAP : MENU" % death_resume_boss(view)
+		"menu":
+			line = "ESPACE : RETOUR AU MENU  -  ECHAP : MENU"
+	return _tr(locale, line)
+
+static func death_meta_line(view: PongArenaRenderer, locale: PongLocale = null) -> String:
+	if view.fight == null:
+		return ""
+	return _tr(locale, "MORT N %d  -  BOSS %d / %d" % [view.fight.deaths, view.fight.boss_round + 1, view.fight.order_ids.size()])
+
+static func death_seconds(view: PongArenaRenderer) -> float:
+	return maxf(0.0, view.now - view.death_attempt_at) if view.death_attempt_clock else 0.0
+
+# One record_result per lost heart ("heart_lost" or "lose"); trial, tryout and debug runs never write records.
+static func death_record(view: PongArenaRenderer, _kind: String = "") -> bool:
+	var f: OverdriveFight = view.fight
+	if f == null or not f.boss or f.auto or not f.run_mode or view._death_recorded == f.deaths:
+		return false
+	if f.trial or f.tryout or f.own_course:
+		return false
+	var s: SaveData = death_save(view)
+	if s == null:
+		return false
+	view._death_recorded = f.deaths
+	var summary: Dictionary = f.death_summary()
+	view.death_broken_records = s.record_result(f.ai_id, int(summary.get("boss_hp_left", 0)), int(summary.get("tricks_survived", 0)), death_seconds(view), false)
+	view.death_record_count += 1
+	return true
+
+static func draw_death_screen(view: PongArenaRenderer) -> void:
+	var lines: Array[String] = death_summary_lines(view)
+	var cols: Array[String] = [PongArenaRenderer.DEATH_HP_COL, PongArenaRenderer.DEATH_LINE_COL, PongArenaRenderer.DEATH_HEARTS_COL, PongArenaRenderer.DEATH_CAUSE_COL]
+	var ys: Array[float] = [PongArenaRenderer.DEATH_HP_Y, PongArenaRenderer.DEATH_TRICKS_Y, PongArenaRenderer.DEATH_HEARTS_Y, PongArenaRenderer.DEATH_CAUSE_Y]
+	var scales: Array[float] = [PongArenaRenderer.DEATH_HP_SCALE, PongArenaRenderer.DEATH_LINE_SCALE, PongArenaRenderer.DEATH_LINE_SCALE, PongArenaRenderer.DEATH_LINE_SCALE]
+	for i in range(lines.size()):
+		view.gfx.mid(lines[i], 200.0, ys[i], cols[i], scales[i], "#000000")
+	var prompt: String = death_prompt(view)
+	if not prompt.is_empty():
+		view.gfx.mid(prompt, 200.0, PongArenaRenderer.DEATH_PROMPT_Y, PongArenaRenderer.DEATH_PROMPT_COL, PongArenaRenderer.DEATH_PROMPT_SCALE, "#000000")
+	view.gfx.mid(death_meta_line(view), 200.0, PongArenaRenderer.DEATH_META_Y, PongArenaRenderer.DEATH_META_COL, PongArenaRenderer.DEATH_META_SCALE)
+	view._draw_ladder(PongArenaRenderer.DEATH_LADDER_Y)
+
 static func draw_extra_fail_menu(view: PongArenaRenderer) -> void:
 	var g: Canvas2D = view.canvas
 	var k: float = clampf(view.fight.end_t * 1.4, 0.0, 1.0)
@@ -329,11 +449,15 @@ static func draw_overdrive_gameover(view: PongArenaRenderer, ai_name: String, ai
 	for li in range(q_lines.size()):
 		view.gfx.draw_raw_text(q_lines[li], 128.0, 99.0 + float(li) * 14.0, "#ffffff")
 
-	# Run stats + boss ladder
+	# Run stats + near-miss cause/tricks summary (V1-A11/V2-B03) + boss ladder
 	var boss_hp_left: int = maxi(0, view.fight.limit(0) - view.fight.score[0])
-	view.gfx.draw_text("BOSS %d / %d  -  PV BOSS : %d  -  MORT N %d" % [view.fight.boss_round + 1, view.fight.order_ids.size(), boss_hp_left, view.fight.deaths], 122.0, 142.0, ArcadeGfx.P["text"])
-	view._draw_ladder(158.0)
-	view.gfx.mid("ESPACE : REJOUER  -  ECHAP : MENU", 200.0, 184.0, "#8f98b8")
+	var is_en_go: bool = view.gfx != null and view.gfx.locale != null and view.gfx.locale.english
+	var tricks_go: int = int(view.fight.death_summary().get("tricks_survived", 0))
+	view.gfx.draw_text("BOSS %d / %d  -  PV BOSS : %d  -  MORT N %d" % [view.fight.boss_round + 1, view.fight.order_ids.size(), boss_hp_left, view.fight.deaths], 122.0, 138.0, ArcadeGfx.P["text"])
+	view.gfx.draw_text("CAUSE : %s  -  1 PV" % death_cause_label(view, is_en_go), 122.0, 150.0, PongArenaRenderer.DEATH_CAUSE_COL)
+	view._draw_ladder(164.0)
+	var tricks_lbl: String = ("TU AS SURVECU A %d TRICHE (RECORD : %d)" if tricks_go == 1 else "TU AS SURVECU A %d TRICHES (RECORD : %d)") % [tricks_go, death_record_tricks(view)]
+	view.gfx.mid(tricks_lbl, 200.0, 184.0, PongArenaRenderer.DEATH_LINE_COL)
 
 	var eboxes: Dictionary = view.end_boxes()
 	if eboxes.has("retry"):
@@ -383,14 +507,10 @@ static func draw_outcome(view: PongArenaRenderer, ai_name: String, ai_col: Strin
 	elif view.fight.extra_rush and not view.fight.b01_mode and view.fight.falling:
 		view._draw_extra_fail_menu()
 	elif view.fight.falling:
-		var k: float = clampf(view.fight.end_t * FADE_PER_SEC, 0.0, 1.0)
-		view._draw_verdict("TU ES MORT", "#c2182f", k)
+		var k: float = clampf(view.fight.end_t / PongArenaRenderer.DEATH_FADE, 0.0, 1.0)
+		view._draw_verdict("TU ES MORT", PongArenaRenderer.DEATH_TITLE_COL, k)
 		if k >= 1.0:
-			view.gfx.mid(ai_name + " : \"" + view.fight.last_quote + "\"", 200.0, 150.0, ArcadeGfx.P["text"])
-			view._draw_ladder(172.0)
-			var life_word: String = " VIES" if view.fight.hearts > 1 else " VIE"
-			view.gfx.mid("IL TE RESTE %d%s  -  ESPACE : REVENIR SUR %s" % [view.fight.hearts, life_word, ai_name], 200.0, 206.0, ArcadeGfx.P["sun"])
-			view.gfx.mid("MORT N %d" % view.fight.deaths, 200.0, 218.0, ArcadeGfx.P["muted"])
+			view._draw_death_screen()
 	elif view.fight.rising and view.fight.pause_left < 1.7:
 		view.gfx.rect(0.0, 46.0, ArcadeGfx.W, 200.0, "#1a0206")
 		var z: float = float(5 + int(floor(fposmod(view.now * 9.0, 2.0))))
@@ -412,4 +532,5 @@ static func draw_outcome(view: PongArenaRenderer, ai_name: String, ai_col: Strin
 		view.gfx.mid(ai_name + " : \"" + view.fight.last_quote + "\"", 200.0, 150.0, ArcadeGfx.P["text"])
 		view._draw_ladder(172.0)
 	elif view.fight.outcome == "lose":
+		# Keep the v1.3.0 Overdrive Game Over card (mocking boss roast + clickable end_boxes buttons), enriched with death cause & tricks record.
 		view._draw_overdrive_gameover(ai_name, ai_col)

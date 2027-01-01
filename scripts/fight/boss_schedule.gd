@@ -31,6 +31,7 @@ static func level(state: OverdriveFight) -> int:
 
 static func calm_down(state: OverdriveFight) -> void:
 	state._stalled = false
+	state._trick_streak = 0
 	state.borrow_wait = BORROW_MIN_SEC + state.extra_rng.next() * BORROW_JITTER_SEC if state.pro else 0.0
 	if state.cheats.has("mapper"):
 		state.cheats["mapper"].new_fight()
@@ -79,6 +80,9 @@ static func phase(state: OverdriveFight) -> void:
 	state.rage = true
 	state.bot += 6.0
 	state.cap += 8.0
+	# V1-A11: a trick cut short by phase 2 counts as survived if no PV was lost during it.
+	if state.active > 0.0 or not state.active_cheats.is_empty():
+		state._note_trick_end(state.score[1] == state._trick_lost)
 	for cid in state.active_cheats.keys():
 		if state.cheats.has(cid):
 			state.cheats[cid].stop(state)
@@ -166,7 +170,9 @@ static func cheats(state: OverdriveFight, dt: float) -> void:
 		if state.active <= 0.0 and state.active_cheats.is_empty():
 			# Survived: harder. A goal gives one more try at the same level, but only one:
 			# losing on purpose must not keep the boss easy (Saya).
-			state._stalled = state.score[1] != state._trick_lost and not state._stalled
+			var survived: bool = state.score[1] == state._trick_lost
+			state._note_trick_end(survived)
+			state._stalled = not survived and not state._stalled
 			if not state._stalled:
 				state._rage_up(state.fury + 1)
 			state.rest = state._current_gap()

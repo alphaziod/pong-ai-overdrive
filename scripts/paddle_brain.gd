@@ -1,6 +1,6 @@
 class_name PaddleBrain
 extends RefCounted
-# Shared interception geometry and ordinary aim. Only regular Overdrive bosses use move().
+# Shared interception geometry, ordinary aim, and human-reactive movement for Classic Pong and regular Overdrive bosses.
 
 const PLAIN: float = 620.0 # slower than this and not smashed: an ordinary ball, never randomly dropped
 
@@ -13,7 +13,7 @@ static func landing(ball: PongBall, top: float, bottom: float) -> float:
 
 # The series of Mapper go faster than his other balls (owner, 2026-12-26): his paddle runs as much faster, so he plays them as he did before.
 static func legs(ball: PongBall) -> float:
-	return float(ball.meta.get("legs", 1.0))
+	return float(ball.meta.get("legs", 1.0)) * (0.44 if ball.guard_break else 1.0)
 
 # The most urgent ball it can still reach, looked at again all the time. It used to stare at its first choice until the end.
 static func pick(f: PongCore, top: float, bottom: float, speed_scale := 1.0) -> PongBall:
@@ -45,11 +45,11 @@ static func aim(f: PongCore, ball: PongBall) -> void:
 	if ball.fire == 0 and speed < PLAIN:
 		ball.miss = clampf(ball.miss, -f.half(1) * 0.9, f.half(1) * 0.9)
 
-# Intentional (owner, 2026-12-27): human-reactive movement for every boss. Instead of omnisciently snapping
-# to the exact wall-bounce pixel from x=24 and freezing like a robot, bosses shadow the play, react after a
-# brief human beat, read wall bounces on approach before pulling off athletic clutch saves, angle returns with
-# a last-instant cut, and dive late on misses instead of parking motionless next to the ball.
-static func move(f: OverdriveFight, dt: float, top: float, bottom: float) -> void:
+# Intentional (owner, 2026-12-27): human-reactive movement for Classic Pong and every regular boss. Instead of
+# omnisciently snapping to the exact wall-bounce pixel from x=24 and freezing like a robot, the AI shadows the play,
+# reacts after a brief human beat, reads wall bounces on approach before pulling off athletic clutch saves, angles
+# returns with a last-instant cut, and dives late on misses instead of parking motionless next to the ball.
+static func move(f: PongCore, dt: float, top: float, bottom: float) -> void:
 	var pad_h: float = f.half(1)
 	var lo_pad: float = top + pad_h
 	var hi_pad: float = bottom - pad_h
@@ -146,6 +146,11 @@ static func move(f: OverdriveFight, dt: float, top: float, bottom: float) -> voi
 			if dist_need < 24.0:
 				top_speed *= 0.78
 
+	if b.guard_break:
+		# The defender brakes through the first third of this shot, even on a clutch dive.
+		if b.x < 142.0:
+			goal = f.them
+		accel = 1050.0
 	var want: float = clampf((goal - f.them) * gain, -top_speed, top_speed)
 	f.speed += clampf(want - f.speed, -accel * dt, accel * dt)
 	f.them = clampf(f.them + f.speed * dt, lo_pad, hi_pad)

@@ -98,20 +98,8 @@ static func _title(view: PongArenaRenderer, g: Canvas2D) -> void:
 		view.gfx.draw_text(c, lx - 1.0, ly, "#ffffff", 8.0)
 		view.gfx.draw_text(c, lx + 1.0, ly + 1.0, q, 8.0)
 
-	# Slanted stamp (edition.js:19)
-	g.save()
-	g.translateXY(328.0, 50.0)
-	g.rotateRad(-0.22)
-	g.global_alpha = 0.8
-	var sc: String = "#ff6fbb"
-	view.gfx.rect(-50.0, -18.0, 100.0, 36.0, sc)
-	view.gfx.rect(-48.6, -16.6, 97.2, 33.2, "#140a26")
-	view.gfx.rect(-46.6, -14.6, 93.2, 0.8, sc)
-	view.gfx.rect(-46.6, 13.8, 93.2, 0.8, sc)
-	view.gfx.mid("100%", 0.0, -11.0, sc, 1.0)
-	view.gfx.mid("VIBE CODED", 0.0, -3.0, "#ffffff", 1.6)
-	view.gfx.mid("CERTIFIED", 0.0, 7.0, sc, 1.0)
-	g.restore()
+	# Slanted stamp (edition.js:19, V2-D01 supersampled texture)
+	BallFx.draw_tilted_stamp(g, view.gfx, 328.0, 50.0, -0.22)
 	g.global_alpha = 1.0
 
 	# AI OVERDRIVE subtitle (edition.js:20)

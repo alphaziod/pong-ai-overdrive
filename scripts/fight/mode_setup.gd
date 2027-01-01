@@ -4,6 +4,7 @@ const Schedule = preload("boss_schedule.gd")
 
 # Setup normal 5-level Pong match (arcade.js:302-308).
 static func setup_normal(state: OverdriveFight, lv_index: int, opponent_id: String) -> void:
+	state._reset_fight_metrics()
 	state.s20_standalone = false
 	state.boss = false
 	state.run_mode = false
@@ -33,6 +34,9 @@ static func setup_normal(state: OverdriveFight, lv_index: int, opponent_id: Stri
 	state.me = 140.0
 	state.them = 140.0
 	state.score = [0, 0]
+	state.rally = 0
+	state.chain = 0
+	state.row = 0
 	state.pot.clear()
 	state.cur_path.clear()
 	state.map_after = false
@@ -201,6 +205,7 @@ static func free_last(state: OverdriveFight) -> void:
 			return
 
 static func enter_round(state: OverdriveFight, r: int) -> void:
+	state._reset_fight_metrics()
 	state.boss_round = clampi(r, 0, state.order_ids.size() - 1)
 	state.ai_id = state.order_ids[state.boss_round]
 	var rk: int = state.get_rank()

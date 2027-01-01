@@ -6,6 +6,9 @@ var y: float
 var vx: float
 var vy: float
 var fire: int = 0
+var smashed := false
+var guard_break := false
+var fork_follower: PongBall
 var paddle_side := -1 # Contact on this physics tick only.
 var fresh: bool = false
 var tick: float = 0.0

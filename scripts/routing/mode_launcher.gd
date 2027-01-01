@@ -563,10 +563,14 @@ func begin_match(song_key: String, from_sec: float) -> void:
 	game.pause_count = 0.0
 	game.renderer.pause_open = false
 	game.renderer.fight = game.fight
+	if game.fight != null: # V3-C03: wire sound board for boss heartbeat
+		game.fight.sounds = game.sounds
 	game.renderer.clear_juice()
 	game.renderer.reset_interpolation()
 	game.fixed = FixedSteps.new()
 	game.state = "fight"
+	if game.sounds != null: # V3-C06: enter combat voice/reverb staging (Teto radio, Bruits carve, arena reverb)
+		game.sounds.set_combat(true, game.fight.ai_id if game.fight != null and game.fight.boss else "")
 	game.music_bank.set_offset_ms(float(game.save.audio_offset_ms))
 	if game.fight.building:
 		game.music_bank.play_opening(song_key, from_sec)
@@ -617,6 +621,8 @@ func return_to_menu() -> void:
 	game._pending_final_fight = null
 	MapPack.lock_s20_vault()
 	game.state = "start"
+	if game.sounds != null: # V3-C06: restore clear menu voice and baseline Bruits/Teto buses
+		game.sounds.set_combat(false)
 	game.chat = null
 	game.fight = null
 	game.renderer.fight = null
@@ -722,7 +728,9 @@ func action(by_click: bool = false, key: int = KEY_SPACE) -> void:
 	elif game.state == "fight":
 		var f: OverdriveFight = game.fight
 		if f.falling:
-			f.resume_after_death()
+			# V2-B03: Space = fast rematch (same boss, card skipped, <= 1.5 s); click keeps the existing 0.8 s retry.
+			if by_click or not f.has_method("rematch") or not f.rematch():
+				f.resume_after_death()
 			consume_retry_transition()
 		elif f.is_animation_locked() or game.transition.blocks_gameplay():
 			pass

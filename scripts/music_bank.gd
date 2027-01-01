@@ -118,6 +118,10 @@ const BEATS: Dictionary = {
 	"chainsaw": [14.39, 21.091, 27.791, 34.491, 41.196, 47.901, 54.606, 61.306, 67.991, 74.686, 81.371, 88.036, 94.706, 101.373],
 	"funky": [7.0, 13.676, 20.336, 27.006, 33.671, 40.341, 47.001, 53.666, 60.326, 66.991, 73.641, 80.296, 86.941, 93.546, 100.136, 106.721, 113.301, 114.936],
 }
+# V2-C08: one short procedural ambience bed per arena, at -30 dB (full volume), off in light mode.
+const AMBIENCE_PATH: String = "res://assets/sfx/ambience/%s.wav"
+const AMBIENCE_DB: float = -30.0
+const AMBIENCE_OFF_DB: float = -80.0
 
 var player: AudioStreamPlayer
 var clock: SongClock
@@ -147,6 +151,10 @@ var _filter: AudioEffectLowPassFilter
 var _out_filter: AudioEffectLowPassFilter
 var _mix_len: float = 0.0
 var _mix_t: float = 0.0
+var _ambience: AudioStreamPlayer
+var _amb_streams: Dictionary = {}
+var ambience_id: String = ""
+var ambience_off: bool = false
 
 # The song of Mapperatorinator is the one of the map that is chosen.
 static func loop_of(song_name: String) -> Array:
@@ -215,6 +223,11 @@ func _ready() -> void:
 	_old = _new_player()
 	_growl = _new_player()
 	_back = _new_player()
+	# Why: ambience routes directly to Master so Music low-pass/muffle and combat ducks never distort the arena bed.
+	_ambience = AudioStreamPlayer.new()
+	_ambience.bus = "Master"
+	_ambience.volume_db = AMBIENCE_OFF_DB
+	add_child(_ambience)
 
 func _new_player() -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
@@ -571,6 +584,48 @@ func set_paused(is_paused: bool) -> void:
 	player.stream_paused = is_paused
 	_growl.stream_paused = is_paused
 	_back.stream_paused = is_paused
+	if _ambience != null:
+		_ambience.stream_paused = is_paused
+
+# V2-C08: loads and caches the seamless procedural bed for an arena (assets/sfx/ambience/<boss>.wav).
+func _amb_stream(boss_id: String) -> AudioStream:
+	if _amb_streams.has(boss_id):
+		return _amb_streams[boss_id]
+	var snd: AudioStreamWAV = null
+	var path: String = AMBIENCE_PATH % boss_id
+	if ResourceLoader.exists(path):
+		snd = load(path) as AudioStreamWAV
+	elif CheatRegistry.META.has(boss_id):
+		push_error("MusicBank: missing arena ambience asset for known boss '%s': %s" % [boss_id, path])
+	if snd != null:
+		snd.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		snd.loop_begin = 0
+		snd.loop_end = int(snd.get_length() * float(snd.mix_rate))
+	_amb_streams[boss_id] = snd
+	return snd
+
+# Selects or stops the active arena ambience bed; off = light mode (save.light_mode), muted or zero volume stops it.
+func set_ambience(boss_id: String, off: bool = false) -> void:
+	ambience_off = off
+	if _ambience == null:
+		ambience_id = ""
+		return
+	var snd: AudioStream = null if off or boss_id.is_empty() or muted or master_vol <= 0.001 else _amb_stream(boss_id)
+	if snd == null:
+		if _ambience.playing:
+			_ambience.stop()
+		_ambience.volume_db = AMBIENCE_OFF_DB
+		ambience_id = ""
+		return
+	var vol: float = AMBIENCE_DB + linear_to_db(master_vol * master_vol)
+	if _ambience.stream == snd and _ambience.playing:
+		_ambience.volume_db = vol
+	else:
+		_ambience.stream = snd
+		_ambience.stream_paused = player != null and player.stream_paused
+		_ambience.volume_db = vol
+		_ambience.play()
+	ambience_id = boss_id
 
 func sample_time() -> float:
 	return clock.sample() if clock != null else 0.0

@@ -10,7 +10,78 @@ func _check(ok: bool, what: String) -> void:
 	if not ok:
 		bad += 1
 
+# The pickup, first return and both subsequent paddle contacts use the normal physics loop.
+func pair(direction: int, speed: float, x: float, smash: bool) -> void:
+	var f := PongCore.new(123, false)
+	f.intro = 0.0
+	f.hold = 0.0
+	f.wait = 99.0
+	f.rally = 4
+	f.miss = -60.0 # This fixture measures paired contacts without deliberate high-speed misses.
+	f.spite = 1.0 if smash else 0.0
+	var a := PongBall.new(x, 146.0, direction * speed, 25.0)
+	f.balls.assign([a])
+	f.gift = {"kind": "fork", "x": x, "y": a.y, "t": 5.0}
+	f.step()
+	_check(f.balls.size() == 2 and f.gift.is_empty(), "one real follower")
+	if f.balls.size() != 2:
+		return
+	var b := f.balls[1]
+	_check(a.vx == direction * speed and a.vy == 25.0 and b.x == a.x and b.y == a.y, "original velocity and shared origin")
+	_check(b.vx * a.vx > 0.0 and absf(b.vx) < speed and b.vy / b.vx != a.vy / a.vx, "slower, same side, different angle")
+	_check(not f.bonus({"kind": "fork"}, 0, a) and f.balls.size() == 2, "no stacked fork")
+	var target := 1 if direction > 0 else 0
+	var first := -1
+	var back := -1
+	var second := -1
+	for tick in 1600:
+		var incoming := f.nearest(0)
+		if incoming != null:
+			f.mouse(incoming.y)
+			if smash and first < 0 and incoming.x < 45:
+				f.swing()
+		f.step()
+		if a.paddle_side == target and first < 0:
+			first = tick
+			_check(a.smashed == smash and a.fork_follower == null, "one adjustment on return")
+		elif a.paddle_side == 1 - target:
+			back = tick
+		if b.paddle_side == target:
+			second = tick
+		if (second >= 0 and back >= 0) or f.balls.size() != 2:
+			break
+	_check(first >= 0 and second - first >= 110 and back >= 0 and absi(back - second) <= 1, "dir=%d vx=%d x=%d smash=%s ticks=%d,%d,%d" % [direction, speed, x, smash, first, back, second])
+
+func missed_first() -> void:
+	var f := PongCore.new(42, false)
+	f.intro = 0.0
+	f.hold = 0.0
+	f.wait = 99
+	var a := PongBall.new(180, 90, -400, 0)
+	f.balls.assign([a])
+	f.mouse(210)
+	f.bonus({"kind": "fork"}, 1, a)
+	var tail := f.balls[1]
+	for tick in 160:
+		f.step()
+		if f.score[1] > 0:
+			break
+	_check(f.score[1] == 1 and f.balls.size() == 1 and f.balls[0] == tail and f.hold <= 0, "miss counts and the follower stays in play")
+	for tick in 450:
+		f.mouse(tail.y)
+		f.step()
+		if tail.vx > 0:
+			break
+	_check(tail.vx > 0 and tail.paddle_side == 0, "follower still plays after missed first ball")
+
 func _init() -> void:
+	missed_first()
+	for direction in [-1, 1]:
+		for speed in [240, 460, 700]:
+			for x in [150, 200, 249]:
+				for smash in [false, true]:
+					pair(direction, speed, x, smash)
+	print("FORK paired returns: 36 cases, errors=", bad)
 	const DT: float = 1.0 / 240.0
 	var forks: int = 0
 	var hides: int = 0
@@ -35,9 +106,10 @@ func _init() -> void:
 					f.soon_ids.assign([who]); f._start_cheat()
 					next_fork = f.rng.next() * 3.0
 				if next_fork <= 0.0 and f.hold <= 0.0 and f.balls.size() in [1, 2]:
-					f.bonus({"kind": "fork", "x": f.balls[0].x, "y": f.balls[0].y}, 0, f.balls[0])
+					if f.bonus({"kind": "fork"}, 0, f.balls[0]):
+						forks += 1
+						_check(f.balls.size() == 2, "one extra ball")
 					next_fork = 4.0
-					forks += 1
 				var hidden: bool = f.ball_hidden()
 				hides += 1 if hidden else 0
 				var before: Array = f.balls.duplicate()

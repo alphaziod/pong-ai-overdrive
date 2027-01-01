@@ -185,6 +185,43 @@ func _init() -> void:
 			worst.step()
 			check(worst.score[1] - had == 1 + burning, "%s at fury 4: a goal costs %d PV (got %d)" % [boss_id, 1 + burning, worst.score[1] - had])
 
+	# Classic Pong (not boss): uses PaddleBrain human-reactive movement (shadowing, reaction beat, late miss dive).
+	var classic := OverdriveFight.new(42, false)
+	classic.setup_normal(2, "openai")
+	classic.intro = 0.0
+	classic.hold = 0.0
+	classic.wait = 1000000.0
+	classic.them = 146.0
+	classic.speed = 0.0
+	# 1. Human shadowing while ball travels toward the player (eye == null): paddle drifts toward ball Y instead of parking dead center.
+	classic.balls = [PongBall.new(260.0, 220.0, -240.0, 0.0)]
+	for i in range(60):
+		classic.think(1.0 / 60.0, PongCore.TOP, PongCore.BOTTOM)
+	check(classic.eye == null and classic.them > 160.0, "Classic Pong shadows ball traveling toward player (them=%.1f)" % classic.them)
+	# 2. Human reaction beat on a fresh incoming shot: ai_read is created and paddle does not snap instantaneously.
+	classic.them = 146.0
+	classic.speed = 0.0
+	var incoming := PongBall.new(40.0, 80.0, 280.0, 0.0)
+	incoming.miss = 0.0
+	incoming.has_miss = true
+	classic.balls = [incoming]
+	classic.think(1.0 / 60.0, PongCore.TOP, PongCore.BOTTOM)
+	check(incoming.meta.has("ai_read") and absf(classic.them - 146.0) < 5.0, "Classic Pong exhibits human reaction beat on incoming shot (them=%.1f)" % classic.them)
+	# 3. Late dive on an intended miss instead of motionless parking beside the ball.
+	classic.them = 146.0
+	classic.speed = 0.0
+	var miss_ball := PongBall.new(120.0, 90.0, 320.0, 0.0)
+	miss_ball.miss = 48.0 # intended miss well below landing y=90
+	miss_ball.has_miss = true
+	classic.balls = [miss_ball]
+	var max_late_speed: float = 0.0
+	for i in range(48):
+		miss_ball.x += miss_ball.vx / 60.0
+		classic.think(1.0 / 60.0, PongCore.TOP, PongCore.BOTTOM)
+		if miss_ball.x > 300.0:
+			max_late_speed = maxf(max_late_speed, absf(classic.speed))
+	check(max_late_speed > 80.0, "Classic Pong dives late on intended miss instead of motionless parking (speed=%.1f)" % max_late_speed)
+
 	var report := {"headless": true, "checks": checks, "failures": failures, "ok": failures == 0, "ears_checked": false, "eyes_checked": false}
 	var file := FileAccess.open("res://tests/fight_report.json", FileAccess.WRITE)
 	file.store_string(JSON.stringify(report, "  "))

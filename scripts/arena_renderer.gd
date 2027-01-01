@@ -123,6 +123,8 @@ var j_calm: float = 0.0
 # arcade.js J.stop and J.slow: the game freezes on a hard hit, then slows down on a big moment.
 var j_stop: float = 0.0
 var j_slow: float = 0.0
+var fx_budget: FxBudget = FxBudget.new() # V2-D08: effect budget, options and hitstop clamp
+var squash_fx: BallSquash = BallSquash.new() # V2-D02: ball stretch and paddle flex (visual only)
 var _blasts: Array = []
 var _laugh_due: bool = false
 var j_beat: float = 0.0
@@ -130,6 +132,12 @@ var j_glow: float = 0.0 # the bass, slowed down: the light of the menu and of th
 var crash_tex: Texture2D = null
 var crash_from := Vector2(200.0, 146.0)
 var show_mute_prompt: bool = false
+# V2-B03: per-death recording state & attempt clock.
+var death_broken_records: Array[String] = []
+var death_record_count: int = 0
+var death_attempt_at: float = 0.0
+var death_attempt_clock: bool = false
+var _death_recorded: int = -1
 
 func _init() -> void:
 	for _i in range(90):
@@ -178,6 +186,7 @@ func clear_juice() -> void:
 	j_stop = 0.0
 	j_slow = 0.0
 	_blasts.clear()
+	squash_fx.clear()
 
 func snapshot_before_step() -> void:
 	if fight == null:
@@ -271,8 +280,8 @@ func add_word(t: String, col: String = "#d6f8ff", s: float = 3.0, y: float = 78.
 func floor_hit(x: float, y: float, power: float) -> void:
 	preload("renderer/feedback.gd").floor_hit(self, x, y, power)
 
-func bang(x: float, y: float, col: String, p: int = 1) -> void:
-	preload("renderer/feedback.gd").bang(self, x, y, col, p)
+func bang(x: float, y: float, col: String, p: int = 1, impact: bool = false) -> void:
+	preload("renderer/feedback.gd").bang(self, x, y, col, p, impact)
 
 func game_delta(delta: float) -> float:
 	return preload("renderer/feedback.gd").game_delta(self, delta)
@@ -311,6 +320,8 @@ func box_move() -> Vector4:
 	if mc != null and backdrop.is_empty() and (game == null or game.save.fx_pulse):
 		zoom += mc.kiai_level(fight) * 0.0045
 	var k: float = float(game.save.fx_shake) / 100.0 if game != null else 1.0
+	if fx_budget.reduce_motion:
+		k = 0.0 # V2-D08: reduce motion removes every shake (budget, cheats, punch, tilt)
 	return Vector4((randf() - 0.5) * m * k, (randf() - 0.5) * m * k, 1.0 + j_punch * 0.05 * k + zoom, deg_to_rad(j_tilt * 1.3) * k)
 
 func event(ev: Dictionary) -> void:
@@ -327,6 +338,65 @@ func _draw_ladder(y: float) -> void:
 
 func _draw_verdict(t: String, c: String, k: float) -> void:
 	preload("renderer/results.gd").draw_verdict(self, t, c, k)
+
+# ---------- Death screen (V2-B03): cause of the last PV, almost summary, rematch prompt ----------
+# Layout for the 456x256 window: the verdict plate covers y 46..246 and the title ends at y 134.
+const DEATH_FADE: float = 0.6 # summary readable before the Space rematch (0.7 s) and the click retry (0.8 s)
+const DEATH_HP_Y: float = 146.0
+const DEATH_TRICKS_Y: float = 164.0
+const DEATH_HEARTS_Y: float = 175.0
+const DEATH_CAUSE_Y: float = 186.0
+const DEATH_PROMPT_Y: float = 202.0
+const DEATH_META_Y: float = 215.0
+const DEATH_LADDER_Y: float = 228.0
+const DEATH_HP_SCALE: float = 2.0
+const DEATH_LINE_SCALE: float = 1.5
+const DEATH_PROMPT_SCALE: float = 1.75
+const DEATH_META_SCALE: float = 1.33
+const DEATH_MAX_W: float = 392.0
+const DEATH_TITLE_COL: String = "#c2182f"
+const DEATH_HP_COL: String = "#ffe45c"
+const DEATH_LINE_COL: String = "#eafcff"
+const DEATH_HEARTS_COL: String = "#ff3fa4"
+const DEATH_CAUSE_COL: String = "#d6f8ff"
+const DEATH_PROMPT_COL: String = "#ffe45c"
+const DEATH_META_COL: String = "#7f8fc0"
+
+func death_save() -> SaveData:
+	return preload("renderer/results.gd").death_save(self)
+
+func death_action() -> String:
+	return preload("renderer/results.gd").death_action(self)
+
+func death_rematch_allowed() -> bool:
+	return preload("renderer/results.gd").death_rematch_allowed(self)
+
+func death_resume_boss() -> int:
+	return preload("renderer/results.gd").death_resume_boss(self)
+
+func death_cause_label(english: bool = false) -> String:
+	return preload("renderer/results.gd").death_cause_label(self, english)
+
+func death_record_tricks() -> int:
+	return preload("renderer/results.gd").death_record_tricks(self)
+
+func death_summary_lines(locale: PongLocale = null) -> Array[String]:
+	return preload("renderer/results.gd").death_summary_lines(self, locale)
+
+func death_prompt(locale: PongLocale = null) -> String:
+	return preload("renderer/results.gd").death_prompt(self, locale)
+
+func death_meta_line(locale: PongLocale = null) -> String:
+	return preload("renderer/results.gd").death_meta_line(self, locale)
+
+func death_seconds() -> float:
+	return preload("renderer/results.gd").death_seconds(self)
+
+func death_record(kind: String = "") -> bool:
+	return preload("renderer/results.gd").death_record(self, kind)
+
+func _draw_death_screen() -> void:
+	preload("renderer/results.gd").draw_death_screen(self)
 
 # overdrive.js:269-273
 

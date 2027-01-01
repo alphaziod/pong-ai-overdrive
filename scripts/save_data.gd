@@ -8,6 +8,8 @@ const DEFAULT_PATH: String = "user://pong_overdrive_save.json"
 const MAPPER_SAVE_TOKENS_PER_RUN: int = 1
 # Valid osu! play mode identifiers separating raw Boss maps from 1/2-beat Predict variants (Normal & Boss).
 const VALID_OSU_MODES: Array[String] = ["boss", "predict_normal", "predict_boss"]
+# Per-boss record defaults (V4-E03): best_left -1 = never died there, best_time 0.0 = never won.
+const RECORD_DEFAULTS: Dictionary = {"best_left": -1, "best_tricks": 0, "best_time": 0.0, "wins": 0, "deaths": 0}
 
 var path: String = DEFAULT_PATH
 var player_name: String = "USER"
@@ -35,6 +37,8 @@ var audio_offset_ms: int = 0
 var arena_size: int = 100 # % of the web size during a match
 var sound_off: bool = false
 var sound_vol: float = 0.6
+# Whole-pixel integer scaling of the 456x256 logical canvas (V2-D03); false keeps the default fractional stretch.
+var pixels_nets: bool = false
 
 var pong_level: int = 0
 var pong_open: int = 0
@@ -44,6 +48,8 @@ var secret: Dictionary = {"ready": false, "seen": false, "won": false, "pro": fa
 var course_at: int = 0
 var course_order: Array[String] = []
 var deaths: int = 0
+# Per-boss personal records keyed by boss id (V4-E03), see RECORD_DEFAULTS.
+var records: Dictionary = {}
 
 # Starting token balance for a brand-new player profile (0 so the first booster is earned through gameplay).
 const STARTING_COINS: int = 0
@@ -121,6 +127,7 @@ func load_save() -> void:
 	arena_size = 100 # Intentional (owner, 2026-12-29): arena size is fixed by the game, no user slider
 	sound_off = bool(d.get("sound_off", false))
 	sound_vol = clampf(float(d.get("sound_vol", 0.6)), 0.0, 1.0)
+	pixels_nets = bool(d.get("pixels_nets", false))
 	pong_level = clampi(int(d.get("pong_level", 0)), 0, ArcadeGfx.LEVELS.size() - 1)
 	pong_open = clampi(int(d.get("pong_open", 0)), 0, ArcadeGfx.LEVELS.size() - 1)
 	best_pong = maxi(0, int(d.get("best_pong", 0)))
@@ -144,6 +151,13 @@ func load_save() -> void:
 		for item in d["course_order"]:
 			course_order.append(str(item))
 	deaths = maxi(0, int(d.get("deaths", 0)))
+	records = {}
+	if d.get("records") is Dictionary:
+		for key in d["records"]:
+			var boss_id: String = str(key)
+			if boss_id.is_empty() or not (d["records"][key] is Dictionary):
+				continue
+			records[boss_id] = _clean_record(d["records"][key] as Dictionary)
 	coins = maxi(0, int(d.get("coins", STARTING_COINS)))
 	own = d["own"].duplicate() if d.get("own") is Dictionary else {}
 	done.clear()
@@ -179,6 +193,7 @@ func write_save() -> void:
 		"arena_web": arena_size,
 		"sound_off": sound_off,
 		"sound_vol": sound_vol,
+		"pixels_nets": pixels_nets,
 		"pong_level": pong_level,
 		"pong_open": pong_open,
 		"best_pong": best_pong,
@@ -187,6 +202,7 @@ func write_save() -> void:
 		"course_at": course_at,
 		"course_order": course_order,
 		"deaths": deaths,
+		"records": records,
 		"coins": coins,
 		"own": own,
 		"done": done,
@@ -305,6 +321,57 @@ func clear_course() -> void:
 	course_at = 0
 	course_order.clear()
 	write_save()
+
+# Updates records[boss_id] from one fight result (V4-E03), persists, and returns the broken record ids.
+func record_result(boss_id: String, left: int, tricks: int, seconds: float, won: bool) -> Array[String]:
+	var broken: Array[String] = []
+	if boss_id.is_empty():
+		return broken
+	var entry: Dictionary = RECORD_DEFAULTS.duplicate(true)
+	if records.get(boss_id) is Dictionary:
+		entry = _clean_record(records[boss_id] as Dictionary)
+	var left_broken: bool = false
+	var tricks_broken: bool = false
+	var time_broken: bool = false
+	if won:
+		entry["wins"] = int(entry["wins"]) + 1
+		if is_finite(seconds) and seconds > 0.0 and (float(entry["best_time"]) <= 0.0 or seconds < float(entry["best_time"])):
+			entry["best_time"] = seconds
+			time_broken = true
+	else:
+		entry["deaths"] = int(entry["deaths"]) + 1
+		if left >= 0 and (int(entry["best_left"]) < 0 or left < int(entry["best_left"])):
+			entry["best_left"] = left
+			left_broken = true
+	if tricks > int(entry["best_tricks"]):
+		entry["best_tricks"] = tricks
+		tricks_broken = true
+	records[boss_id] = entry
+	if left_broken:
+		broken.append("best_left")
+	if tricks_broken:
+		broken.append("best_tricks")
+	if time_broken:
+		broken.append("best_time")
+	write_save()
+	return broken
+
+func _clean_record(src: Dictionary) -> Dictionary:
+	var best_time: float = maxf(0.0, _num(src.get("best_time"), 0.0))
+	if not is_finite(best_time):
+		best_time = 0.0
+	return {
+		"best_left": maxi(-1, int(_num(src.get("best_left"), -1.0))),
+		"best_tricks": maxi(0, int(_num(src.get("best_tricks"), 0.0))),
+		"best_time": best_time,
+		"wins": maxi(0, int(_num(src.get("wins"), 0.0))),
+		"deaths": maxi(0, int(_num(src.get("deaths"), 0.0))),
+	}
+
+func _num(value: Variant, fallback: float) -> float:
+	if value is int or value is float:
+		return float(value)
+	return fallback
 
 func unlock_all() -> void:
 	pong_open = ArcadeGfx.LEVELS.size() - 1

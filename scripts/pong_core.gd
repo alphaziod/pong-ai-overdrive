@@ -1,6 +1,8 @@
 class_name PongCore
 extends RefCounted
 
+const Fork = preload("fight/fork.gd")
+const Rally = preload("fight/rally.gd")
 const WIDTH: float = 400.0
 const TOP: float = 46.0
 const BOTTOM: float = 246.0
@@ -45,12 +47,15 @@ var _stun_y: float = 146.0
 var row: int = 0
 var speed: float = 0.0
 var rally: int = 0
+var guard_pressure := 0.0
 var chain: int = 0
 var clock: float = 0.0
 var wait: float = 4.0
 var first: int = 1
 var over: bool = false
 var ticks: int = 0
+# Per-PV history of causes for player HP lost in a boss fight (V1-A11), most recent last.
+var death_causes: Array[String] = []
 
 func _init(seed_value: int = 1, boss_fight: bool = true, autoplay: bool = false) -> void:
 	boss = boss_fight
@@ -62,6 +67,7 @@ func make_ball(x: float, y: float, vx: float, vy: float) -> PongBall:
 	return PongBall.new(x, y, vx, vy)
 
 func serve(direction: int) -> void:
+	guard_pressure = 0.0
 	balls.clear()
 	var ball := make_ball(200.0, 145.0, calm * direction, (rng.next() - 0.5) * 110.0)
 	ball.fresh = true
@@ -153,9 +159,15 @@ func stake() -> int:
 func mercy(_value: int) -> int:
 	return 0
 
-func goal_damage(side: int, fire_val: int) -> int:
+func uses_guard() -> bool:
+	return true
+
+func goal_series(side: int) -> int:
+	return maxi(chain, row) if side == 0 else 0
+
+func goal_damage(side: int, fire_val: int, critical := false) -> int:
 	if not boss:
-		return 1
+		return 2 if critical else 1
 	return (2 if fire_val != 0 else 1) if side == 1 else maxi(1, stake())
 
 func nearest(side: int) -> PongBall:
@@ -168,19 +180,12 @@ func nearest(side: int) -> PongBall:
 	return found
 
 func think(dt: float, top: float, bottom: float) -> void:
+	# Route Classic Pong and base PongCore through PaddleBrain.move() so the AI exhibits
+	# human shadowing, reaction delay, bounce reading, and late miss dives instead of robotic snapping.
 	eye = PaddleBrain.pick(self, top, bottom)
-	var goal: float = 146.0 + (them - 146.0) * 0.55
-	if eye != null:
-		if not eye.has_miss:
-			PaddleBrain.aim(self, eye)
-		goal = PaddleBrain.landing(eye, top, bottom) + eye.miss * clampf(half(1) / 18.0, 1.0, 1.4) * 0.9
-	goal = clampf(goal, top + half(1), bottom - half(1))
-	var top_speed: float = lag_speed() if lag > 0.0 else clampf(bot + lead() * 14.0, 190.0, cap)
-	if eye != null:
-		top_speed *= PaddleBrain.legs(eye)
-	var want: float = clampf((goal - them) * 9.0, -top_speed, top_speed)
-	speed += clampf(want - speed, -2200.0 * dt, 2200.0 * dt)
-	them = clampf(them + speed * dt, top + half(1), bottom - half(1))
+	if eye != null and not eye.has_miss:
+		PaddleBrain.aim(self, eye)
+	PaddleBrain.move(self, dt, top, bottom)
 
 func _event(kind: String, data: Dictionary = {}) -> void:
 	events.append({"kind": kind, "data": data})
@@ -190,11 +195,31 @@ func take_events() -> Array[Dictionary]:
 	events.clear()
 	return result
 
-func bonus(pickup: Dictionary, side: int, ball: PongBall) -> void:
+# V1-A11: Death cause history accessors and per-PV recording helpers.
+func last_death_cause() -> String:
+	return death_causes[death_causes.size() - 1] if not death_causes.is_empty() else ""
+
+func death_cause_history() -> Array[String]:
+	return death_causes.duplicate()
+
+func death_cause_counts() -> Dictionary:
+	var counts: Dictionary = {}
+	for cause in death_causes:
+		counts[cause] = int(counts.get(cause, 0)) + 1
+	return counts
+
+func _goal_cause(meta_cause: String, fire: bool) -> String:
+	return DeathCause.resolve(meta_cause, [], fire)
+
+func _record_pv_lost(cause: String, pv: int) -> void:
+	for _i in range(maxi(0, pv)):
+		death_causes.append(cause)
+
+func bonus(pickup: Dictionary, side: int, ball: PongBall) -> bool:
 	var kind: String = pickup["kind"]
 	if kind == "fork":
-		for direction in [-1, 1]:
-			balls.append(make_ball(ball.x, ball.y, ball.vx, clampf(ball.vy + direction * 150.0, -300.0, 300.0)))
+		if not Fork.split(self, ball):
+			return false
 	elif kind == "sudo":
 		big[side] = 9.0
 	elif kind == "over":
@@ -207,6 +232,7 @@ func bonus(pickup: Dictionary, side: int, ball: PongBall) -> void:
 			stun = STUN_FOR
 			aim = me
 	_event("bonus", {"kind": kind, "side": side, "x": ball.x, "y": ball.y})
+	return true
 
 func can_take(_ball: PongBall) -> bool:
 	return true
@@ -217,6 +243,8 @@ func spawn_gift() -> void:
 		wait = 99.0
 		return
 	var kinds: Array[String] = ["fork", "sudo", "over", "lag"]
+	if balls.size() != 1 or ball_hidden():
+		kinds.erase("fork")
 	gift = {
 		"kind": kinds[rng.next_int(kinds.size())],
 		"x": 150 + rng.next_int(100),
@@ -286,10 +314,8 @@ func step(dt: float = 1.0 / 260.0) -> void:
 		if not gift.is_empty() and not ball.fresh and absf(ball.vx) > 60.0 and can_take(ball): # a ball held by a trick takes nothing: FORK() left two balls that never moved
 			var dx: float = ball.x - float(gift["x"])
 			var dy: float = ball.y - float(gift["y"])
-			if sqrt(dx * dx + dy * dy) < 15.0:
-				var pickup: Dictionary = gift
+			if sqrt(dx * dx + dy * dy) < 15.0 and bonus(gift, 0 if ball.vx > 0.0 else 1, ball):
 				gift = {}
-				bonus(pickup, 0 if ball.vx > 0.0 else 1, ball)
 
 		for side in range(2):
 			var bx: float = 18.0 if side == 0 else 382.0
@@ -308,13 +334,17 @@ func step(dt: float = 1.0 / 260.0) -> void:
 			ball.x = bx + (-6.0 if side == 1 else 6.0)
 			ball.clear_miss()
 			ball.paddle_side = side
+			if ball.fork_follower != null:
+				Fork.on_return(self, ball, dt)
 			ball.fresh = false
 			ball.fire = 1 if smash or velocity > point_pace * 1.15 else 0
 			hit[side] = 0.15
 			rally += 1
+			ball.smashed = smash
+			ball.guard_break = side == 0 and uses_guard() and Rally.press(self, ball)
 			if boss:
 				pot.append(2 if smash else 1) # Intentional (owner): 1 and 2 against every boss, Mapper too
-			_event("paddle", {"side": side, "smash": smash, "x": ball.x, "y": ball.y, "chain": chain, "rally": rally, "boss": boss})
+			_event("paddle", {"side": side, "smash": smash, "break": ball.guard_break, "x": ball.x, "y": ball.y, "chain": chain, "rally": rally, "boss": boss})
 			if smash and side == 0:
 				strike = 0.0
 			if rally % 10 == 0:
@@ -325,13 +355,26 @@ func step(dt: float = 1.0 / 260.0) -> void:
 		if ball.x < -8.0 or ball.x > WIDTH + 8.0:
 			var side: int = 1 if ball.x < 0.0 else 0
 			balls.erase(ball)
-			var damage: int = goal_damage(side, ball.fire)
+			var critical := side == 0 and uses_guard() and Rally.critical(self, ball)
+			var damage: int = goal_damage(side, ball.fire, critical)
 			var reserve: int = mercy(score[0] + damage) if boss and side == 0 else 0
+			var previous: int = score[side]
 			score[side] = mini(limit(side) - reserve, score[side] + damage)
+			if boss and side == 1:
+				var lost: int = score[1] - previous
+				if lost > 0:
+					_record_pv_lost(_goal_cause(str(ball.meta.get("cause", "")), ball.fire != 0), lost)
 			if boss:
 				pot.clear()
 			row = 0 if side == 1 else row + 1
-			_event("goal", {"side": side, "damage": damage, "fire": ball.fire, "x": ball.x, "y": ball.y})
+			if critical:
+				damage = score[side] - previous
+			var heat := Rally.intensity(self, ball, side, critical)
+			_event("goal", {"side": side, "damage": damage, "fire": ball.fire, "x": ball.x, "y": ball.y,
+				"critical": critical, "intensity": heat})
+			guard_pressure = 0.0
+			for other in balls:
+				other.guard_break = false
 			if score[side] >= limit(side):
 				over = true
 				balls.clear()

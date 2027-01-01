@@ -14,7 +14,7 @@ const GROUPS: Array[Dictionary] = [
 
 const ACH: Array[Dictionary] = [
 	{"id": "smash", "g": "p", "n": "SMASH !", "d": "PREMIER SMASH AU PONG", "t": 40},
-	{"id": "fork", "g": "p", "n": "FORK BOMB", "d": "3 BALLES EN JEU", "t": 60},
+	{"id": "fork", "g": "p", "n": "FORK BOMB", "d": "2 BALLES EN JEU", "t": 60},
 	{"id": "perfect", "g": "p", "n": "CODE RETOUR 0", "d": "GAGNER 5 POINTS D'AFFILEE", "t": 100},
 	{"id": "rally", "g": "p", "n": "PING PONG, PONG PING", "d": "20 ECHANGES", "t": 60},
 	{"id": "first", "g": "p", "n": "HELLO WORLD", "d": "JOUER TA PREMIERE PARTIE", "t": 20},

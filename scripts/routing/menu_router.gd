@@ -59,7 +59,7 @@ func set_hot(zone: String) -> void:
 		return
 	game.renderer.menu_hot = zone
 	if not zone.is_empty():
-		game.sounds.play("move")
+		game.sounds.play("ui_hover") # V3-C03: menu hover
 
 func menu_zone(gx: float, gy: float) -> String:
 	var d: float = MENU_CLICK_TOLERANCE_PX
@@ -83,6 +83,7 @@ func menu_zone_at(gx: float, gy: float) -> String:
 	return ""
 
 func handle_menu_click(z: String) -> void:
+	game.sounds.play("ui_click") # V3-C03: menu click
 	var r: PongArenaRenderer = game.renderer
 	var launcher = game.mode_launcher
 	if r.menu_map_modal:
@@ -419,6 +420,7 @@ func handle_pause_motion(gx: float, gy: float) -> void:
 		game.pause_at = idx
 		game.pause_sure = "" # only on another line: a trembling mouse used to cancel the confirmation, again and again
 		sync_pause_ui()
+		game.sounds.play("ui_hover") # V3-C03: pause hover
 
 func handle_pause_click(gx: float, gy: float) -> void:
 	if game.pause_count > 0.0:
@@ -426,6 +428,7 @@ func handle_pause_click(gx: float, gy: float) -> void:
 	var idx: int = int(floor((gy - PAUSE_ROW_TOP_Y_PX) / PAUSE_ROW_HEIGHT_PX))
 	if gx >= PAUSE_PANEL_MIN_X_PX and gx <= PAUSE_PANEL_MAX_X_PX and idx >= 0 and idx < game.renderer.pause_items.size():
 		game.pause_at = idx
+		game.sounds.play("ui_click") # V3-C03: pause click
 		trigger_pause_item(idx)
 
 func handle_pause_key(keycode: int) -> void:
@@ -528,6 +531,10 @@ func settings_action(id: String, dir: int = 0) -> void:
 		"bubbles":
 			game.save.bubbles = not game.save.bubbles
 			game.save.write_save()
+		"pixels":
+			game.save.pixels_nets = not game.save.pixels_nets
+			game._apply_pixels()
+			game.save.write_save()
 		"smash":
 			game.save.click_smash = not game.save.click_smash
 			game.save.write_save()
@@ -577,9 +584,14 @@ func settings_mouse(gx: float, gy: float, click: bool) -> void:
 	var i: int = game.settings.row_at(gx, gy, list.size())
 	if i < 0:
 		return
-	game.settings.at = i
 	if click:
+		game.sounds.play("ui_click") # V3-C03: settings click
+		game.settings.at = i
 		settings_action(str(list[i]["id"]), -1 if gx < SettingsMenu.VALUE_X else 1)
+		return
+	if i != game.settings.at:
+		game.sounds.play("ui_hover") # V3-C03: settings hover
+	game.settings.at = i
 
 func settings_key(key: int) -> void:
 	var st: SettingsMenu = game.settings

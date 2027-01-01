@@ -108,7 +108,7 @@ static func draw_juice(view: PongArenaRenderer) -> void:
 		g.restore()
 
 	# Horizontal glitch strips (arcade.js:155)
-	if view.j_glitch > 0.0 and not view._mapper_targets():
+	if view.j_glitch > 0.0 and not view._mapper_targets() and not view.fx_budget.reduce_motion:
 		var k: float = minf(0.25 if view._is_rallying() else 1.0, view.j_glitch * 4.0)
 		var count: int = int(3.0 + k * 7.0)
 		for i in range(count):

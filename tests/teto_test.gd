@@ -58,5 +58,33 @@ func _init() -> void:
 	if board.voice_name != "ja/bad1" or board.duck_hold > 0.0 or board.duck_target < 1.0:
 		bad += 1
 		printerr("TETO FAILED: the song steps back when she speaks")
+	# V3-C06 + Pro Announcer chain: 4 baseline effects on Teto (eq, comp, slapback, final limiter), 7 in combat, carve on Bruits only while she speaks, staging removed after
+	var teto_idx: int = AudioServer.get_bus_index(PongSoundBoard.VOICE_BUS)
+	var bruits_idx: int = AudioServer.get_bus_index(PongSoundBoard.SFX_BUS)
+	var base_db: float = linear_to_db(0.6 * 0.6)
+	board.voice.stop()
+	if AudioServer.get_bus_effect_count(teto_idx) != 4 or not (AudioServer.get_bus_effect(teto_idx, 3) is AudioEffectHardLimiter) or board.combat:
+		bad += 1
+		printerr("TETO FAILED: menu vocal chain unexpected (effects=%d)" % AudioServer.get_bus_effect_count(teto_idx))
+	board.set_combat(true, "deepseek")
+	for i in range(10):
+		board._process(0.05)
+	if not board.combat or AudioServer.get_bus_effect_count(teto_idx) != 7 or AudioServer.get_bus_effect_count(bruits_idx) != 3 or not (AudioServer.get_bus_effect(teto_idx, 0) is AudioEffectHighPassFilter) or not (AudioServer.get_bus_effect(teto_idx, 1) is AudioEffectLowPassFilter) or not (AudioServer.get_bus_effect(teto_idx, 6) is AudioEffectHardLimiter) or board.carve_gain != 0.0 or not is_equal_approx(AudioServer.get_bus_volume_db(bruits_idx), base_db):
+		bad += 1
+		printerr("TETO FAILED: combat voice path (teto=%d, bruits=%d) or silent carve" % [AudioServer.get_bus_effect_count(teto_idx), AudioServer.get_bus_effect_count(bruits_idx)])
+	board.say("bad1", "ja")
+	if not board.voice.playing or not is_equal_approx(board.voice.volume_db, PongSoundBoard.VOICE_DB) or board.duck_hold > 0.0 or board.duck_target < 1.0:
+		bad += 1
+		printerr("TETO FAILED: combat line level or duck")
+	for i in range(12):
+		board._process(0.05)
+	if board.carve_gain < 0.99 or AudioServer.get_bus_volume_db(bruits_idx) > base_db - 1.9 or board.duck_target < 1.0:
+		bad += 1
+		printerr("TETO FAILED: carve while she speaks in combat")
+	board.voice.stop()
+	board.set_combat(false)
+	if board.combat or AudioServer.get_bus_effect_count(teto_idx) != 4 or AudioServer.get_bus_effect_count(bruits_idx) != 2 or not (AudioServer.get_bus_effect(teto_idx, 3) is AudioEffectHardLimiter) or board.carve_gain != 0.0 or not is_equal_approx(AudioServer.get_bus_volume_db(bruits_idx), base_db):
+		bad += 1
+		printerr("TETO FAILED: combat staging left behind")
 	print("TETO OK" if bad == 0 else "TETO FAILED: %d" % bad)
 	quit(1 if bad else 0)

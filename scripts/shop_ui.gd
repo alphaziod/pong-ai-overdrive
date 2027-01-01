@@ -214,6 +214,7 @@ func buy_pack(save: SaveData, trophies: Trophies, kind: String, sounds: PongSoun
 	save.write_save()
 	if sounds != null:
 		sounds.play("boom")
+		sounds.play("coin_2tone") # V3-C03: shop coin
 	reveal_cards = out
 	reveal_kind = kind
 	tab = "reveal"
@@ -234,6 +235,7 @@ func hire_boss(save: SaveData, boss_id: String, sounds: PongSoundBoard = null) -
 	if sounds != null:
 		sounds.play("smash")
 		sounds.play("win")
+		sounds.play("coin_2tone") # V3-C03: shop coin
 	return cost
 
 func unlock_all(save: SaveData) -> void:

@@ -29,6 +29,7 @@ const SLING: float = 0.9 # how much faster at the end of the last lap
 
 var moon: Dictionary = {}
 var press: float = 0.0 # 0 open, 1 closed
+var slam_age: float = -1.0 # V2-D08: seconds since the press shut, -1 when idle
 var ghost: Dictionary = {}
 var corpse: Dictionary = {} # flies away on the clock of the picture: the match may be waiting for a serve
 
@@ -66,6 +67,7 @@ func clear(fight: OverdriveFight) -> void:
 	ghost.clear()
 	corpse.clear()
 	moon.clear()
+	slam_age = -1.0
 	_set_press(fight, 0.0)
 
 func step(fight: OverdriveFight, _dt: float) -> void:
@@ -82,6 +84,10 @@ func step(fight: OverdriveFight, _dt: float) -> void:
 
 func always(fight: OverdriveFight, dt: float) -> void:
 	var on: bool = attack == "presse" and fight.is_cheat_active("kimi") and turn < 4
+	if slam_age >= 0.0:
+		slam_age += dt
+		if slam_age >= FxBudget.PRESS_KICK_TIME:
+			slam_age = -1.0
 	if on or press > 0.0:
 		var goal: float = 0.0 if not on else (0.12 if turn == 0 else 1.0) # it trembles first, then shuts on Kimi's hit
 		var pace: float = 9.0 if goal < press else lerpf(2.0, 4.0, hardness(fight))
@@ -90,6 +96,8 @@ func always(fight: OverdriveFight, dt: float) -> void:
 		if press >= 1.0 and before < 1.0:
 			fight.shake = 0.6
 			fight.emit_sfx("crush")
+			fight.emit_sfx(FxBudget.PRESS_SFX) # V2-D08: metal grind
+			slam_age = 0.0
 			fight.emit_bang(200.0, fight.top_y, "#3f8cff", 2)
 			fight.emit_bang(200.0, fight.low_y, "#3f8cff", 2)
 		elif not on and before >= 1.0:
@@ -325,7 +333,7 @@ static func bend_y(c: Dictionary, u: float) -> float:
 # ---------- drawing ----------
 func draw_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: float) -> void:
 	if press > 0.0:
-		_draw_press(fight, renderer.gfx, now)
+		_draw_press(fight, renderer.gfx, renderer.canvas, now)
 	if fight.level() < 2: # at the beginning the curve is shown
 		for b in fight.balls:
 			if b.meta.has("km_bend"):
@@ -400,10 +408,12 @@ func _draw_moon(fight: OverdriveFight, gfx: ArcadeGfx, g: Canvas2D, now: float) 
 		g.restore()
 	g.global_alpha = 1.0
 
-func _draw_press(fight: OverdriveFight, gfx: ArcadeGfx, now: float) -> void:
+func _draw_press(fight: OverdriveFight, gfx: ArcadeGfx, g: Canvas2D, now: float) -> void:
 	var tremble: float = sin(now * 60.0) * 0.8 if press < 1.0 else 0.0
+	var kick: float = FxBudget.press_kick(slam_age) # V2-D08: 5 px vertical slam
+	var rows: int = int(FxBudget.PRESS_SHADOW_PX / 2.0)
 	for m in [-1.0, 1.0]:
-		var edge: float = (fight.top_y if m < 0.0 else fight.low_y) + tremble
+		var edge: float = (fight.top_y if m < 0.0 else fight.low_y) + tremble - m * kick
 		var h: float = absf(edge - (46.0 if m < 0.0 else 246.0))
 		var y: float = 46.0 if m < 0.0 else edge
 		gfx.rect(-ArcadeGfx.SIDE, y, ArcadeGfx.W + ArcadeGfx.SIDE * 2.0, h, "#0b1a38")
@@ -414,6 +424,15 @@ func _draw_press(fight: OverdriveFight, gfx: ArcadeGfx, now: float) -> void:
 		gfx.rect(-ArcadeGfx.SIDE, lip, ArcadeGfx.W + ArcadeGfx.SIDE * 2.0, 7.0, "#dfeaff")
 		for i in range(30):
 			gfx.rect(-24.0 + float(i) * 16.0, lip + 1.0, 8.0, 5.0, STEEL)
+		var shade: float = FxBudget.press_shadow(press) # V2-D08: shadow descending from the edges
+		for i in range(rows):
+			var a: float = shade * (1.0 - float(i) / float(rows))
+			if a <= 0.0:
+				continue
+			var sy: float = edge + float(i) * 2.0 if m < 0.0 else edge - float(i + 1) * 2.0
+			g.global_alpha = a
+			gfx.rect(-ArcadeGfx.SIDE, sy, ArcadeGfx.W + ArcadeGfx.SIDE * 2.0, 2.0, FxBudget.PRESS_SHADOW_COL)
+		g.global_alpha = 1.0
 
 func _draw_ghost(who: Dictionary, dead: float, hint: bool, gfx: ArcadeGfx, g: Canvas2D, now: float) -> void:
 	var x: float = float(who["x"])

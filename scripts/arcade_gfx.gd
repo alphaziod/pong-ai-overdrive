@@ -61,7 +61,7 @@ const LEVELS: Array[Dictionary] = [
 
 # arcade.js:301
 const BONUS: Dictionary = {
-	"fork": {"n": "FORK()", "c": "#35e0ff", "s": "X3"},
+	"fork": {"n": "FORK()", "c": "#35e0ff", "s": "X2"},
 	"sudo": {"n": "SUDO", "c": "#3dffb0", "s": "XL"},
 	"over": {"n": "OVERCLOCK", "c": "#ff7a3d", "s": ">>"},
 	"lag": {"n": "ERREUR 429", "c": "#ff3fa4", "s": "429"},
@@ -178,6 +178,32 @@ func get_img(n: String) -> Texture2D:
 				imgs[n] = tex
 				return tex
 	return null
+
+# Icons are pre-scaled once per display size at the K pixel grid (1368x768 reference)
+# with a Lanczos downscale and mipmaps, then cached: no real-time rescale per frame.
+const ICON_DENSITY: float = 3.0
+var icon_cache: Dictionary = {}
+
+func icon_scaled(n: String, z: float) -> Texture2D:
+	var tex: Texture2D = get_img(n)
+	if tex == null:
+		return null
+	var src: Image = tex.get_image()
+	if src == null:
+		return null
+	if src.is_compressed():
+		src.decompress()
+	var side: int = clampi(int(roundf(z * ICON_DENSITY)), 1, maxi(src.get_width(), src.get_height()))
+	var key: String = "%s@%d" % [n, side]
+	if icon_cache.has(key):
+		return icon_cache[key] as Texture2D
+	var out: Image = src.duplicate()
+	if out.get_width() != side or out.get_height() != side:
+		out.resize(side, side, Image.INTERPOLATE_LANCZOS)
+	out.generate_mipmaps()
+	var scaled: ImageTexture = ImageTexture.create_from_image(out)
+	icon_cache[key] = scaled
+	return scaled
 
 func tr_str(t: String) -> String:
 	return locale.tr_str(t) if locale != null else t
@@ -302,10 +328,10 @@ func rect(x: float, y: float, w: float, h: float, c: Variant) -> void:
 func img(n: String, x: float, y: float, s: float = -1.0) -> void:
 	var mini: bool = n.begins_with("mini-")
 	var key: String = n.substr(5) if mini else n
-	var tex: Texture2D = get_img(key)
+	var z: float = s if s > 0.0 else (13.0 if mini else (36.0 if n.begins_with("arch-") else 28.0))
+	var tex: Texture2D = icon_scaled(key, z)
 	if tex == null:
 		return
-	var z: float = s if s > 0.0 else (13.0 if mini else (36.0 if n.begins_with("arch-") else 28.0))
 	g.save()
 	g.unwiden(x + z * 0.5, y)
 	g.image_smoothing = true

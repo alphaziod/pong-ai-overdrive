@@ -153,10 +153,20 @@ static func resume_after_death(state: OverdriveFight) -> void:
 	if state.falling and state.end_t >= 0.8:
 		state._retry()
 
-static func retry(state: OverdriveFight) -> void:
+# V2-B03: fast Space rematch (same boss, card skipped, <= 1.5 s) ONLY when hearts remain (never at 0 hearts).
+static func rematch(state: OverdriveFight) -> bool:
+	if not state.falling or state.hearts <= 0 or state.end_t < OverdriveFight.REMATCH_DELAY or state.extra_rush:
+		return false
+	state._retry(true)
+	return true
+
+static func retry(state: OverdriveFight, fast: bool = false) -> void:
+	state._reset_fight_metrics()
 	state.falling = false
 	state.handled = false
 	state.over = false
+	if fast:
+		state.pause_left = 0.0
 	if state.ai_id == "suno":
 		state.suno_tk += 1
 		var next_song: String = "move" if state.extra_rush else MusicBank.song_for_round(state.order_ids, state.boss_round, state.from_round, state.beta, state.suno_tk)
@@ -233,8 +243,8 @@ static func retry(state: OverdriveFight) -> void:
 			state._load_song(state.song_name, -1.0, false)
 		state.dropped = true
 	else:
-		state.intro = 1.8 # the short version: boss and name are already there
+		state.intro = 0.0 if fast else 1.8 # the short version: boss and name are already there; fast rematch skips it
 		state.intro_len = 3.0
 		state.intro_beat = 2
 		state._new_hello()
-	state._event("retry", {"hearts": state.hearts, "osu_route": is_osu_route})
+	state._event("retry", {"hearts": state.hearts, "osu_route": is_osu_route, "fast": fast})

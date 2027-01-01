@@ -98,6 +98,7 @@ func _ready() -> void:
 	locale.english = save.english
 
 	_fast_screen()
+	_apply_pixels()
 	Input.use_accumulated_input = false # high-rate mouse tracking for osu! RELAX fast flicks
 	eclat = EclatPipeline.new()
 	add_child(eclat)
@@ -332,6 +333,10 @@ func _fast_screen() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = roundi(hz * maxf(2.0, ceilf(240.0 / hz)))
 
+# Whole pixels on the 456x256 canvas when enabled (V2-D03); off keeps the default fractional stretch.
+func _apply_pixels() -> void:
+	PixelScale.apply(get_window(), save.pixels_nets)
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and bonus != null and not bonus.paused:
 		bonus.pause(self)
@@ -360,6 +365,8 @@ func _sync_music() -> void:
 	var mapper_live := state == "fight" and fight != null and fight.ai_id == "mapper" and fight.cheats.has("mapper") and not fight.over and not fight.falling
 	music_bank.transition_rate = fight.cheats["mapper"].time_rate() if mapper_live else 1.0
 	music_bank.muffled = result.open or (fight != null and (fight.falling or (state == "end" and not fight.boss)))
+	# V2-C08: arena ambience bed only (never boss-to-boss music crossfade), off in light mode and outside boss fights.
+	music_bank.set_ambience(fight.ai_id if state == "fight" and fight != null and fight.boss else "", light_mode)
 
 # Intentional (owner): no pointer while Pong is played, only the paddle. A trick that needs aiming builds its own (BuiltCursor).
 func pointer_hidden() -> bool:
@@ -598,6 +605,8 @@ func _handle_fight_event(ev: Dictionary) -> void:
 			trophies.unlock(save, "smash", sounds)
 			save.stats["smash"] = int(save.stats.get("smash", 0)) + 1
 			trophies.fact["chain"] = maxi(int(trophies.fact["chain"]), int(ed.get("chain", 0)))
+			if sounds != null: # V3-C03: smash sub layer pitched +1 % per stack point and per survived trick
+				sounds.play_ladder("smash_sub", fight.stake() if fight.boss else 0, fight._trick_streak)
 		var rl: int = int(ed.get("rally", 0))
 		trophies.fact["rally"] = maxi(int(trophies.fact["rally"]), rl)
 		if rl >= 20:
@@ -714,12 +723,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		var gy: float = at.y
 		renderer.lamp = Vector2(gx, gy)
 		if result.open:
-			result.hot = result.zone(gx, gy)
+			var rz: String = result.zone(gx, gy) # V3-C03: result button hover
+			if rz != result.hot and not rz.is_empty():
+				sounds.play("ui_hover")
+			result.hot = rz
 			return
 		if loader.open:
 			return
 		if maps.open:
-			maps.hot = maps.zone(gx, gy)
+			var hz: String = maps.zone(gx, gy) # V3-C03: map select hover
+			if hz != maps.hot and not hz.is_empty():
+				sounds.play("ui_hover")
+			maps.hot = hz
 			return
 		if shop.open:
 			return
@@ -763,6 +778,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if result.open:
 			var r_act: String = result.zone(gx, gy)
 			if not r_act.is_empty():
+				sounds.play("ui_click") # V3-C03: result button click
 				_result_done(r_act)
 			return
 		if maps.open:
@@ -943,7 +959,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				return_to_menu()
 			elif state == "fight" and fight != null and (fight.is_animation_locked() or transition.blocks_gameplay()):
 				return
-			elif state == "fight" and fight != null and fight.extra_rush and fight.falling:
+			elif state == "fight" and fight != null and fight.falling:
+				# V2-B03: ESC on any boss death screen (Extra or Overdrive) returns directly to menu.
 				renderer.fail_hot = ""
 				return_to_menu()
 			else:

@@ -210,24 +210,53 @@ static func draw_trails(view: PongArenaRenderer, g: Canvas2D, own_ball: bool) ->
 				break
 			pts.append(view.at(p.x, p.y))
 		var stops: Array = ["#ffffff", ArcadeGfx.P["sun"], "#ff7a3d", ArcadeGfx.N["mg"]] if b.fire != 0 else ([ArcadeGfx.N["ice"], ArcadeGfx.N["mg"], "#ff7a3d", ArcadeGfx.N["vi"]] if view.fight.rally > 13 else [ArcadeGfx.N["ice"], ArcadeGfx.N["cy"], ArcadeGfx.N["vi"], ArcadeGfx.N["mg"]])
-		if view._is_real(b):
+		var is_real_ball: bool = view._is_real(b)
+		if is_real_ball:
 			stops = ["#ff8f9c", "#ff2038", "#ff2038", "#3a0a14"]
 		elif b.meta.has("tint"):
 			stops = ["#ffd9dd", b.meta["tint"], b.meta["tint"], "#3a0a14"]
-		for i in range(pts.size() - 1, 0, -1):
-			var u: float = 1.0 - float(i) / float(n_tr)
-			g.global_alpha = (0.85 if b.fire != 0 else 0.6) * u
-			g.set_stroke(view.gfx.ramp(stops, float(i) / float(n_tr)))
-			g.line_width = (10.0 if b.fire != 0 else 7.0) * u
-			g.begin_path()
-			g.move_to(pts[i].x, pts[i].y)
-			g.line_to(pts[i - 1].x, pts[i - 1].y)
-			g.stroke()
+		var base_alpha: float = 0.85 if b.fire != 0 else 0.6
+		var base_width: float = 10.0 if b.fire != 0 else 7.0
+		# Ribbon trail (V2-D01): per-vertex taper, clipped joins, no double alpha.
+		BallFx.draw_trail(g, view.gfx, pts, stops, base_alpha, base_width, n_tr)
+		# Additive laser core on fire/smash balls or fast rallies (> 13), keeping real-ball red unmistakable.
+		BallFx.draw_laser_core(g, view.gfx, pts, base_width, n_tr, b.fire != 0, view.fight.rally, is_real_ball, false)
 	g.global_alpha = 1.0
+
+static func draw_guard(view: PongArenaRenderer, g: Canvas2D) -> void:
+	var f := view.fight
+	if not f.uses_guard() or f.over or f.intro > 0.0 or f.falling or f.pause_left > 0.0:
+		return
+	if f.turned > 0.0:
+		view._turn_canvas(g)
+	else:
+		view.field_on()
+	var size := PongCore.Rally.corner(f)
+	var gold: String = ArcadeGfx.P["sun"]
+	for y in [PongCore.TOP + 4.0, PongCore.BOTTOM - 4.0 - size]:
+		view.gfx.rect(387.0, y, 4.0, size, "#693d16")
+		view.gfx.rect(388.0, y, 2.0, size, gold)
+		view.gfx.rect(383.0, y, 8.0, 1.0, gold)
+		view.gfx.rect(383.0, y + size - 1.0, 8.0, 1.0, gold)
+	var broken := f.eye != null and f.eye.guard_break
+	var charge := 1.0 if broken else f.guard_pressure
+	var col := "#ff5263" if broken else ("#ff8938" if charge >= 0.7 else "#46ebff")
+	view.gfx.rect(386.0, 95.0, 6.0, 102.0, "#090d1c")
+	for i in 10:
+		var y := 188.0 - 10.0 * i
+		view.gfx.rect(387.0, y, 4.0, 8.0, "#30405a")
+		var fill := roundf(8.0 * clampf(charge * 10.0 - i, 0.0, 1.0))
+		if fill > 0.0:
+			view.gfx.rect(387.0, y + 8.0 - fill, 4.0, fill, col)
+	if f.turned > 0.0:
+		g.restore()
+	else:
+		view.field_off()
 
 static func draw_players(view: PongArenaRenderer, g: Canvas2D, ai_col: String, glow_on: bool, own_ball: bool) -> void:
 	# Paddles (arcade.js:378)
 	g.solid = true
+	draw_guard(view, g)
 	var paddle_specs: Array = [
 		[0, 14.0, view.player_draw_y(), ArcadeGfx.P["ok"]],
 		[1, 378.0, view.boss_draw_y(), ai_col],
@@ -245,6 +274,7 @@ static func draw_players(view: PongArenaRenderer, g: Canvas2D, ai_col: String, g
 		var col: String = "#5f6da0" if lagged else c0
 		var m: float = view.fight.half(side)
 		var px_draw: float = px_base + (h_hit * 25.0 if side == 1 else (5.0 if view.fight.strike > 0.0 else -h_hit * 25.0))
+		px_draw += view.squash_fx.paddle_offset(side, view.game != null and view.game.light_mode)
 		if side == 0 and view.fight._s20_active():
 			px_draw = px_base # Keep contact flash aligned with the actual collision plane.
 		if view.fight.turned > 0.0:
@@ -276,6 +306,9 @@ static func draw_players(view: PongArenaRenderer, g: Canvas2D, ai_col: String, g
 			var c: String = "#ffffff" if is_laser else ("#ff2038" if view._is_real(b) else str(b.meta.get("tint", ArcadeGfx.P["sun"] if b.fire != 0 else ArcadeGfx.N["cy"])))
 			var z: float = float(b.meta.get("size", 1.0))
 			var k: float = 0.55 if is_laser else clampf(Vector2(b.vx, b.vy).length() / 1500.0, 0.0, 0.42)
+			var boost: float = view.squash_fx.stretch_for(b, view.game != null and view.game.light_mode)
+			if boost > 0.0:
+				k = clampf(k + boost, 0.0, BallSquash.MAX_STRETCH)
 			var a: float = atan2(b.vy, b.vx)
 			if view.fight.turned > 0.0:
 				a = (view.at(200.0 + b.vx, 146.0 + b.vy) - Vector2(200.0, 146.0)).angle()

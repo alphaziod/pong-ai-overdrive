@@ -8,7 +8,8 @@ func _init() -> void:
 		return
 	MapPack.select("extra-mode")
 	var replay := Replay.new()
-	replay.run(60.0, 165.0, 1)
+	replay.run(60.0, 165.0, 1, false, -1, true)
+	replay.run(112.0, 165.0, 1)
 	for start in STARTS:
 		for direction in [-1, 1]:
 			replay.run(start, 155.0, direction)
@@ -28,7 +29,7 @@ class Replay:
 			if bad <= 12:
 				printerr("EXTRA FAILED ", message)
 
-	func run(start: float, end: float, direction: int, skip_taps := false, expected_side := -1) -> void:
+	func run(start: float, end: float, direction: int, skip_taps := false, expected_side := -1, expect_spinner := false) -> void:
 		var f := OverdriveFight.new(77, true)
 		f.setup_extra(null)
 		f.intro = 0.0
@@ -63,6 +64,11 @@ class Replay:
 			f.song_heard_time = t + m.LAG
 			f.song_time = f.song_heard_time
 			f.events.clear()
+			if expect_spinner and f.balls.is_empty() and m.mods.has("tape"):
+				check(not f.over and f.score[0] == f.extra_stage_cap() and contacts > 0, "stage clear at spinner")
+				check(stolen == 0 and teleports == 0 and peak <= 650.01, "flight before spinner")
+				print("EXTRA stage clear at ", t, " score=", f.score[0], " contacts=", contacts)
+				return
 			if f.over or f.balls.is_empty():
 				check(false, "stopped %.3f" % t)
 				break
@@ -142,5 +148,6 @@ class Replay:
 					exit_speed = v
 		print("%.2f..%.1f dir=%d contacts=%d starts=%d flights=%d stolen=%d tp=%d peak=%.1f beaten=%.1f goals=%d sides=%s cues=%s pass=%.1f exit=%.1f loss=%.1f" % [start,end,direction,contacts,starts,flights,stolen,teleports,peak,won_peak,misses,sides,cues,pass_speed,exit_speed,hp_loss])
 		check(stolen == 0 and teleports == 0 and peak <= 650.01, "flight")
+		check(not expect_spinner, "missing stage transition")
 		check(sides.size() == 2 and sides[0] != sides[1] and hp_loss == 0.0, "spirals")
 		check(absf(pass_speed - 540.0) < 0.01 and absf(exit_speed - 440.0) < 0.01, "pass")

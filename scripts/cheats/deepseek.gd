@@ -31,6 +31,8 @@ func start(fight: OverdriveFight) -> void:
 	choose(fight)
 	plan.clear()
 	fight.emit_sfx("alarm" if attack == "lanterne" else "crush")
+	if attack == "lanterne":
+		fight.emit_sfx(FxBudget.HEARTBEAT_SFX) # V2-D08: low heartbeat when the night falls, no shake
 
 func outplayed(_fight: OverdriveFight) -> bool:
 	return attack == "lanterne" and dark > 0.5

@@ -86,6 +86,8 @@ func always(fight: OverdriveFight, dt: float) -> void:
 				_grab(fight)
 				fight.shake = 0.4
 				fight.emit_sfx("crush")
+				fight.emit_glitch(FxBudget.AXE_GLITCH) # V2-D08: 0.2 s glitch through the budget
+				fight.emit_word(FxBudget.AXE_WORD, "#d97757", 3.0, 112.0)
 		"play":
 			left -= dt
 			if left <= 0.0 and _player_shot(fight):

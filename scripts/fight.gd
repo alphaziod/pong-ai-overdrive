@@ -158,6 +158,7 @@ var triche_pct: int = 15
 var stage_saved_banner: int = 0
 var save_data: SaveData = null
 var locale: PongLocale = null
+var sounds: PongSoundBoard = null # V3-C03: optional sound board hook for boss heartbeat
 var god_mode: bool = false
 var paid_awarded: bool = false
 # Maximum unaccumulated OS mouse samples buffered per frame so 1000-8000 Hz mice never drop fast flicks.
@@ -193,6 +194,36 @@ const CLIMB: float = 0.75 # until he is at the top, his tricks also follow each 
 var fury: int = 0
 var _trick_lost: int = 0
 var _stalled: bool = false
+# V1-A11: near-miss metrics for the death screen (tricks survived this fight and best streak without losing PV).
+var tricks_survived: int = 0
+var best_trick_streak: int = 0
+var _trick_streak: int = 0
+
+func _goal_cause(meta_cause: String, fire: bool) -> String:
+	return DeathCause.resolve(meta_cause, active_cheat_ids(), fire)
+
+func death_summary() -> Dictionary:
+	return {
+		"boss_hp_left": maxi(0, limit(0) - score[0]),
+		"tricks_survived": tricks_survived,
+		"best_trick_streak": best_trick_streak,
+		"hearts_left": hearts,
+	}
+
+func _note_trick_end(survived: bool) -> void:
+	if survived:
+		tricks_survived += 1
+		_trick_streak += 1
+		if _trick_streak > best_trick_streak:
+			best_trick_streak = _trick_streak
+	else:
+		_trick_streak = 0
+
+func _reset_fight_metrics() -> void:
+	death_causes.clear()
+	tricks_survived = 0
+	best_trick_streak = 0
+	_trick_streak = 0
 
 func power() -> int:
 	return preload("fight/boss_schedule.gd").power(self)
@@ -219,12 +250,24 @@ const PHASE_AT: int = 75
 func limit(side: int) -> int:
 	return preload("fight/extra_progress.gd").limit(self, side)
 
-func goal_damage(side: int, fire_val: int) -> int:
+func uses_guard() -> bool:
+	return not boss or (ai_id != "mapper" and not extra_rush and not b01_mode)
+
+func goal_series(side: int) -> int:
+	var series := super.goal_series(side)
+	if side == 0 and boss and ai_id == "mapper" and cheats.has("mapper"):
+		series = maxi(series, floori(float(cheats.mapper.osu.get("combo", 0)) / 6.0))
+	return series
+
+func goal_damage(side: int, fire_val: int, critical := false) -> int:
 	if b01_mode and side == 1:
 		return int(B01Hp.preset()["hp_goal"])
 	if extra_rush and side == 1:
 		return 0 if _lazer_pong() else 50 # Mode Extra: 50 HP per goal conceded; lazer bar: applied with the goal event
-	return super.goal_damage(side, fire_val)
+	var damage := super.goal_damage(side, fire_val, critical)
+	if critical and boss:
+		return mini(max_stake(), damage + ceili(damage * 0.25))
+	return damage
 
 func _sync_extra_hp_from_score() -> void:
 	preload("fight/extra_progress.gd").sync_extra_hp_from_score(self)
@@ -238,20 +281,14 @@ func extra_hp_drain(amount: float) -> void:
 func extra_hp_delta(delta: float, can_kill: bool = true) -> bool:
 	return preload("fight/extra_progress.gd").extra_hp_delta(self, delta, can_kill)
 
-# Tutorial, ordinary bosses and map fights use separate movement policies.
+# Classic Pong and ordinary bosses share PaddleBrain human-reactive movement; Mapper keeps its map-sync movement.
 func think(dt: float, top: float, bottom: float) -> void:
 	var high := maxf(top, top_y)
 	var low := minf(bottom, low_y)
-	if not boss:
-		super.think(dt, high, low)
-		return
-	if ai_id == "mapper" and cheats.has("mapper"):
+	if boss and ai_id == "mapper" and cheats.has("mapper"):
 		cheats.mapper.move_ai(self, dt, high, low)
 		return
-	eye = PaddleBrain.pick(self, high, low)
-	if eye != null and not eye.has_miss:
-		PaddleBrain.aim(self, eye)
-	PaddleBrain.move(self, dt, high, low)
+	super.think(dt, high, low)
 
 # Intentional (owner): no pity. A boss that leads does not get slower nor sloppier.
 func lead() -> float:
@@ -428,7 +465,7 @@ func _new_hello() -> void:
 func coming(b: PongBall) -> bool:
 	return b.vx < 0.0
 
-# Intentional (owner): a boss does not take a bonus right in front of the player: FORK() gave 3 balls in 0.2 s.
+# Intentional (owner): a boss does not take a bonus right in front of the player.
 func can_take(b: PongBall) -> bool:
 	return not boss or b.vx > 0.0 or ball_left(b) > 0.45
 
@@ -461,7 +498,10 @@ func emit_glitch(amount: float) -> void:
 	_event("glitch", {"amount": amount})
 
 func sting(text: String) -> void:
+	var before: int = score[1]
 	score[1] = mini(limit(1) - 1, score[1] + 1)
+	if score[1] > before:
+		_record_pv_lost(DeathCause.resolve("", active_cheat_ids(), false), score[1] - before)
 	emit_word(text, ArcadeGfx.P["red"], 3.0, 100.0)
 
 func _clear_all_cheats() -> void:
@@ -505,11 +545,17 @@ func _finish_over() -> void:
 func _rise() -> void:
 	preload("fight/round_outcome.gd").rise(self)
 
+# V2-B03: fast Space rematch delay (seconds) on the boss death screen when hearts > 0.
+const REMATCH_DELAY: float = 0.7
+
 func resume_after_death() -> void:
 	preload("fight/round_outcome.gd").resume_after_death(self)
 
-func _retry() -> void:
-	preload("fight/round_outcome.gd").retry(self)
+func rematch() -> bool:
+	return preload("fight/round_outcome.gd").rematch(self)
+
+func _retry(fast: bool = false) -> void:
+	preload("fight/round_outcome.gd").retry(self, fast)
 
 func _build(dt: float) -> void:
 	preload("fight/song_flow.gd").build(self, dt)
@@ -585,3 +631,5 @@ func step(dt: float = 1.0 / 260.0) -> void:
 		_revert(dt)
 	if over and not handled:
 		_finish_over()
+	if sounds != null: # V3-C03: heartbeat when the boss is at 5 HP or less
+		sounds.heartbeat(limit(0) - score[0], boss and live and not over and not falling and not ko_next and outcome.is_empty())

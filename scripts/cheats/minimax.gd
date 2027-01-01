@@ -145,7 +145,7 @@ func _cut(fight: OverdriveFight, b: PongBall) -> void:
 		down = swap
 	var x: float = minf(b.x, HAND_X)
 	var twin := fight.make_ball(x, b.y, -v, 0.0)
-	saw = {"t": 0.0, "y": b.y}
+	saw = {"t": 0.0, "x": x, "y": b.y} # V2-D08: x kept for the light slit
 	shoot(fight, b, x, b.y, v, up)
 	shoot(fight, twin, x, saw["y"], 344.0 / (344.0 / v + gap), down)
 	for half in [b, twin]:
@@ -155,6 +155,7 @@ func _cut(fight: OverdriveFight, b: PongBall) -> void:
 	fight.balls.append(twin)
 	fight.shake = 0.4
 	fight.emit_bang(x, saw["y"], BLOOD, 3)
+	fight.emit_word(FxBudget.COUPE_WORD, BLOOD, 3.0, 112.0) # V2-D08: DECOUPE at the cut
 	fight.emit_sfx("smash")
 
 # One half comes back to his side while the other is still there: he eats it. So one ball is left in the end.
@@ -231,6 +232,12 @@ func draw_always(fight: OverdriveFight, renderer: PongArenaRenderer, now: float)
 		_draw_wall(gfx, g, now)
 	if not saw.is_empty():
 		var u: float = float(saw["t"]) / 0.5
+		var slit: float = FxBudget.slit_alpha(float(saw["t"])) # V2-D08: light slit, 0.15 s, no flash
+		if slit > 0.0:
+			g.global_alpha = slit
+			gfx.rect(float(saw["x"]) - FxBudget.SLIT_HALF_W, float(saw["y"]) - 1.0, FxBudget.SLIT_HALF_W * 2.0, 2.0, FxBudget.SLIT_COL)
+			gfx.rect(float(saw["x"]) - FxBudget.SLIT_HALF_W * 0.5, float(saw["y"]) - 0.5, FxBudget.SLIT_HALF_W, 1.0, "#ffffff")
+			g.global_alpha = 1.0
 		_chainsaw(gfx, 332.0 + sin(now * 80.0), float(saw["y"]) - 34.0 + 68.0 * smoothstep(0.0, 0.55, u), now)
 	if held.is_empty():
 		return

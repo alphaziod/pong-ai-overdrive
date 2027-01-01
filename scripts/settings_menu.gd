@@ -93,6 +93,7 @@ func items(save: SaveData, fullscreen: bool, debug_all: bool = false) -> Array[D
 			{"id": "floor", "label": "SOL ANIME", "value": "OUI" if save.fx_floor and not off else "NON"},
 			{"id": "rays", "label": "LUMIERE MAX", "value": "OUI" if save.max_light else "NON"},
 			{"id": "bubbles", "label": "BULLES DES IA", "value": "OUI" if save.bubbles else "NON"},
+			{"id": "pixels", "label": "PIXELS NETS", "value": "OUI" if save.pixels_nets else "NON"},
 			{"id": "effects_back", "label": "RETOUR", "value": ""},
 		]
 	if controls:
