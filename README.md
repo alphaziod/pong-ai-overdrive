@@ -74,6 +74,10 @@ The game only accepts the latest `.zip`. If it refuses yours or asks to update, 
 
 Open `project.godot` with Godot 4.8 and press **F5**.
 
+## Contributing code
+
+Read the [contribution guide](CONTRIBUTING.md) before editing, especially when using an AI coding agent.
+
 ## Who is responsible
 
 - **Saya**: the ideas, the rules, the music, the decisions, and all the nonsense (including every "make it worse") in this game.

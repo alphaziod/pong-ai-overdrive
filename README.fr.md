@@ -74,6 +74,10 @@ Le jeu n'accepte que le dernier `.zip`. S'il refuse le tien ou demande une mise 
 
 Ouvre `project.godot` avec Godot 4.8 et appuie sur **F5**.
 
+## Contribuer au code
+
+Lis le [guide de contribution](CONTRIBUTING.fr.md) avant de modifier le code, surtout si tu utilises un agent IA.
+
 ## Les responsables
 
 - **Saya** : les idées, les règles, la musique, les décisions, et toutes les conneries dans le jeu (dont chaque « non, encore pire »).
