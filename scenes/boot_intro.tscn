@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/intro/boot_intro.gd" id="1"]
+[ext_resource type="Script" path="res://core/intro/terminal.gd" id="2"]
+[ext_resource type="Shader" path="res://core/intro/horizon.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="Sky"]
+resource_local_to_scene = true
+shader = ExtResource("3")
+
+[node name="BootIntro" type="CanvasLayer"]
+layer = 40
+script = ExtResource("1")
+
+[node name="Horizon" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+material = SubResource("Sky")
+
+[node name="Screen" type="SubViewport" parent="."]
+disable_3d = true
+transparent_bg = true
+size = Vector2i(1080, 380)
+render_target_update_mode = 4
+
+[node name="Terminal" type="Node2D" parent="Screen"]
+script = ExtResource("2")
+
+[node name="Body" type="Label" parent="Screen/Terminal"]
+offset_left = 48.0
+offset_top = 102.0
+offset_right = 1036.0
+offset_bottom = 283.0
+theme_override_colors/font_color = Color(0.91, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 36
+autowrap_mode = 3
+visible_characters_behavior = 1
+
+[node name="Aside" type="Label" parent="Screen/Terminal"]
+offset_left = 48.0
+offset_top = 286.0
+offset_right = 880.0
+offset_bottom = 360.0
+theme_override_colors/font_color = Color(1, 0.6, 0.42, 1)
+theme_override_font_sizes/font_size = 36
+
+[node name="Stage" type="SubViewport" parent="."]
+own_world_3d = true
+transparent_bg = true
+size = Vector2i(1368, 768)
+render_target_update_mode = 4
+
+[node name="Rig" type="Node3D" parent="Stage"]
+
+[node name="Camera" type="Camera3D" parent="Stage/Rig"]
+position = Vector3(0, 0, 10)
+fov = 42.013
+
+[node name="Panel" type="Sprite3D" parent="Stage/Rig"]
+position = Vector3(0, 0.25, 0)
+
+[node name="Hint" type="Label3D" parent="Stage/Rig/Panel"]
+position = Vector3(0, -2.35, 0)
+pixel_size = 0.01
+font_size = 22
+outline_size = 4
+modulate = Color(0.65, 0.76, 0.9, 1)
+text = "PASSER    /    ESPACE    ·    CLIC    ·    ENTRÉE"
+
+[node name="Claude" type="Sprite3D" parent="Stage/Rig"]
+texture_filter = 0
+visible = false
+
+[node name="Bubble" type="Sprite3D" parent="Stage/Rig"]
+position = Vector3(1.16, 0.075, 0)
+visible = false
+texture_filter = 0
+
+[node name="Reply" type="Label3D" parent="Stage/Rig/Bubble"]
+position = Vector3(0.1, 0, 0.015)
+font_size = 33
+pixel_size = 0.0102
+outline_size = 0
+width = 740.0
+autowrap_mode = 3
+render_priority = 2
+
+[node name="Display" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Tick" type="AudioStreamPlayer" parent="."]

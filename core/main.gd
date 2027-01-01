@@ -1,6 +1,7 @@
 extends Node2D
 
 const Bonus = preload("res://core/bonus/challenge.gd")
+const BootIntro = preload("res://core/intro/boot_intro.gd")
 const TransitionOverlayScript = preload("res://core/routing/transition_overlay.gd")
 const MenuRouterScript = preload("res://core/routing/menu_router.gd")
 const ModeLauncherScript = preload("res://core/routing/mode_launcher.gd")
@@ -16,6 +17,7 @@ var shop := ShopOverlay.new()
 var settings := SettingsMenu.new()
 var _shop_was: bool = false
 var chat: ChatScene = null
+var boot: BootIntro
 var light_mode: bool = false
 var max_light: bool = false # 2D ray tracing
 var fight: OverdriveFight
@@ -122,9 +124,16 @@ func _ready() -> void:
 	_sync_menu_ui()
 	if save.fullscreen:
 		_set_fullscreen(true)
-	music_bank.play_song("chainsaw")
-	if not save.name_known:
-		ask_name()
+	# Embedded game instances already have a host screen.
+	if get_tree().current_scene == self:
+		boot = preload("res://scenes/boot_intro.tscn").instantiate()
+		boot.avatar = preload("res://assets/img/claude.png")
+		boot.volume = 0.0 if save.sound_off else save.sound_vol * save.sound_vol
+		boot.shake = 0.0 if light_mode else save.fx_shake / 100.0
+		boot.intro_finished.connect(_open_menu, CONNECT_ONE_SHOT)
+		add_child(boot)
+	else:
+		_open_menu()
 	get_window().files_dropped.connect(_on_files_dropped)
 	if OS.get_cmdline_user_args().has("--sans-map"): # the owner sees what the players see
 		MapPack.no_bundle = true
@@ -139,6 +148,12 @@ func _ready() -> void:
 			save.course_at -= 1
 	if MapPack.needs_update():
 		_note("NOUVEAU .ZIP DISPO : RETELECHARGE-LE")
+
+func _open_menu() -> void:
+	boot = null
+	music_bank.play_song("chainsaw")
+	if not save.name_known:
+		ask_name()
 
 func _exit_tree() -> void:
 	_join_s20_preload(false)
@@ -413,8 +428,8 @@ func _process(delta: float) -> void:
 		eclat.sync_scene_resolution(DisplayServer.window_get_size(), part)
 	if not paused and not shop.open:
 		transition.step(delta)
-	if bonus != null:
-		if not shop.open:
+	if boot != null or bonus != null:
+		if boot == null and not shop.open:
 			bonus.step(self, delta)
 		renderer.render_frame()
 		renderer.fill_eclat_uniforms(eclat)

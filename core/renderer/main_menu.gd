@@ -40,14 +40,29 @@ static func menu_boxes(view: PongArenaRenderer) -> Dictionary:
 static func draw(view: PongArenaRenderer) -> void:
 	var g: Canvas2D = view.canvas
 	_backdrop(view, g)
+	var intro = view.game.boot if view.game != null else null
+	if intro != null:
+		_pop(g, 50.0, intro.title_scale)
 	_title(view, g)
-	var ai := _preview(view, g)
+	if intro != null:
+		g.restore()
 	var boxes := view.menu_boxes()
+	var ai := _preview(view, g, boxes, intro.field_scale if intro != null else 1.0)
+	if intro != null:
+		_pop(g, 208.0, intro.buttons_scale)
 	_actions(view, g, boxes)
 	_shortcuts(view, g, boxes, ai)
+	if intro != null:
+		g.restore()
 	preload("overlays.gd").draw_modals(view, g)
 	if view.game != null and view.game.reworks.opened:
 		view.game.reworks.draw(view)
+
+static func _pop(g: Canvas2D, y: float, amount: float) -> void:
+	g.save()
+	g.translateXY(200.0, y)
+	g.scaleXY(maxf(0.001, amount), maxf(0.001, amount))
+	g.translateXY(-200.0, -y)
 
 static func _backdrop(view: PongArenaRenderer, g: Canvas2D) -> void:
 	view.gfx.in_pong = false
@@ -113,7 +128,7 @@ static func _title(view: PongArenaRenderer, g: Canvas2D) -> void:
 	view.gfx.draw_text("AI", sub_x, 66.0, ArcadeGfx.N["cy"], 3.0)
 	view.gfx.draw_text("OVERDRIVE", sub_x + view.gfx.text_width("AI ", 3.0) + 3.0, 66.0, "#ffffff" if fposmod(view.now, 3.0) < 0.08 else "#ff4f7a", 3.0)
 
-static func _preview(view: PongArenaRenderer, g: Canvas2D) -> Dictionary:
+static func _preview(view: PongArenaRenderer, g: Canvas2D, boxes: Dictionary, field_scale: float) -> Dictionary:
 	# Preview arena box (edition.js:21-24)
 	var field: Rect2 = ArcadeGfx.cell(0, 1, 86.0, 80.0)
 	var bx: float = field.position.x
@@ -136,6 +151,10 @@ static func _preview(view: PongArenaRenderer, g: Canvas2D) -> Dictionary:
 		view.gfx.rect(bx + float(q) * 12.0, by + 2.0, 1.0, bh - 4.0, "#10204a")
 	for q in range(1, 7):
 		view.gfx.rect(bx + 2.0, by + float(q) * 12.0, bw - 4.0, 1.0, "#10204a")
+	if field_scale <= 0.0:
+		return ai
+	if field_scale < 1.0:
+		_pop(g, 126.0, field_scale)
 	var qy: float = 4.0
 	while qy < bh - 6.0:
 		view.gfx.rect(middle - 1.0, by + qy, 2.0, 5.0, ArcadeGfx.N["vi"])
@@ -149,9 +168,12 @@ static func _preview(view: PongArenaRenderer, g: Canvas2D) -> Dictionary:
 	for q in range(7, -1, -1):
 		var tq: float = view.now - float(q) * 0.03
 		view.gfx.stamp(middle + sin(tq * 2.4) * (bw * 0.5 - 96.0), mid_y + sin(tq * 3.7) * 22.0, 1.0 if q > 3 else (2.0 if q > 0 else 3.0), view.gfx.ramp([ArcadeGfx.N["ice"], ArcadeGfx.N["cy"], ArcadeGfx.N["mg"]], float(q) / 7.0))
+	_levels(view, boxes)
+	if field_scale < 1.0:
+		g.restore()
 	return ai
 
-static func _actions(view: PongArenaRenderer, g: Canvas2D, boxes: Dictionary) -> void:
+static func _levels(view: PongArenaRenderer, boxes: Dictionary) -> void:
 	for i in range(ArcadeGfx.LEVELS.size()):
 		var lv: Dictionary = ArcadeGfx.LEVELS[i]
 		var lb: Rect2 = boxes["level%d" % i]
@@ -167,6 +189,7 @@ static func _actions(view: PongArenaRenderer, g: Canvas2D, boxes: Dictionary) ->
 			view.gfx.rect(cx + 2.0, 93.0, 1.0, 3.0, "#4a568f")
 			view.gfx.rect(cx - 2.0, 93.0, 5.0, 1.0, "#4a568f")
 
+static func _actions(view: PongArenaRenderer, g: Canvas2D, boxes: Dictionary) -> void:
 	# Keep the play button below the preview so both paddles stay visible.
 	var play: Rect2 = boxes["play"]
 	var play_hot: bool = view.menu_hot == "play"
