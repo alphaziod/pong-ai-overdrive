@@ -17,6 +17,9 @@
 - Le drapeau `ReworkRoster.ENABLED` remplace uniquement Full Cheat par Refontes.
 - Overdrive classique conserve son parcours. Un duel bêta ne valide aucun palier.
 
+## Création des ressources
+- [Outils des agents](tools/agents/README.md) et recettes Atelier et HypBR. Aucun serveur lancé par le jeu.
+
 ## Archives jouables
 **NE PAS TOUCHER `bosses_old/`.**
 - Le registre classique instancie les classes Legacy des vingt boss.

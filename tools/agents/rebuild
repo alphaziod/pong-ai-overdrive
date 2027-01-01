@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+case ${1:-} in
+  atelier|hypbr) tool=$1 ;;
+  *) echo 'Usage: rebuild atelier|hypbr' >&2; exit 2 ;;
+esac
+repo=$(./source "$tool")
+work=$(mktemp -d)
+echo "Output $work"
+case $tool in
+  atelier)
+    if [[ ! -x $repo/target/debug/atelier ]]; then
+      (cd "$repo" && CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked -p atelier --no-default-features --target-dir target)
+    fi
+    atelier="$repo/target/debug/atelier"
+    "$atelier" apply pelagia.json --home "$work/store"
+    "$atelier" export pelagia "$work/pelagia.png" --home "$work/store"
+    cmp "$work/pelagia.png" ../../bosses/deepseek/arena/pelagia.png
+    ;;
+  hypbr)
+    (cd "$repo" && python3 -Bs -m hypbr.cli synth heavy_scale_rusted_iron --seed 417 --size 512 --wet 0.63 --out "$work")
+    for map in normal orm; do
+      cmp "$work/heavy_scale_rusted_iron/$map.png" "../../bosses/minimax/arena/iron_$map.png"
+    done
+    ;;
+esac

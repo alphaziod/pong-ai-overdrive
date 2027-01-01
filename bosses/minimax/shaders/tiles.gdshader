@@ -1,10 +1,16 @@
 shader_type canvas_item;
+uniform sampler2D factory : source_color, filter_linear, repeat_disable;
+uniform sampler2D iron : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D orm : filter_linear_mipmap, repeat_enable;
 uniform float clock;
 uniform float power;
 uniform vec2 impact;
 uniform vec2 ball;
 uniform vec2 second;
 uniform float wall;
+uniform float burn;
+uniform vec2 nozzle;
+uniform vec2 target;
 varying float gloss;
 
 float grain(vec2 p) {
@@ -21,23 +27,34 @@ float shine(vec2 q){
 	return .37*exp(-length(q*vec2(.12,.22)))+.19*exp(-length(q*vec2(.07,1.)));
 }
 void fragment(){
-	vec2 p=floor(SCREEN_UV*vec2(456.,200.));
-	vec2 tile=mod(p+vec2(9.,6.),23.);
-	float dirt=noise(p*.1);
-	float grit=grain(p);
-	float n=noise(p*.017)*.72 + dirt*.17 + noise(p*.038)*.29 + grit*.047;
-	float wet=smoothstep(.745,.78,n);
-	float seam=min(tile.x,tile.y);
-	vec2 slope = step(tile,vec2(1.))-step(vec2(22.),tile);
-	vec3 steel=vec3(.195,.182,.205)*(.67+dirt*.34+grit*.12+grain(floor((p+vec2(9,6))/23.))*.28);
-	steel *= .38+.62*step(1.,seam)+.12*(slope.x+slope.y);
-	vec3 c=mix(steel,vec3(.46,.018,.039)*(.52+.66*dirt),wet*.94);
-	c*= .72+.28*smoothstep(0.,30.,min(p.y,200.-p.y));
-	c+=vec3(.42,.61,.8)*exp(-abs(p.y-4.)*.044)*(.27+.6*wet)*pow(max(0.,cos(p.x*.033)),6.);
-	c+=vec3(.85,.38,.27)*(shine(p-ball)+shine(p-second))*wet;
+	vec2 p=SCREEN_UV*vec2(456.,200.);
+	float floor_wet=smoothstep(183.,191.,p.y);
+	float ripple=noise(p*vec2(.1,.85)-vec2(0.,clock*2.));
+	vec2 uv=SCREEN_UV+vec2(.004,.009)*floor_wet*(ripple-.5);
+	vec3 c=texture(factory,uv).rgb;
+	// HypBR packs occlusion, roughness and metallic in RGB.
+	vec3 coating=texture(orm,p/126.).rgb;
+	vec2 relief=texture(iron,p/126.).rg-.5;
+	float metal=coating.b*(1.-floor_wet);
+	c*=mix(1.,coating.r,.6*metal);
+	float luma=dot(c,vec3(.3,.55,.15));
+	vec2 slope=clamp(vec2(dFdx(luma),dFdy(luma))*1.6,vec2(-.35),vec2(.35));
+	float wet=max(floor_wet,smoothstep(.03,.25,c.r-c.g));
+	float streak=noise(vec2(p.x*1.7,p.y*.032-clock*.45));
+	float drop=smoothstep(.72,.86,streak)*smoothstep(53.,68.,p.y)*(1.-floor_wet);
+	c=mix(c,vec3(.53,.012,.028),drop*.6);
+	c+=vec3(.42,.075,.05)*smoothstep(.85,.89,streak)*drop;
+	c+=vec3(.85,.38,.27)*(shine(p-ball)+shine(p-second))*(.2+wet);
 	c+=vec3(.76,.015,.04)*exp(-length((p-impact)*.016))*power;
-	c+=vec3(.22,.015,.015)*smoothstep(.72,.74,n)*(1.-wet);
-	if (abs(p.x-228.)<1. && mod(p.y,10.)<5.) c+=vec3(.19,.035,.04);
+	c+=vec3(.81,.021,.036)*exp(-abs(p.x-228.)*.07)*wall*.45;
+	if(burn>0.) {
+		vec2 ray=target-nozzle;
+		float u=clamp(dot(p-nozzle,ray)/max(1.,dot(ray,ray)),0.,1.);
+		float distance_to_ray=length(p-nozzle-ray*u);
+		float front=exp(-abs(1.-burn-u)*20.);
+		float bounce=exp(-distance_to_ray*.079)*(.28+.55*front);
+		c+=vec3(1.,.049,.016)*bounce*(.48+.65*wet+.74*metal+abs(slope.y));
+	}
 	if(wall>0. && abs(p.x-228.)<15.) {
 		float y=p.y*.088-clock*6.;
 		float bend=sin(y)+sin(2.4*y+clock)*.8;
@@ -48,8 +65,8 @@ void fragment(){
 		blood+=vec3(1.,.28,.15)*smoothstep(width-1.6,width,abs(x));
 		c=mix(c,blood,1.-smoothstep(width-.5,width+.2,abs(x)));
 	}
-	NORMAL_MAP=vec3(.5+slope*.17+(grit-.5)*.09,.97);
-	gloss = .08+wet*.59;
+	NORMAL_MAP=vec3(.5+slope+relief*.72*metal,.97);
+	gloss = .018+wet*.39+metal*(1.-coating.g)*.32;
 	COLOR=vec4(c,1.);
 }
 

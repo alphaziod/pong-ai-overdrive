@@ -161,10 +161,12 @@ static func draw_purse(view: PongArenaRenderer) -> void:
 	view.gfx.mid("-%d" % t, 200.0, 30.0, c, 2.0, "#000000")
 
 static func draw_lifes(view: PongArenaRenderer) -> void:
+	if view.fight.refit != null:
+		return
 	view._draw_hearts(50.0 + view.gfx.text_width(view.player_name, view._tag_size(view.player_name)) + 7.0)
 
 static func draw_bubble(view: PongArenaRenderer, g: Canvas2D, top_bar: bool) -> void:
-	if view.fight.talk.is_empty() or not top_bar or not view.game.save.bubbles:
+	if view.fight.refit != null or view.fight.talk.is_empty() or not top_bar or not view.game.save.bubbles:
 		view._bubble_a = 0.0
 		return
 	var txt: String = str(view.fight.talk["t"])
@@ -182,6 +184,9 @@ static func draw_bubble(view: PongArenaRenderer, g: Canvas2D, top_bar: bool) -> 
 	g.global_alpha = 1.0
 
 static func draw_top_hud(view: PongArenaRenderer, in_rx: bool) -> void:
+	if view.fight.refit != null:
+		preload("../reworks/hud.gd").draw(view)
+		return
 	var g: Canvas2D = view.canvas
 	if view.fight.extra_rush:
 		view._draw_extra_hud(in_rx)
@@ -195,12 +200,6 @@ static func draw_top_hud(view: PongArenaRenderer, in_rx: bool) -> void:
 	var ai_col: String = str(ai_info["col"])
 	g.save()
 	g.translateXY(0.0, ExtraHud.HEADER_EXIT_PX if in_rx else ExtraHud.HEADER_EXIT_PX * smoothstep(0.0, 0.5, view.fight.turned))
-	var rule := view.fight.refit
-	if rule != null:
-		if view.hud_kick > 0.08 and not view.fx_budget.reduce_motion:
-			g.translateXY(0, 1)
-		view.gfx.rect(-28, 0, 456, 46, "#071625" if rule.id() == "deepseek" else "#170e19")
-		view.gfx.rect(-28, 41, 456, 1, rule.tint)
 	view.gfx.img(face_key, 6.0, 1.0)
 	var tag_z: float = view._tag_size(view.player_name)
 	view.gfx.nick_draw(view.player_name, 50.0, 10.0 if tag_z > 1.0 else 13.0, tag_z, 0.0, ArcadeGfx.P["dark"])
@@ -215,23 +214,15 @@ static func draw_top_hud(view: PongArenaRenderer, in_rx: bool) -> void:
 	view.gfx.right(str(left_tally), 190.0, 9.0, ArcadeGfx.P["text"], 5.0)
 	view.gfx.draw_text(str(right_tally), 210.0, 9.0, ArcadeGfx.P["text"], 5.0)
 	view.gfx.mid(":", 200.0, 12.0, ArcadeGfx.P["muted"], 3.0)
-	if rule != null and rule.dark > 0:
-		g.global_alpha = 0.63 * rule.dark
-		view.gfx.rect(-28, 0, 456, 46, "#010617")
-		g.global_alpha = 1
 	g.restore()
 
 static func draw_warnings(view: PongArenaRenderer, g: Canvas2D, top_bar: bool) -> void:
+	if view.fight.refit != null:
+		return
 	# Hazard stripes, pulsing red borders, terminal hack box, warning banner (overdrive.js:304-307)
 	var is_rx: bool = view.fight.cheats.has("mapper") and view.fight.cheats["mapper"].has_method("is_rx_active") and bool(view.fight.cheats["mapper"].is_rx_active())
 	var has_daw: bool = view.fight.cheats.has("suno") and view.fight.cheats["suno"].has_method("has_daw") and bool(view.fight.cheats["suno"].has_daw())
 	var active_ids: Array[String] = view.fight.active_cheat_ids()
-	if view.fight.refit != null and view.fight.refit.dark > 0.1:
-		view._draw_bars()
-		g.global_alpha = 0.72 * view.fight.refit.dark
-		view.gfx.rect(-28, 222, 456, 24, "#010617")
-		g.global_alpha = 1.0
-		return
 	if (not active_ids.is_empty() or view.fight.soon > 0.0) and not is_rx and view.fight.outcome.is_empty() and not view.fight.over and view.fight.pause_left <= 0.0:
 		var k_h: float = view.hud_kick / 0.12
 		view.gfx.light(func() -> void:

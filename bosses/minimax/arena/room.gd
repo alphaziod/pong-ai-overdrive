@@ -11,6 +11,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	setup(preload("../shaders/tiles.gdshader"), false)
+	surface.set_shader_parameter("factory",preload("factory.png"))
+	surface.set_shader_parameter("iron",preload("iron_normal.png"))
+	surface.set_shader_parameter("orm",preload("iron_orm.png"))
 
 func react(kind: String, p: Vector2, heavy: bool) -> void:
 	if heavy:
@@ -24,6 +27,10 @@ func animate(f: OverdriveFight, dt: float) -> void:
 	works.step(dt, time)
 	wall = move_toward(wall, 1 if butcher.active and butcher.attack == "mur" else 0, dt * 10)
 	surface.set_shader_parameter("wall", wall)
+	surface.set_shader_parameter("burn", butcher.burn/butcher.BURN)
+	if butcher.jet != null and butcher.burn>0:
+		surface.set_shader_parameter("nozzle",at(butcher.jet.x,butcher.jet.y))
+		surface.set_shader_parameter("target",at(24,butcher.target))
 	for i in 2:
 		var p := Vector2(-200,-200)
 		if i < f.balls.size():

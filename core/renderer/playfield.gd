@@ -150,6 +150,8 @@ static func draw_pickup(view: PongArenaRenderer, g: Canvas2D) -> void:
 			view.gfx.mid(b_spec["n"], gx, gy + 14.0, b_spec["c"])
 
 static func draw_speed_lines(view: PongArenaRenderer, g: Canvas2D) -> void:
+	if view.fight.refit != null:
+		return
 	# Speed lines + smash gash (arcade.js:376)
 	var max_vx: float = 0.0
 	for b in view.fight.balls:
@@ -251,7 +253,8 @@ static func draw_guard(view: PongArenaRenderer, g: Canvas2D) -> void:
 static func draw_players(view: PongArenaRenderer, g: Canvas2D, ai_col: String, glow_on: bool, own_ball: bool) -> void:
 	# Paddles (arcade.js:378)
 	g.solid = true
-	draw_guard(view, g)
+	if view.fight.refit == null:
+		draw_guard(view, g)
 	var paddle_specs: Array = [
 		[0, 14.0, view.player_draw_y(), ArcadeGfx.P["ok"]],
 		[1, 378.0, view.boss_draw_y(), ai_col],
@@ -288,7 +291,10 @@ static func draw_players(view: PongArenaRenderer, g: Canvas2D, ai_col: String, g
 			g.global_alpha = 0.45
 		var flash: float = 0.75 if h_hit > 0.0 else (0.6 if side == 0 and view.fight.strike > 0.0 else 0.0)
 		var p_bar_id: String = view.game.save.equipped_bar if (view.game != null and view.game.save != null) else "vert"
-		view.barres.draw_paddle(view.fight.ai_id if side == 1 else p_bar_id, px_draw, py, m, view.now, flash, side == 1)
+		if view.fight.refit != null and (side==1 or p_bar_id=="vert"):
+			preload("../reworks/hud.gd").paddle(view,px_draw,py,m,side,flash)
+		else:
+			view.barres.draw_paddle(view.fight.ai_id if side == 1 else p_bar_id, px_draw, py, m, view.now, flash, side == 1)
 		g.global_alpha = 1.0
 		if lagged:
 			view.gfx.mid("LAG" if side == 1 else "429", px_draw + 3.0, py - m - 11.0, ArcadeGfx.N["mg"])
@@ -313,12 +319,18 @@ static func draw_players(view: PongArenaRenderer, g: Canvas2D, ai_col: String, g
 					view.gfx.oval(pos.x, pos.y, 12.0 if is_laser else 10.0, 12.0 if is_laser else 10.0, 0.0, "#dff8ff" if is_laser else c)
 				)
 				g.global_alpha = 1.0
+			if view.fight.refit != null:
+				view.gfx.oval(pos.x,pos.y,5.8*z*(1+k),5.8*z*(1-k*.5),a,"#02101d")
+				if not b.fire and not b.meta.has("tint"):
+					c = "#ffe490"
 			view.gfx.oval(pos.x, pos.y, 5.0 * z * (1.0 + k), 5.0 * z * (1.0 - k * 0.5), a, c)
 			view.gfx.oval(pos.x, pos.y, 3.7 * z * (1.0 + k), 3.7 * z * (1.0 - k * 0.5), a, "#ff5a6c" if view._is_real(b) and not is_laser else "#ffffff")
 
 	g.solid = false
 
 static func draw_decoys(view: PongArenaRenderer, g: Canvas2D, own_ball: bool) -> void:
+	if view.fight.refit != null:
+		return
 	# Overdrive ambient red veil (overdrive.js:285)
 	var rank_val: float = float(roundi(float(view.fight.boss_round) * 6.0 / maxf(1.0, float(view.fight.order_ids.size() - 1))))
 	view.gfx.light(func() -> void:

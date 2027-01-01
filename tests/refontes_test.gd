@@ -18,6 +18,12 @@ func round_for(id: String, attack: String) -> OverdriveFight:
 	return f
 
 func _init() -> void:
+	var boxes := ReworkRoster.new().boxes()
+	for id in ReworkRoster.SCENES:
+		check(boxes.has(id), "playable card " + id)
+		for other in boxes:
+			if id != other:
+				check(not boxes[id].intersects(boxes[other]), "distinct menu targets")
 	var dt := FixedSteps.STEP
 	var f := round_for("minimax","coupe")
 	var b := f.make_ball(376,135,-470,60)

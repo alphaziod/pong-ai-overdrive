@@ -88,7 +88,7 @@ static func draw_juice(view: PongArenaRenderer) -> void:
 
 	# The edges beat with the bass (arcade.js:155)
 	var edges: float = view.j_beat if view.backdrop.is_empty() else view.j_glow
-	if edges > 0.05 and not by_night:
+	if edges > 0.05 and not by_night and (view.fight == null or view.fight.refit == null):
 		view.gfx.light(func() -> void:
 			for i in range(5):
 				var k: float = float(i) * 2.0
