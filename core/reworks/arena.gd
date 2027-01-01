@@ -15,7 +15,7 @@ var elapsed := 0.0
 var reduced := false
 var glow := Environment.new()
 
-func setup(floor_shader: Shader, water: bool) -> void:
+func setup(floor_shader: Shader, water: bool, optics: Shader = preload("lens.gdshader")) -> void:
 	world_2d = World2D.new()
 	var env := WorldEnvironment.new()
 	glow.background_mode = Environment.BG_CANVAS
@@ -44,8 +44,7 @@ func setup(floor_shader: Shader, water: bool) -> void:
 	lamp.height = 0.4
 	lamp.color = Color("47e7ff" if water else "a4cfff")
 	add_child(lamp)
-	lens.shader = preload("lens.gdshader")
-	lens.set_shader_parameter("water", water)
+	lens.shader = optics
 	add_child(plate(lens))
 
 func plate(mat: ShaderMaterial) -> Polygon2D:

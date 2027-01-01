@@ -365,7 +365,7 @@ func _sync_music() -> void:
 	music_bank.rate_target = minf(1.14, 1.0 + float(fight.rally) * 0.007) if normal else 1.0
 	var mapper_live := state == "fight" and fight != null and fight.ai_id == "mapper" and fight.cheats.has("mapper") and not fight.over and not fight.falling
 	music_bank.transition_rate = fight.cheats["mapper"].time_rate() if mapper_live else 1.0
-	sounds.depth = fight.refit.depth() if state == "fight" and fight != null and fight.refit != null and not paused else 0.0
+	sounds.in_duel = state == "fight" and fight != null and fight.refit != null
 	music_bank.muffled = result.open or (fight != null and (fight.falling or (state == "end" and not fight.boss)))
 	# V2-C08: arena ambience bed only (never boss-to-boss music crossfade), off in light mode and outside boss fights.
 	music_bank.set_ambience(fight.ai_id if state == "fight" and fight != null and fight.boss else "", light_mode)

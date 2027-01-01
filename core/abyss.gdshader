@@ -15,6 +15,8 @@ void fragment() {
 		lit = max(lit, seen * (1.0 - smoothstep(4.0, 13.0, distance(p, balls[i]))));
 	}
 	if (paddles.x > 0.0) {
+		// Just enough scattered blue to pick out a contour in the distance.
+		lit = max(lit,.052);
 		vec2 q = abs(p - (p.x < 228.0 ? vec2(13.,paddles.x) : vec2(443.,paddles.y)));
 		lit = max(lit, .126 * (1.-smoothstep(3.,7.,q.x)) * (1.-smoothstep(12.,23.,q.y)));
 	}

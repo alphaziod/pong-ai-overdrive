@@ -131,7 +131,7 @@ var streams: Dictionary = {}
 var pool: Array[AudioStreamPlayer] = []
 var pool_index: int = 0
 var mix := preload("reworks/mix.gd").new()
-var depth := 0.0
+var in_duel := false
 var bank: MusicBank
 var muted: bool = false
 var voice := AudioStreamPlayer.new() # Teto speaks alone: a new line cuts the last one
@@ -279,9 +279,7 @@ func _set_volume() -> void:
 
 # The one place that writes the volume of the music: level, room for the noises, fades.
 func _process(delta: float) -> void:
-	mix.update(delta, duck_gain, depth)
-	if bank != null:
-		bank.underwater_hz = mix.cutoff
+	mix.update(delta, duck_gain, in_duel)
 	_sync_arena()
 	_run_carve(delta)
 	_run_music_pocket(delta)
@@ -289,7 +287,11 @@ func _process(delta: float) -> void:
 	_run_whir(delta)
 	_run_slider(delta)
 	_run_heartbeat(delta)
-	if duck_hold > 0.0:
+	if in_duel:
+		duck_hold = 0.0
+		duck_target = 1.0
+		duck_gain = 1.0
+	elif duck_hold > 0.0:
 		duck_hold -= delta
 		duck_gain = lerpf(duck_gain, duck_target, 1.0 - exp(-delta / 0.008))
 	else:
@@ -507,7 +509,7 @@ func combo_key(step: int) -> String:
 	return "combo_%d" % clampi(step, 1, 6)
 
 func _apply_duck(kind: String, last: float = 0.0) -> void:
-	if not DUCK.has(kind):
+	if in_duel or not DUCK.has(kind):
 		return
 	var spec: Array = DUCK[kind]
 	var low: float = float(spec[0])
@@ -735,10 +737,11 @@ func play(kind: String, n: int = 0, ducks: bool = true, pitch: float = 1.0) -> v
 		var vol_n: int = n if n > 0 else 100
 		player.volume_db = hs_volume_db(stream, vol_n, false) + (-2.0 if kind == "osu_break" else 0.0)
 	else:
-		player.volume_db = SFX_DB + extra_db
+		player.volume_db = SFX_DB + extra_db - (2.5 if in_duel else 0.0)
 	if kind in ["hit", "wall"]:
 		pitch *= randf_range(0.955, 1.045)
-		mix.variation = randf_range(10200, 17500)
+		if not in_duel:
+			mix.variation = randf_range(10200, 17500)
 	player.pitch_scale = clampf(pitch, 0.5, 2.0)
 	player.play()
 

@@ -182,6 +182,8 @@ static func draw_speed_lines(view: PongArenaRenderer, g: Canvas2D) -> void:
 		g.global_alpha = 1.0
 
 static func draw_trails(view: PongArenaRenderer, g: Canvas2D, own_ball: bool) -> void:
+	if view.fight.refit != null and view.fight.refit.custom_trail:
+		return
 	for b in view.fight.balls:
 		if own_ball:
 			break

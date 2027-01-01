@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Sea = preload("res://bosses/deepseek/deepseek.gd")
 var bad := 0
 
 func check(ok: bool, label: String) -> void:
@@ -56,27 +57,86 @@ func _init() -> void:
 				check(tick-ray==104 and f.balls.has(b) and b.vx<=-640,"400 ms release")
 				check(absf(b.y + b.vy * (b.x-24)/absf(b.vx) - f.refit.get("target"))<.01,"locked aim")
 	check(ray>=0 and not f.ball_hidden(),"jet completed")
-	f = round_for("deepseek","flipper")
-	b = f.make_ball(24,118,450,42)
+	_pressure(dt)
+	_lost_branch(dt)
+	_volley(dt)
+	_blackout(dt)
+	print("Refontes failures ", bad)
+	quit(bad)
+
+func _pressure(dt: float) -> void:
+	var f := round_for("deepseek","flipper")
+	f.hold = 0
+	var b := f.make_ball(24,118,450,42)
 	f.balls.append(b)
 	b.paddle_side = 0
 	b.fresh = false
 	f._openai(dt)
 	check(f.ball_hidden() and f.balls.is_empty(),"compression")
-	for i in 23: f._openai(dt)
+	for i in 90: f._openai(dt)
+	check(f.ball_hidden() and b.x == 24 and b.y == 118,"hold at impact for 350 ms")
+	f._openai(dt)
 	check(f.balls.has(b) and b.vx>450 and b.paddle_side==-1,"accelerated once")
-	var snaps := 0
-	for tick in 165:
-		b.x += b.vx*dt
-		b.y += b.vy*dt
+	var bursts := 0
+	for ev in f.take_events():
+		if ev.data.get("cue")=="burst": bursts += 1
+	check(bursts==1,"one shock wave")
+	f._clear_all_cheats()
+	check(not f.ball_hidden() and f.balls.has(b),"released ball survives reset")
+
+func _volley(dt: float) -> void:
+	for count in [2,3]:
+		var f := round_for("deepseek","flipper")
+		var sea := f.refit as Sea
+		if count==3:
+			sea.stop(f)
+			f._start_cheat()
+		f.hold = 0
+		f.intro = 0
+		f.building = false
+		f.dropped = true
+		var b := f.make_ball(24,118,450,42)
+		f.balls.append(b)
+		b.paddle_side = 0
+		b.fresh = false
 		f._openai(dt)
-		for ev in f.take_events():
-			if ev.data.get("cue")=="snap": snaps+=1
-	check(snaps==1 and b.vx<0 and not f.ball_hidden(), "single instant flipper")
-	f = round_for("deepseek","lanterne")
+		var snaps := 0
+		var prev_arm := 0.0
+		var hits := 0
+		for i in 1600:
+			f.mouse(b.y)
+			# Use the real motion, bounce and paddle collisions between the bat strikes.
+			f.step(dt)
+			for ev in f.take_events():
+				if ev.kind=="paddle" and ev.data.side==0: hits+=1
+				if ev.data.get("cue")!="snap": continue
+				check(hits==snaps and b.vx<0 and f.balls.has(b),"one instant strike per player return")
+				check(sea.arm!=prev_arm,"alternate bat")
+				prev_arm = sea.arm
+				snaps+=1
+			if hits>=count and b.x>300 and b.vx>0: break
+		check(snaps==count and hits>=count,"complete volley of %d"%count)
+
+func _blackout(dt: float) -> void:
+	var f := round_for("deepseek","lanterne")
+	f.hold = 0
 	for i in 40: f._openai(dt)
-	check(f.refit.dark==1,"blackout")
-	for i in 900: f._openai(dt)
-	check(f.refit.dark==0,"light returns")
-	print("Refontes failures ", bad)
-	quit(bad)
+	check(f.refit.dark==0,"wait for boss contact")
+	for side in [1,0,1,0]:
+		var b := f.make_ball(376 if side else 24,136,-460 if side else 460,0)
+		b.paddle_side = side
+		f.balls.assign([b])
+		f._openai(dt)
+		for i in 92: f._openai(dt)
+		check(f.refit.dark==(0.0 if f.refit.turn==3 else 1.0),"two returns in darkness")
+	check(f.refit.turn==3 and f.refit.dark==0,"light returns after the second save")
+
+func _lost_branch(dt: float) -> void:
+	var f := round_for("deepseek","flipper")
+	f.hold = 0
+	var sea := f.refit as Sea
+	sea.turn = 1
+	sea.returning = f.make_ball(24,118,-600,10)
+	f.balls.append(f.make_ball(200,118,300,0))
+	f._openai(dt)
+	check(not sea.active and sea.returning==null,"lost branch cannot stall flipper")

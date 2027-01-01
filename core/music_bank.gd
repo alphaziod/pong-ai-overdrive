@@ -145,7 +145,6 @@ var _rate: float = 1.0
 var _muffle: float = 18000.0
 var rate_target: float = 1.0
 var transition_rate: float = 1.0
-var underwater_hz := 19000.0
 var muffled: bool = false
 var loader_fade: float = 1.0
 var _filter: AudioEffectLowPassFilter
@@ -562,7 +561,7 @@ func _process(delta: float) -> void:
 		player.pitch_scale = _rate * transition_rate
 	var target_muffle: float = 1500.0 if muffled else lerpf(1600.0, 18000.0, loader_fade)
 	_muffle = lerpf(_muffle, target_muffle, 1.0 - exp(-delta / (0.1 if loader_fade < 0.99 else 0.2)))
-	_filter.cutoff_hz = minf(_muffle, underwater_hz)
+	_filter.cutoff_hz = _muffle
 
 func stop_song() -> void:
 	loader_fade = 1.0

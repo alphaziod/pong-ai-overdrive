@@ -38,7 +38,12 @@ void fragment(){
 	float relief=smoothstep(.04,.44,c.g);
 	vec3 blue=vec3(.11,.77,1.);
 	c *= vec3(1.,1.24,1.30);
-	c += blue*(.12*shafts*depth*depth+.10*caustic*relief);
+	// Broken surface light disappears into the narrow trench.
+	float current = p.x*.093 + .8*sin(p.x*.031+t*.64);
+	float swell = p.y*(.53+.27*cos(current*.53+t)) + sin(current*1.4-t);
+	float facets = abs(sin(current+swell*.38)+.57*cos(swell*1.6+t*1.65)+.39*sin(swell-current*2.7));
+	float shimmer = exp(-facets*6.4)*exp(-p.y*.094);
+	c += blue*(.21*shafts*depth*depth+.20*caustic*relief+.39*shimmer);
 	c += blue*.07*exp(-abs(p.y-50.)*.014)*sin(uv.x*3.14);
 	c += blue*.34*plankton(p/vec2(12.,9.)+vec2(.18,-.22)*t,8.);
 	c += blue*.25*plankton(p/vec2(6.,5.)+vec2(.21,-.07)*t,17.);

@@ -3,6 +3,7 @@ extends BossCheat
 
 var dark := 0.0
 var pinned := false
+var custom_trail := false
 var tint: String
 var active := false
 
@@ -21,6 +22,3 @@ func release(f: OverdriveFight, b: PongBall) -> void:
 	b.was = b.vx
 	b.clear_miss()
 	f.balls.append(b)
-
-func depth() -> float:
-	return dark
