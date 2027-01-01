@@ -89,7 +89,7 @@ func _init() -> void:
 	var m: Object = f.cheats["mapper"]
 	m.osu["combo"] = 29
 	check(m.has_method("outplayed"), "mapper is a trick")
-	var src: String = FileAccess.get_file_as_string("res://scripts/cheats/mapper.gd") + FileAccess.get_file_as_string("res://scripts/cheats/mapper/judgments.gd") + FileAccess.get_file_as_string("res://scripts/cheats/suno.gd")
+	var src: String = FileAccess.get_file_as_string("res://core/cheats/mapper.gd") + FileAccess.get_file_as_string("res://core/cheats/mapper/judgments.gd") + FileAccess.get_file_as_string("res://core/cheats/suno.gd")
 	check(src.contains('s.feat("m-mapper")'), "mapper gives its feat")
 	for a in Trophies.ACH:
 		if str(a["g"]) == "m":

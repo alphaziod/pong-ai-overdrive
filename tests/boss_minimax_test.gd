@@ -33,7 +33,7 @@ func _initialize() -> void:
 	var waits: Dictionary = {}
 	for n in range(24):
 		var f := make("boule", n % 5, 60 + n)
-		var c: MiniMaxCheat = f.cheats["minimax"]
+		var c: LegacyMiniMaxCheat = f.cheats["minimax"]
 		to_boss(f)
 		var t: float = 0.0
 		while c.held.is_empty() and t < 1.0:
@@ -47,7 +47,7 @@ func _initialize() -> void:
 		waits[roundi(t)] = true
 		check(absf(t - roundf(t)) < 0.05 and t > 0.9 and t < 3.1, "kept 1, 2 or 3 s (got %.2f)" % t)
 		var b: PongBall = f.balls[0]
-		check(absf(b.vx) == MiniMaxCheat.FAST[f.level()] and f.balls.size() == 1, "fired at full speed, alone")
+		check(absf(b.vx) == LegacyMiniMaxCheat.FAST[f.level()] and f.balls.size() == 1, "fired at full speed, alone")
 		var land: float = b.y + b.vy * (b.x - 24.0) / absf(b.vx)
 		check(land > 50.0 and land < 242.0, "the shot can be returned (%.0f)" % land)
 	check(waits.size() == 3, "1, 2 and 3 s all happen: %s" % [waits.keys()])
@@ -77,7 +77,7 @@ func _initialize() -> void:
 
 	for n in range(24):
 		var f := make("mur", 1 + n % 4, 120 + n)
-		var c: MiniMaxCheat = f.cheats["minimax"]
+		var c: LegacyMiniMaxCheat = f.cheats["minimax"]
 		f.balls.clear()
 		for i in range(90): # the wall rises first
 			f.step(DT)

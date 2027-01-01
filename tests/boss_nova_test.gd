@@ -24,7 +24,7 @@ func _initialize() -> void:
 	f._start_cheat()
 	f.balls.clear()
 	f.balls.append(PongBall.new(230.0, 90.0, -240.0, 0.0))
-	var nc: NovaCheat = f.cheats["nova"]
+	var nc: LegacyNovaCheat = f.cheats["nova"]
 	f.step(dt)
 	_check(not nc.crate.is_empty(), "nova should catch ball into crate")
 	_check(f.balls.is_empty(), "ball should be removed from field while inside crate")
@@ -38,7 +38,7 @@ func _initialize() -> void:
 			break
 	_check(released, "nova should release ball after swaps")
 	_check(f.balls[0].vx < -200.0 and bool(f.balls[0].meta.get("nova_boxed", false)), "released ball flies left with boxed=true")
-	_check(f.balls[0].y in NovaCheat.ROWS, "released ball starts on a crate row (got %f)" % f.balls[0].y)
+	_check(f.balls[0].y in LegacyNovaCheat.ROWS, "released ball starts on a crate row (got %f)" % f.balls[0].y)
 
 	# 2. Early stop (e.g. phase 2) MUST free the ball so it is never lost
 	var f2 := OverdriveFight.new(81, true)
@@ -52,7 +52,7 @@ func _initialize() -> void:
 	f2._start_cheat()
 	f2.balls.clear()
 	f2.balls.append(PongBall.new(210.0, 200.0, -240.0, 0.0))
-	var nc2: NovaCheat = f2.cheats["nova"]
+	var nc2: LegacyNovaCheat = f2.cheats["nova"]
 	f2.step(dt)
 	_check(int(nc2.crate["left"]) == 4, "phase 2 should do 4 swaps")
 	nc2.stop(f2)

@@ -17,7 +17,7 @@ func _make_grok(seed_val: int, rage_on: bool, gag: String = "") -> OverdriveFigh
 	f.dropped = true
 	f.rage = rage_on
 	f.soon_ids = ["grok"]
-	var gc: GrokCheat = f.cheats["grok"]
+	var gc: LegacyGrokCheat = f.cheats["grok"]
 	gc.forced_gag = gag
 	f._start_cheat()
 	f.take_events()
@@ -52,7 +52,7 @@ func _initialize() -> void:
 
 	# 3. Hips ("HIPS !"): exact Node parity & straightens 0.45s before paddle
 	var f3 := _make_grok(112, true, "hips")
-	var gc3: GrokCheat = f3.cheats["grok"]
+	var gc3: LegacyGrokCheat = f3.cheats["grok"]
 	gc3.lie = 0.0
 	f3.balls.clear()
 	var hb := PongBall.new(320.0, 146.0, -260.0, 30.0)
@@ -74,7 +74,7 @@ func _initialize() -> void:
 
 	# 4. Phase 2 fake death happens ONCE only
 	var f4 := _make_grok(113, true, "")
-	var gc4: GrokCheat = f4.cheats["grok"]
+	var gc4: LegacyGrokCheat = f4.cheats["grok"]
 	_check(gc4.lied and gc4.lie == 1.5, "phase 2 first grok cheat should trigger lie=1.5")
 	gc4.lie = 0.0
 	gc4.start(f4)

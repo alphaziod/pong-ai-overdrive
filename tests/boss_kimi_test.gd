@@ -27,7 +27,7 @@ func _initialize() -> void:
 	check(CheatRegistry.is_field("kimi"), "field family")
 	for n in range(20):
 		var f := make("presse", n % 5, 10 + n)
-		var c: KimiCheat = f.cheats["kimi"]
+		var c: LegacyKimiCheat = f.cheats["kimi"]
 		check(f.half(0) == 18.0, "the player keeps his paddle (owner)")
 		f.balls.clear()
 		f.balls.append(PongBall.new(200.0, 60.0 + float(n * 8), 300.0, 120.0))
@@ -59,7 +59,7 @@ func _initialize() -> void:
 	var gone: int = 0
 	for n in range(20):
 		var f := make("fantome", n % 5, 80 + n)
-		var c: KimiCheat = f.cheats["kimi"]
+		var c: LegacyKimiCheat = f.cheats["kimi"]
 		check(not c.ghost.is_empty(), "the ghost is here")
 		var t: float = 0.0
 		while t < 25.0 and not c.ghost.is_empty() and not f.over:
@@ -83,7 +83,7 @@ func _initialize() -> void:
 				while b.vx < 0.0 and b.x > 26.0 and f.balls.has(b):
 					var y0: float = b.y
 					b.x += b.vx * DT
-					KimiCheat._bend(b)
+					LegacyKimiCheat._bend(b)
 					far = maxf(far, absf(b.y - y0))
 					if signf(b.y - y0) != up and b.y != y0:
 						up = signf(b.y - y0)
@@ -101,7 +101,7 @@ func _initialize() -> void:
 		f.hold = 0.0
 		f.balls.append(smash)
 		c.ghost["hits"] = 0
-		for face in range(KimiCheat.FACE[f.level()] - 1): # it takes several of them
+		for face in range(LegacyKimiCheat.FACE[f.level()] - 1): # it takes several of them
 			f.step(DT)
 			check(not c.ghost.is_empty() and int(c.ghost["hits"]) <= face + 1, "one smash is not enough")
 			for i in range(60):
@@ -130,7 +130,7 @@ func _initialize() -> void:
 	for n in range(40):
 		var lv: int = n % 5
 		var f := make("orbite", lv, 300 + n)
-		var c: KimiCheat = f.cheats["kimi"]
+		var c: LegacyKimiCheat = f.cheats["kimi"]
 		check(not c.moon.is_empty() and c.ghost.is_empty(), "the moon is here, alone")
 		var t: float = 0.0
 		var was := Vector2.ZERO
@@ -180,14 +180,14 @@ func _initialize() -> void:
 				check(bent or absf(b.y + b.vy * (b.x - 24.0) / -b.vx - to) < 2.0, "straight: it goes where it was aimed")
 				check(not bent or (lv >= 2 and signf(float(b.meta["km_bend"]["k"])) == dir and float(b.meta["km_bend"]["to"]) == to), "gravity bends it around the moon, to where it was aimed")
 				pulled += 1 if bent else 0
-				check(golden >= KimiCheat.GOLD[lv] * 0.85 and held < 4.0, "golden %.2f s, held %.2f s" % [golden, held])
+				check(golden >= LegacyKimiCheat.GOLD[lv] * 0.85 and held < 4.0, "golden %.2f s, held %.2f s" % [golden, held])
 		check(c.moon.is_empty(), "the moon leaves at the end")
 	check(pulled > flung / 4, "gravity often bends the shot: %d of %d" % [pulled, flung])
 	check(flung >= 40 and tops > flung / 5 and tops < flung * 4 / 5, "the moon flings balls (%d), from both sides (%d from the top)" % [flung, tops])
 	for high in [true, false]: # the side follows the path of the ball, not chance
 		for n in range(12):
 			var f := make("orbite", 4, 700 + n)
-			var c: KimiCheat = f.cheats["kimi"]
+			var c: LegacyKimiCheat = f.cheats["kimi"]
 			f.balls.clear()
 			var b := PongBall.new(360.0, 146.0 + (-1.0 if high else 1.0) * (12.0 + 5.0 * n), -420.0, 0.0)
 			f.balls.append(b)

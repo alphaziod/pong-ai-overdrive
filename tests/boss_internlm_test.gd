@@ -19,14 +19,14 @@ func _initialize() -> void:
 	f.hold = 0.0
 	f.dropped = true
 	_check(CheatRegistry.is_field("internlm"), "internlm must be FIELD family")
-	_check(InternLMCheat.block_size(f) == InternLMCheat.BLOCK[3], "a single fight starts at the fourth size")
+	_check(LegacyInternLMCheat.block_size(f) == LegacyInternLMCheat.BLOCK[3], "a single fight starts at the fourth size")
 	f.rage = true
-	_check(InternLMCheat.block_size(f) == InternLMCheat.BLOCK[3], "phase 2: bigger pixels")
+	_check(LegacyInternLMCheat.block_size(f) == LegacyInternLMCheat.BLOCK[3], "phase 2: bigger pixels")
 	var f_early := OverdriveFight.new(50, true)
 	f_early.setup_run(null, false)
 	f_early.boss_round = 1
 	f_early.rage = false
-	_check(InternLMCheat.block_size(f_early) < 10.0, "small pixels at the beginning")
+	_check(LegacyInternLMCheat.block_size(f_early) < 10.0, "small pixels at the beginning")
 
 	# 2. Start, compose with ball cheat (Yi), step with 0/2 balls, goal, end, retry
 	f.setup_run(null, false, "internlm")
@@ -72,7 +72,7 @@ func _portals() -> void:
 		f.building = false
 		f.wait = 99.0
 		f.fury = n % 5
-		var c: InternLMCheat = f.cheats["internlm"]
+		var c: LegacyInternLMCheat = f.cheats["internlm"]
 		c.forced_attack = "portails"
 		f.soon_ids = ["internlm"]
 		f._start_cheat()
@@ -87,7 +87,7 @@ func _portals() -> void:
 		while t < 14.0 and c.turn < 4 and f.score[1] == 0:
 			if c.lit >= 0:
 				lit_for += dt
-				f.me = InternLMCheat.middle((c.lit + (1 if wrong else 0)) % 3) + 12.0
+				f.me = LegacyInternLMCheat.middle((c.lit + (1 if wrong else 0)) % 3) + 12.0
 				if n % 3 == 0:
 					f.strike = 0.1
 			f.step(dt)
@@ -98,7 +98,7 @@ func _portals() -> void:
 			if hits.is_empty() or hits[-1] != c.turn:
 				if c.turn in [2, 4] and not wrong:
 					_check(lit_for > 0.42, "the band lights up early enough (%.2f s)" % lit_for)
-					_check(jumps == InternLMCheat.HOPS[f.level()], "jumps of the level (%d)" % jumps)
+					_check(jumps == LegacyInternLMCheat.HOPS[f.level()], "jumps of the level (%d)" % jumps)
 				if c.turn > 0:
 					hits.append(c.turn)
 				if c.turn == 2:

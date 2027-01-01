@@ -19,7 +19,7 @@ func _initialize() -> void:
 	f.dropped = true
 	f.soon_ids = ["rwkv"]
 	f._start_cheat()
-	var rc: RWKVCheat = f.cheats["rwkv"]
+	var rc: LegacyRWKVCheat = f.cheats["rwkv"]
 
 	# 1. Record incoming ball from x=300 to x=35, then return it -> launches 1 echo
 	f.balls.clear()

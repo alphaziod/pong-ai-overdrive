@@ -1,5 +1,5 @@
---- a/scripts/arcade_gfx.gd
-+++ b/scripts/arcade_gfx.gd
+--- a/core/arcade_gfx.gd
++++ b/core/arcade_gfx.gd
 @@ -48,6 +48,7 @@
  	{"id": "nova", "name": "NOVA", "col": "#e0489a"},
  	{"id": "rwkv", "name": "RWKV", "col": "#8f7bff"},
@@ -8,8 +8,8 @@
  ]
  
  # arcade.js:287-293
---- a/scripts/cheats/cheat_registry.gd
-+++ b/scripts/cheats/cheat_registry.gd
+--- a/core/cheats/cheat_registry.gd
++++ b/core/cheats/cheat_registry.gd
 @@ -33,7 +33,7 @@
  	"claude", "gemini", "deepseek", "kimi", "minimax", "qwen", "internlm", "gemma", "longcat",
  ]
@@ -19,16 +19,14 @@
  # Intentional (owner): these bosses are nothing without their own song. Never last, and nobody else plays it.
  const SOUL_IDS: Array[String] = ["minimax", "mistral", "rwkv", "longcat", "ernie", "llama"]
  
-@@ -60,6 +60,7 @@
- 		"gemini": GeminiCheat.new(),
- 		"gemma": GemmaCheat.new(),
+@@ -62,4 +62,5 @@
  		"mapper": MapperCheat.new(),
 +		"suno": SunoCheat.new(),
  	}
  
  static func meta_for(boss_id: String) -> Dictionary:
---- a/scripts/trophies.gd
-+++ b/scripts/trophies.gd
+--- a/core/trophies.gd
++++ b/core/trophies.gd
 @@ -64,6 +64,7 @@
  	{"id": "b-hunyuan", "g": "b", "n": "DESEQUILIBRE", "d": "BATTRE HUNYUAN", "t": 100},
  	{"id": "b-nova", "g": "b", "n": "RETOUR A L'EXPEDITEUR", "d": "BATTRE NOVA", "t": 100},
@@ -45,8 +43,8 @@
  	{"id": "m-mapper", "g": "m", "n": "FERMIER DE PP", "d": "FAIRE UN COMBO DE 30", "t": 300},
  	{"id": "overdrive", "g": "o", "n": "ANTI-CHEAT OFF", "d": "BATTRE LES 20 IA QUI TRICHENT", "t": 1000},
  	{"id": "red", "g": "o", "n": "NE PAS CLIQUER", "d": "LANCER L'OVERDRIVE", "t": 50},
---- a/scripts/shop/shop_views.gd
-+++ b/scripts/shop/shop_views.gd
+--- a/core/shop/shop_views.gd
++++ b/core/shop/shop_views.gd
 @@ -139,12 +139,12 @@
  		shop._btn(gfx, 208.0, 204.0, 96.0, 16.0, "RETOUR", "#35e0ff", "tab", "shop")
  

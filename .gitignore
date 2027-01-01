@@ -10,6 +10,6 @@ assets/data/suno_*.json
 assets/img/suno.*
 assets/sfx/note_*
 assets/sfx/matiere/suno_*
-scripts/arenes/suno.gdshader*
+core/arenes/suno.gdshader*
 tests/boss_suno_test.gd*
 !boss-local/files/**

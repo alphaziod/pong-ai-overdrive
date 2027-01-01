@@ -27,7 +27,7 @@ func _initialize() -> void:
 	# 1. LE CHAT: one cat on the field at every level. He catches, throws, and walks out of the screen by himself.
 	for n in range(60):
 		var f := _fight(140 + n, n % 5, "chat")
-		var mc: MistralCheat = f.cheats["mistral"]
+		var mc: LegacyMistralCheat = f.cheats["mistral"]
 		_check(mc.cats.size() == 1 and mc.duo.is_empty(), "one hunter")
 		mc.cats[0]["y"] = 146.0
 		f.balls.assign([PongBall.new(275.0, 146.0, -260.0, 0.0)])
@@ -54,7 +54,7 @@ func _initialize() -> void:
 	var shots: int = 0
 	for n in range(200):
 		var g := _fight(7000 + n, n % 5, "passe")
-		var mc: MistralCheat = g.cheats["mistral"]
+		var mc: LegacyMistralCheat = g.cheats["mistral"]
 		_check(mc.cats.is_empty() and mc.duo.is_empty(), "no cat on the field before the shot")
 		g.me = 70.0 + float(n % 7) * 25.0
 		var ball := PongBall.new(372.0, 60.0 + float(n % 9) * 20.0, -300.0, float(n % 5) * 50.0 - 100.0)
@@ -87,7 +87,7 @@ func _initialize() -> void:
 
 	# 3. A smash knocks the hunter out for 3 s
 	var h := _fight(141, 2, "chat")
-	var hc: MistralCheat = h.cheats["mistral"]
+	var hc: LegacyMistralCheat = h.cheats["mistral"]
 	hc.cats[0]["y"] = 146.0
 	var fb := PongBall.new(float(hc.cats[0]["x"]), 146.0, 380.0, 0.0)
 	hc.sure_smash = true

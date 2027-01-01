@@ -21,7 +21,7 @@ func _initialize() -> void:
 	f.dropped = true
 	f.soon_ids = ["glm"]
 	f._start_cheat()
-	var gc: GLMCheat = f.cheats["glm"]
+	var gc: LegacyGLMCheat = f.cheats["glm"]
 	gc.forced_rand_dx = 30
 	gc.forced_dur = 0.5
 	f.balls.clear()
@@ -49,7 +49,7 @@ func _initialize() -> void:
 	f2.rage = true
 	f2.soon_ids = ["glm"]
 	f2._start_cheat()
-	var gc2: GLMCheat = f2.cheats["glm"]
+	var gc2: LegacyGLMCheat = f2.cheats["glm"]
 	gc2.forced_rand_dx = 10
 	gc2.forced_dur = 0.1
 	f2.balls.clear()

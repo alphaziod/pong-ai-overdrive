@@ -23,7 +23,7 @@ func _initialize() -> void:
 	f.cheats["claude"].forced_attack = "agents"
 	f.soon_ids = ["claude"]
 	f._start_cheat()
-	var cc: ClaudeCheat = f.cheats["claude"]
+	var cc: LegacyClaudeCheat = f.cheats["claude"]
 	_check(cc.agents.size() == 2, "rank 3 normal should spawn 2 sub-agents (got %d)" % cc.agents.size())
 	f.balls.clear()
 	f.balls.append(PongBall.new(220.0, 160.0, 260.0, 0.0))
@@ -76,7 +76,7 @@ func _refacto() -> void:
 		f.building = false
 		f.wait = 99.0
 		f.fury = n % 5
-		var c: ClaudeCheat = f.cheats["claude"]
+		var c: LegacyClaudeCheat = f.cheats["claude"]
 		c.forced_attack = "refacto"
 		f.soon_ids = ["claude"]
 		f._start_cheat()

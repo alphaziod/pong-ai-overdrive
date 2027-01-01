@@ -30,7 +30,7 @@ func _initialize() -> void:
 	var f_par := _make_llama(30, false)
 	f_par.me = 120.0
 	f_par.them = 160.0
-	var lc_par: LlamaCheat = f_par.cheats["llama"]
+	var lc_par: LegacyLlamaCheat = f_par.cheats["llama"]
 	for _i in range(40):
 		lc_par.step(f_par, dt)
 	_check(lc_par.spit.size() == 1, "llama should have launched 1 spit")
@@ -41,7 +41,7 @@ func _initialize() -> void:
 	var f2 := _make_llama(31, false)
 	f2.me = 146.0
 	f2.score[1] = f2.limit(1) - 1
-	var lc2: LlamaCheat = f2.cheats["llama"]
+	var lc2: LegacyLlamaCheat = f2.cheats["llama"]
 	lc2.reload = 5.0
 	lc2.spit.append({"x": 28.0, "y": 146.0, "vx": -200.0, "vy": 0.0, "r": 6.0, "back": false})
 	lc2.step(f2, dt)
@@ -59,7 +59,7 @@ func _initialize() -> void:
 	f3.them = 146.0
 	f3.strike = 0.15
 	f3.score[0] = 123
-	var lc3: LlamaCheat = f3.cheats["llama"]
+	var lc3: LegacyLlamaCheat = f3.cheats["llama"]
 	lc3.reload = 5.0
 	lc3.spit.append({"x": 28.0, "y": 146.0, "vx": -200.0, "vy": 0.0, "r": 6.0, "back": false})
 	lc3.step(f3, dt)
@@ -71,7 +71,7 @@ func _initialize() -> void:
 
 	# 4. Phase 2 launches 2 spits at once
 	var f4 := _make_llama(33, true)
-	var lc4: LlamaCheat = f4.cheats["llama"]
+	var lc4: LegacyLlamaCheat = f4.cheats["llama"]
 	for _i in range(20):
 		lc4.step(f4, dt)
 	_check(lc4.spit.size() == 2, "phase 2 should fire 2 spits (got %d)" % lc4.spit.size())

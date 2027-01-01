@@ -14,10 +14,10 @@ Keep a pull request focused on one change. Describe the behavior before and afte
 
 | Change | Owner |
 | --- | --- |
-| Common simulation and match flow | `scripts/pong_core.gd` and `scripts/fight.gd` coordinate the loop. Put distinct match rules in focused scripts under `scripts/fight/`. |
-| One opponent | Its script under `scripts/cheats/`. Keep its special cases there. |
-| One map | One script under `scripts/cheats/maps/` using `map_behavior.gd`. Register it in `catalog.gd`. Shared rhythm logic lives in `scripts/cheats/mapper/`. |
-| Presentation and input | Draw in `scripts/renderer/`, play sound through `scripts/sound_board.gd`, handle navigation in `scripts/routing/`. |
+| Common simulation and match flow | `core/pong_core.gd` and `core/fight.gd` coordinate the loop. Put distinct match rules in focused scripts under `core/fight/`. |
+| One opponent | Its own folder under `bosses/`. Keep its special cases there. |
+| One map | One script under `core/cheats/maps/` using `map_behavior.gd`. Register it in `catalog.gd`. Shared rhythm logic lives in `core/cheats/mapper/`. |
+| Presentation and input | Draw in `core/renderer/`, play sound through `core/sound_board.gd`, handle navigation in `core/routing/`. |
 
 **Split by reason to change.** If the new block has its own state, reset rules and tests, give it a named script with a small interface. If it only clarifies one calculation, use a local function. A new heading inside a long file does not separate responsibilities. Avoid catch-all helpers and one-line wrappers.
 

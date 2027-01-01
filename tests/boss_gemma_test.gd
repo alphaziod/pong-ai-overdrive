@@ -21,9 +21,9 @@ func _initialize() -> void:
 	f.dropped = true
 	f.soon_ids = ["gemma"]
 	f._start_cheat()
-	var gc: GemmaCheat = f.cheats["gemma"]
+	var gc: LegacyGemmaCheat = f.cheats["gemma"]
 	_check(CheatRegistry.is_field("gemma"), "gemma must be FIELD family")
-	_check(absf(float(f.active_cheats["gemma"]) - GemmaCheat.LAST) < 1e-6, "gemma duration should be 7.2s")
+	_check(absf(float(f.active_cheats["gemma"]) - LegacyGemmaCheat.LAST) < 1e-6, "gemma duration should be 7.2s")
 
 	# Step 1.0s with incoming ball -> k reaches 1.0, tilt a != 0, incoming ball vy shifts
 	f.balls.clear()
@@ -66,7 +66,7 @@ func _initialize() -> void:
 	f2.hold = 0.0
 	f2.dropped = true
 	f2.soon_ids = ["gemma"]
-	var gc2: GemmaCheat = f2.cheats["gemma"]
+	var gc2: LegacyGemmaCheat = f2.cheats["gemma"]
 	gc2.force_drop = true
 	f2._start_cheat()
 	var saw_drop: bool = false

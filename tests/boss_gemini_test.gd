@@ -24,7 +24,7 @@ func _initialize() -> void:
 	# Rank 3 spawns 3 staggered popups
 	f.soon_ids = ["gemini"]
 	f._start_cheat()
-	var gc: GeminiCheat = f.cheats["gemini"]
+	var gc: LegacyGeminiCheat = f.cheats["gemini"]
 	_check(gc.ads.size() == 3, "rank >= 2 should spawn 3 popups (got %d)" % gc.ads.size())
 	_check(absf(float(gc.ads[0]["t"])) < 1e-6 and absf(float(gc.ads[1]["t"]) - 0.7) < 1e-6 and absf(float(gc.ads[2]["t"]) - 1.4) < 1e-6, "popups stagger by 0.7s")
 	# Cycling across 2 starts hits all 4 popup kinds

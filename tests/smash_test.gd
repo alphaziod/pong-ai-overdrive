@@ -59,7 +59,7 @@ func _init() -> void:
 			print("SMASH %s %s fury %d: %d of %d" % ["ok" if ok else "ERROR", id, fury, wins, tried])
 	for n in range(24): # the taxis swallow one ball, then they leave (owner)
 		var f: OverdriveFight = fight_of("ernie", n % 5, 40 + n)
-		var c: ErnieCheat = f.cheats["ernie"]
+		var c: LegacyErnieCheat = f.cheats["ernie"]
 		var rides: int = 0
 		var riding: bool = false
 		var after: float = 0.0

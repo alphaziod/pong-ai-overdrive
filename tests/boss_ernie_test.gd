@@ -20,7 +20,7 @@ func _run_dilemma(scene_idx: int, side_idx: int, rage_on: bool = false, smash_tu
 	f.rage = rage_on
 	f.soon_ids = ["ernie"]
 	f._start_cheat()
-	var ec: ErnieCheat = f.cheats["ernie"]
+	var ec: LegacyErnieCheat = f.cheats["ernie"]
 	ec.force_scene = scene_idx
 	ec.force_side = side_idx
 	# Place ball right onto cab 0
@@ -83,7 +83,7 @@ func _initialize() -> void:
 		g.me = 70.0 if n % 3 == 0 else 222.0
 		g.soon_ids.assign(["ernie"])
 		g._start_cheat()
-		var ge: ErnieCheat = g.cheats["ernie"]
+		var ge: LegacyErnieCheat = g.cheats["ernie"]
 		ge.force_scene = 0
 		ge.force_side = 1
 		var cab: Dictionary = ge.cabs[1]
@@ -118,7 +118,7 @@ func _initialize() -> void:
 	f.rage = true
 	f.soon_ids = ["ernie"]
 	f._start_cheat()
-	var ec: ErnieCheat = f.cheats["ernie"]
+	var ec: LegacyErnieCheat = f.cheats["ernie"]
 	ec.cabs[0]["y"] = 146.0
 	f.balls.clear()
 	f.balls.append(PongBall.new(float(ec.cabs[0]["x"]), 146.0, 260.0, 0.0))

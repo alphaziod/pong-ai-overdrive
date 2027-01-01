@@ -216,7 +216,7 @@ func _test_teto_mix(board: PongSoundBoard) -> void:
 	var music: int = AudioServer.get_bus_index(MusicBank.BUS)
 	var music_out: int = AudioServer.get_bus_index(MusicBank.OUT_BUS)
 	var master: int = AudioServer.get_bus_index("Master")
-	check(AudioServer.get_bus_count() == 6 and music > 0 and music_out > 0, "V3-C06: v1.3.0 six buses preserved (Master, Bruits, Hitsounds, Teto, Music, MusicOut)")
+	check(AudioServer.get_bus_count() == 9 and AudioServer.get_bus_index("Ambience") > 0 and AudioServer.get_bus_index("SFX_Boss") > 0 and music > 0 and music_out > 0, "V3-C06: three combat buses and original six (Master, Bruits, Hitsounds, Teto, Music, MusicOut)")
 	check(AudioServer.get_bus_effect_count(music) >= 2 and AudioServer.get_bus_effect(music, 0) is AudioEffectLowPassFilter and AudioServer.get_bus_effect(music, 1) is AudioEffectSpectrumAnalyzer, "V3-C06: Music keeps its low-pass then analyzer")
 	check(AudioServer.get_bus_effect_count(music_out) == 1 and AudioServer.get_bus_effect(music_out, 0) is AudioEffectLowPassFilter, "V3-C06: MusicOut keeps its low-pass")
 	check(AudioServer.get_bus_effect_count(master) == 1 and AudioServer.get_bus_effect(master, 0) is AudioEffectHardLimiter, "V3-C06: Master keeps its single limiter")
@@ -280,7 +280,7 @@ func _test_teto_mix(board: PongSoundBoard) -> void:
 	var carve := AudioServer.get_bus_effect(bruits, 2) as AudioEffectEQ10
 	check(carve != null and carve.resource_name == PongSoundBoard.FX_CARVE_EQ, "V3-C06: Bruits carries the carve EQ")
 	check(PongSoundBoard._find_fx(PongSoundBoard.SFX_BUS, PongSoundBoard.FX_SFX_REVERB) == null, "V3-C06: Bruits has zero combat reverb effect")
-	check(AudioServer.get_bus_send(teto) == "Master" and AudioServer.get_bus_send(bruits) == "Master", "V3-C06: both sends still route to Master")
+	check(AudioServer.get_bus_send(teto) == "Master" and AudioServer.get_bus_send(bruits) == "SFX_Core" and AudioServer.get_bus_send(AudioServer.get_bus_index("SFX_Core")) == "Master", "V3-C06: SFX_Core routes Bruits to Master")
 	# Per-arena reverb parameters: DeepSeek longer, MiniMax shorter, on Teto only (nothing on Bruits or Music).
 	var dspec: Dictionary = PongSoundBoard.arena_spec("deepseek")
 	var mspec: Dictionary = PongSoundBoard.arena_spec("minimax")

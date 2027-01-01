@@ -50,7 +50,7 @@ func _initialize() -> void:
 	f_par.me = 120.0
 	f_par.balls.clear()
 	f_par.balls.append(PongBall.new(195.0, 140.0, -250.0, 20.0))
-	var yi_cheat: YiCheat = f_par.cheats["yi"]
+	var yi_cheat: LegacyYiCheat = f_par.cheats["yi"]
 	for _i in range(20):
 		f_par.balls[0].x += f_par.balls[0].vx * dt
 		f_par.balls[0].y += f_par.balls[0].vy * dt
@@ -72,7 +72,7 @@ func _initialize() -> void:
 	f2.balls.append(fire_b)
 	f2.cheats["yi"].sure_smash = true
 	f2.step(dt)
-	var yi2: YiCheat = f2.cheats["yi"]
+	var yi2: LegacyYiCheat = f2.cheats["yi"]
 	_check(yi2.cut <= 0.0, "smash must not cut string (cut=%f)" % yi2.cut)
 	f2.balls[0] = PongBall.new(190.0, 140.0, -250.0, 0.0)
 	f2.step(dt)

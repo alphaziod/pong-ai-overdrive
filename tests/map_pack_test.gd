@@ -77,7 +77,7 @@ func _init() -> void:
 			var marker: Variant = JSON.parse_string(FileAccess.get_file_as_string(MapPack.HOME + key + "/rx.json"))
 			check(marker is Dictionary and marker.chart == it.md5 and Vector2i(marker.bookmarks_ms[0], marker.bookmarks_ms[1]) == it.rx_ms and marker.kiai_seconds == it.kiais, key + " imported RX and kiai")
 		var bonus_path := MapPack.HOME + MapPack.BONUS_FILE
-		var bonus := preload("res://scripts/bonus/partition.gd").new()
+		var bonus := preload("res://core/bonus/partition.gd").new()
 		check(FileAccess.get_sha256(bonus_path) == FileAccess.get_sha256(bonus.VAULT_PATH), "imported bonus matches encrypted source")
 		check(bonus.read() and bonus.notes.size() == 543 and bonus.samples.size() == 10 and not MapPack.is_s20_vault_unlocked(), "bonus independent of locked final")
 		# A prior installation can leave old files behind.

@@ -29,7 +29,7 @@ func _initialize() -> void:
 	for n in range(40):
 		var kind: String = "tentacules" if n % 2 == 0 else "lanterne"
 		var f := make(kind, n % 5, 300 + n)
-		var c: DeepSeekCheat = f.cheats["deepseek"]
+		var c: LegacyDeepSeekCheat = f.cheats["deepseek"]
 		f.balls.clear()
 		f.balls.append(PongBall.new(200.0, 70.0 + float(n * 4), 300.0, 90.0))
 		var t: float = 0.0
@@ -84,7 +84,7 @@ func _initialize() -> void:
 				break
 		check(lost.score[1] > 0 and lost.cheats["deepseek"].turn >= 4 and lost.cheats["deepseek"].plan.is_empty(), "a goal ends " + kind)
 	var f := make("", 0, 5)
-	var c: DeepSeekCheat = f.cheats["deepseek"]
+	var c: LegacyDeepSeekCheat = f.cheats["deepseek"]
 	check(c.attack == "lanterne", "the first trick is the simple one")
 	c.dark = 1.0
 	c.out = 1.0

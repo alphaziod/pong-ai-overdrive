@@ -18,7 +18,7 @@ func _make_doubao(seed_val: int = 20, rage_on: bool = false) -> OverdriveFight:
 	f.rage = rage_on
 	f.soon = 0.0
 	f.soon_ids = ["doubao"]
-	var d: DoubaoCheat = f.cheats["doubao"]
+	var d: LegacyDoubaoCheat = f.cheats["doubao"]
 	d.forced_dir = 1
 	f._start_cheat()
 	f.take_events()
@@ -29,7 +29,7 @@ func _initialize() -> void:
 
 	# 1. Wrap-around swipe + Node parity
 	var f_par := _make_doubao(20, false)
-	var d_par: DoubaoCheat = f_par.cheats["doubao"]
+	var d_par: LegacyDoubaoCheat = f_par.cheats["doubao"]
 	f_par.balls.clear()
 	f_par.balls.append(PongBall.new(300.0, 210.0, -220.0, 15.0))
 	for _i in range(45):
@@ -42,7 +42,7 @@ func _initialize() -> void:
 
 	# 2. Phase 2 interval is 0.8s instead of 1.0s
 	var f2 := _make_doubao(21, true)
-	var d2: DoubaoCheat = f2.cheats["doubao"]
+	var d2: LegacyDoubaoCheat = f2.cheats["doubao"]
 	f2.balls.clear()
 	f2.balls.append(PongBall.new(320.0, 146.0, -200.0, 0.0))
 	for _i in range(43):
@@ -51,7 +51,7 @@ func _initialize() -> void:
 
 	# 3. Ball near paddle (left <= 0.34) must NOT be swiped
 	var f3 := _make_doubao(22, false)
-	var d3: DoubaoCheat = f3.cheats["doubao"]
+	var d3: LegacyDoubaoCheat = f3.cheats["doubao"]
 	d3.swipe_t = 0.001
 	f3.balls.clear()
 	f3.balls.append(PongBall.new(60.0, 146.0, -250.0, 0.0))

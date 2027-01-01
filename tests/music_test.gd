@@ -135,7 +135,7 @@ func _init() -> void:
 		amb_bank.set_ambience(boss_id, false)
 		var ap: AudioStreamPlayer = amb_bank._ambience
 		check(amb_bank.ambience_id == boss_id and not amb_bank.ambience_off, "%s ambience is selected" % boss_id)
-		check(ap.playing and ap.bus == "Master", "%s ambience plays on the Master bus" % boss_id)
+		check(ap.playing and ap.bus == "Ambience", "%s ambience plays on the Ambience bus" % boss_id)
 		check(is_equal_approx(ap.volume_db, -30.0), "%s ambience plays at -30 dB" % boss_id, ap.volume_db)
 		var snd := ap.stream as AudioStreamWAV
 		check(snd != null and snd.loop_mode == AudioStreamWAV.LOOP_FORWARD and snd.loop_begin == 0, "%s ambience loops forward" % boss_id)

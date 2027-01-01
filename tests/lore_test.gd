@@ -6,7 +6,7 @@ extends SceneTree
 # - Both unlock rules ("always" and "beaten") + locked card redaction
 # - Real main-scene flow: main menu click/KEY_F, shop nav tab click/KEY_L, scroll, quote cycling
 
-const LoreView = preload("res://scripts/shop/lore_view.gd")
+const LoreView = preload("res://core/shop/lore_view.gd")
 
 const REQUIRED_FIELDS: Array[String] = [
 	"id", "nom", "societe", "societe_en",
@@ -84,7 +84,7 @@ func _init() -> void:
 	check(ids == meta_ids, "all 22 lore IDs match CheatRegistry.META")
 
 	# 2. Security & palette contrast checks on LoreView source.
-	var src: String = FileAccess.get_file_as_string("res://scripts/shop/lore_view.gd")
+	var src: String = FileAccess.get_file_as_string("res://core/shop/lore_view.gd")
 	for banned in ["OS.shell_open", "HTTPRequest", "HTTPClient", "open_uri"]:
 		check(not src.contains(banned), "lore_view.gd has no network/browser call: " + banned)
 	for col in [LoreView.HEADER_NAME_COL, LoreView.JOKE_COL, LoreView.WEAKNESS_COL, LoreView.FACT_COL, LoreView.CHEAT_COL, LoreView.QUOTE_COL, LoreView.SOURCE_COL, LoreView.BEATEN_COL]:

@@ -4,8 +4,8 @@ extends SceneTree
 # 4 categories (OS/TECH/SOFT/AI), '<Name>-chan' naming, CardFx rarity visual filters,
 # LRU texture cap, unified single booster pack, scrollable/filterable Album, Reveal, and Zoom.
 
-const AlbumView = preload("res://scripts/shop/album_view.gd")
-const CardFx = preload("res://scripts/shop/card_fx.gd")
+const AlbumView = preload("res://core/shop/album_view.gd")
+const CardFx = preload("res://core/shop/card_fx.gd")
 
 const LEGACY_IDS: Array[String] = [
 	"arch-ultra", "arch-rare", "azure-claudia-ultra", "fedora-ultra",

@@ -34,7 +34,8 @@ func _init() -> void:
 				check(g._menu_zone_at(r.get_center().x, r.get_center().y) == ("" if shut else a), "a click on %s" % a)
 				for b in boxes:
 					check(a == b or not r.intersects(boxes[b]), "%s over %s" % [a, b])
-			check(boxes.has("pro") == bool(s["won"]), "PRO only after a real win")
+			check(boxes.has("refit") == ReworkRoster.ENABLED, "beta picker")
+			check(boxes.has("pro") == (not ReworkRoster.ENABLED and bool(s["won"])), "PRO only after a real win")
 	# MAJ AUTO lives inside Settings (Wallora-style), never cluttering the main menu; E : MODE EXTRA sits cleanly on the last line.
 	var extra_box: Rect2 = g.renderer.menu_boxes()["extra"]
 	check(not g.renderer.menu_boxes().has("auto") and not SaveData.new("user://nothing.json").auto_update and g.renderer.menu_boxes().values().all(func(r: Rect2) -> bool: return r.position.y <= extra_box.position.y), "MAJ AUTO is in Settings, MODE EXTRA sits at the bottom of the menu")

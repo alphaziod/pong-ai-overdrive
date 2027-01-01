@@ -18,7 +18,7 @@ func _make_hunyuan(seed_val: int = 40, forced_k: int = -1, rage_on: bool = false
 	f.rage = rage_on
 	f.soon = 0.0
 	f.soon_ids = ["hunyuan"]
-	var hc: HunyuanCheat = f.cheats["hunyuan"]
+	var hc: LegacyHunyuanCheat = f.cheats["hunyuan"]
 	hc.forced_k = forced_k
 	f._start_cheat()
 	f.take_events()
@@ -39,7 +39,7 @@ func _initialize() -> void:
 	var f1 := _make_hunyuan(41, 1, false)
 	f1.balls.clear()
 	f1.balls.append(PongBall.new(320.0, 146.0, -260.0, 0.0))
-	var hc1: HunyuanCheat = f1.cheats["hunyuan"]
+	var hc1: LegacyHunyuanCheat = f1.cheats["hunyuan"]
 	var max_dev: float = 0.0
 	for _i in range(20):
 		f1.balls[0].x += f1.balls[0].vx * dt
@@ -84,7 +84,7 @@ func _initialize() -> void:
 
 	# 5. The rift: in on one side, out on the opposite, seen before, and always time to go there (owner: hard, not unfair)
 	var first := _make_hunyuan(44)
-	_check((first.cheats["hunyuan"] as HunyuanCheat).attack == "tirage", "the simple trick comes first")
+	_check((first.cheats["hunyuan"] as LegacyHunyuanCheat).attack == "tirage", "the simple trick comes first")
 	var holes: Array[int] = [0, 0, 0, 0, 0]
 	for n in range(300):
 		var lv: int = n % 5
@@ -92,7 +92,7 @@ func _initialize() -> void:
 		f5.run_mode = true
 		f5.beta = false
 		f5.forced_revival = 0
-		var h: HunyuanCheat = f5.cheats["hunyuan"]
+		var h: LegacyHunyuanCheat = f5.cheats["hunyuan"]
 		h.forced_attack = "faille"
 		h.start(f5)
 		f5.me = 60.0 + float(n * 37 % 172)
@@ -125,7 +125,7 @@ func _initialize() -> void:
 				holes[lv] += 1
 			f5.step(dt)
 		_check(gone and h.rift.is_empty() and f5.balls == [ball], "the ball comes back, level %d" % lv)
-		_check(absf(ball.x - HunyuanCheat.OUT_X) < 12.0 and absf(ball.y - want) < 12.0, "it comes out where it was announced: %.0f %.0f / %.0f" % [ball.x, ball.y, want])
+		_check(absf(ball.x - LegacyHunyuanCheat.OUT_X) < 12.0 and absf(ball.y - want) < 12.0, "it comes out where it was announced: %.0f %.0f / %.0f" % [ball.x, ball.y, want])
 		_check(warned > 0.26, "the way out is seen before: %.2f s" % warned)
 		_check((ball.x - 24.0) / -ball.vx > 0.42, "time to catch it: %.2f s" % ((ball.x - 24.0) / -ball.vx))
 		_check(ball.fire == 0, "a goal costs one PV")

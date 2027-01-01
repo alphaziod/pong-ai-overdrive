@@ -18,7 +18,7 @@ func _init() -> void:
 	for w in ["GROK","KIMI","SAYA","QWEN"]: fr.erase(w)
 	var re := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
 	var hole := RegEx.create_from_string("%[+0-9.]*[dsf]")
-	var todo: Array[String] = ["res://scripts"]; var seen := {}
+	var todo: Array[String] = ["res://core", "res://bosses", "res://bosses_old"]; var seen := {}
 	while not todo.is_empty():
 		var d: String = todo.pop_back()
 		for s in DirAccess.get_directories_at(d): todo.append(d + "/" + s)

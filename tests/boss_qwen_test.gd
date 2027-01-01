@@ -19,7 +19,7 @@ func _updates() -> void:
 		f.intro = 0.0; f.hold = 0.0; f.dropped = true; f.building = false
 		f.wait = 99.0
 		f.fury = n % 5
-		var c: QwenCheat = f.cheats["qwen"]
+		var c: LegacyQwenCheat = f.cheats["qwen"]
 		c.forced_attack = "maj"
 		f.soon_ids = ["qwen"]
 		f._start_cheat()
@@ -36,7 +36,7 @@ func _updates() -> void:
 			var t: float = float(i) / 240.0
 			if not c.load.is_empty() and not bool(c.load["sent"]):
 				frozen += 1.0 / 240.0
-				_check(b.vx == 0.0 and b.x == QwenCheat.HAND_X, "the ball is frozen with him")
+				_check(b.vx == 0.0 and b.x == LegacyQwenCheat.HAND_X, "the ball is frozen with him")
 			if not c.bar.is_empty():
 				bar_y = float(c.bar["to"])
 				bar_at = t
@@ -53,7 +53,7 @@ func _updates() -> void:
 			if bar_at > 0.0 and (b.vx > 0.0 or not f.balls.has(b)):
 				ball_at = t
 				break
-		_check(absf(frozen - QwenCheat.LOAD[n % 5]) < 0.05, "he is frozen while it loads (%.2f)" % frozen)
+		_check(absf(frozen - LegacyQwenCheat.LOAD[n % 5]) < 0.05, "he is frozen while it loads (%.2f)" % frozen)
 		_check(ball_at > bar_at and ball_at - bar_at < 0.9, "the bar comes first, the ball just after")
 		gaps.append(ball_at - bar_at)
 		if catch_it:
@@ -76,7 +76,7 @@ func _undos() -> void:
 		f.intro = 0.0; f.hold = 0.0; f.dropped = true; f.building = false
 		f.wait = 99.0
 		f.fury = lv
-		var c: QwenCheat = f.cheats["qwen"]
+		var c: LegacyQwenCheat = f.cheats["qwen"]
 		c.forced_attack = "undo"
 		f.soon_ids = ["qwen"]
 		f._start_cheat()
@@ -103,7 +103,7 @@ func _undos() -> void:
 			f.step(1.0 / 240.0)
 			if b.was < 0.0 and b.x > 340.0 or not f.balls.has(b):
 				break
-		_check(times == (0 if smash and lv < 2 else QwenCheat.UNDO_COUNT[lv]), "level %d, smash %s: cancelled %d times" % [lv, smash, times])
+		_check(times == (0 if smash and lv < 2 else LegacyQwenCheat.UNDO_COUNT[lv]), "level %d, smash %s: cancelled %d times" % [lv, smash, times])
 		_check(f.score[1] == 0, "every cancelled ball can be returned (level %d)" % lv)
 	print("UNDO least time left: %.2f s" % least)
 
@@ -116,7 +116,7 @@ func _initialize() -> void:
 	f.dropped = true
 	f.soon_ids = ["qwen"]
 	f._start_cheat()
-	var qc: QwenCheat = f.cheats["qwen"]
+	var qc: LegacyQwenCheat = f.cheats["qwen"]
 
 	# Frame 1 bumps immediately from 2.5 -> 3.0 and grows paddle (32..43)
 	f.step(dt)

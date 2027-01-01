@@ -13,11 +13,11 @@ func _init() -> void:
 			printerr("TETO FAILED: " + line)
 	for lang in ["ja", "en"]:
 		for kind in ["good", "bad", "aid"]:
-			for n in range(1, int(load("res://scripts/main.gd").TETO_LINES[kind]) + 1):
+			for n in range(1, int(load("res://core/main.gd").TETO_LINES[kind]) + 1):
 				if not ResourceLoader.exists("res://assets/voix/%s/%s%d.ogg" % [lang, kind, n]):
 					bad += 1
 					printerr("TETO FAILED: %s %s%d" % [lang, kind, n])
-	var game: Node = load("res://scripts/main.gd").new()
+	var game: Node = load("res://core/main.gd").new()
 	var at: Dictionary = {}
 	for i in range(3000):
 		var n: int = game._teto_draw("bad")

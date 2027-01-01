@@ -15,7 +15,7 @@ func _init() -> void:
 		f.run_mode = true
 		f.beta = false
 		f.forced_borrow = other
-		var rc: RWKVCheat = f.cheats["rwkv"]
+		var rc: LegacyRWKVCheat = f.cheats["rwkv"]
 		var last: Array = [] # [time, height, is a crow]
 		var clock: float = 0.0
 		var was := {}

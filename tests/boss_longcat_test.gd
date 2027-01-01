@@ -24,7 +24,7 @@ func _initialize() -> void:
 	f._start_cheat()
 	f.balls.clear()
 	f.balls.append(PongBall.new(200.0, 180.0, 300.0, 0.0))
-	var lc: LongCatCheat = f.cheats["longcat"]
+	var lc: LegacyLongCatCheat = f.cheats["longcat"]
 	for _i in range(30):
 		f.balls[0].x += f.balls[0].vx * dt
 		lc.step(f, dt)
@@ -43,7 +43,7 @@ func _initialize() -> void:
 	f2.rage = true
 	f2.soon_ids = ["longcat"]
 	f2._start_cheat()
-	var lc2: LongCatCheat = f2.cheats["longcat"]
+	var lc2: LegacyLongCatCheat = f2.cheats["longcat"]
 	_check(absf(lc2.seg_n - 4.6) < 1e-6, "phase 2 longcat should start at 4.6 segments")
 	lc2.h = 160.0
 	f2.balls.clear()

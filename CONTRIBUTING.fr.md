@@ -14,10 +14,10 @@ Une pull request traite un seul sujet. Décris le comportement avant et après, 
 
 | Changement | Emplacement |
 | --- | --- |
-| Simulation commune et déroulement du match | `scripts/pong_core.gd` et `scripts/fight.gd` coordonnent la boucle. Isole chaque règle de match autonome dans un script de `scripts/fight/`. |
-| Un adversaire | Son script dans `scripts/cheats/` contient ses cas particuliers. |
-| Une map | Un script par map dans `scripts/cheats/maps/`, basé sur `map_behavior.gd` et enregistré dans `catalog.gd`. La logique rythmique commune va dans `scripts/cheats/mapper/`. |
-| Affichage et interactions | Dessin dans `scripts/renderer/`, son via `scripts/sound_board.gd`, navigation dans `scripts/routing/`. |
+| Simulation commune et déroulement du match | `core/pong_core.gd` et `core/fight.gd` coordonnent la boucle. Isole chaque règle de match autonome dans un script de `core/fight/`. |
+| Un adversaire | Son script dans `bosses/` contient ses cas particuliers. |
+| Une map | Un script par map dans `core/cheats/maps/`, basé sur `map_behavior.gd` et enregistré dans `catalog.gd`. La logique rythmique commune va dans `core/cheats/mapper/`. |
+| Affichage et interactions | Dessin dans `core/renderer/`, son via `core/sound_board.gd`, navigation dans `core/routing/`. |
 
 **Un fichier, une responsabilité.** Si un bloc a son propre état, ses règles de réinitialisation et ses tests, donne-lui un script nommé et une interface courte. Pour clarifier un calcul isolé, une fonction locale suffit. Ajouter un titre dans un gros fichier ne sépare aucune responsabilité. Évite les fichiers fourre-tout et les fonctions qui se contentent de transmettre un appel.
 
