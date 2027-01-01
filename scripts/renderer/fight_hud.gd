@@ -199,7 +199,9 @@ static func draw_top_hud(view: PongArenaRenderer, in_rx: bool) -> void:
 	var tag_z: float = view._tag_size(view.player_name)
 	view.gfx.nick_draw(view.player_name, 50.0, 10.0 if tag_z > 1.0 else 13.0, tag_z, view.now, ArcadeGfx.P["dark"])
 	view.gfx.draw_text("ESPACE : SMASH", 50.0, 27.0, ArcadeGfx.P["muted"])
-	view.gfx.img(view.fight.ai_id, ArcadeGfx.W - 38.0, 6.0)
+	# The entrance owns this exact slot until the moving portrait lands.
+	if not view.fight.boss or view.fight.auto or view.game.light_mode or view.fight.intro <= EntranceScene.DOCK_SEC:
+		view.gfx.img(view.fight.ai_id, ArcadeGfx.W - 38.0, 6.0)
 	var ai_z: float = 1.0 if view.gfx.text_width(ai_name, 2.0) > 90.0 else 2.0
 	view.gfx.right(ai_name, ArcadeGfx.W - 45.0, 10.0 if ai_z > 1.0 else 13.0, ai_col, ai_z)
 	var sub_right: String = ("TRICHE %d %%" % view.fight.triche_pct) if view.fight.boss else ("UN BOT, PROMIS  -  " + view.fight.level_name)

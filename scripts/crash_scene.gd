@@ -4,10 +4,9 @@ extends RefCounted
 # Intentional (owner): the click on OVERDRIVE blows the game up at once, while Bass Roar growls for 3.3 s.
 # The screen you clicked breaks and falls, and the word behind it screams: one letter per band of the growl.
 
-const WORD: String = "OVERDRIVE"
+const Opening = preload("renderer/entrance/overdrive.gd")
 const EXTRA_WORD: String = "OVERMAP!!"
 const S20_WORD: String = "SYS_404"
-const RED: Array[Color] = [Color("#4a0818"), Color("#ff2f4f"), Color("#fff0c8")]
 const EXTRA_COLS: Array[Color] = [Color("#2b0418"), Color("#ff0055"), Color("#e8ffff")]
 const S20_COLS: Array[Color] = [Color("#280006"), Color("#ff001e"), Color("#ffffff")]
 # Loudness of the growl, 0 to 9, 30 values per second from 43.43 s. One line per letter, low to high.
@@ -59,30 +58,21 @@ static func draw(r: PongArenaRenderer, fight: OverdriveFight) -> void:
 		_draw_extra(r, fight)
 		return
 	var g: Canvas2D = r.canvas
-	var gfx: ArcadeGfx = r.gfx
-	var t: float = maxf(0.0, fight.song_time - fight.song_from)
-	var left: float = fight.drop_time - fight.song_time
-	var calm: bool = r.game.light_mode
-	var power: float = loud(t) * (0.25 if calm else 1.0)
-	var tick: int = int(t * 24.0)
-	g.save()
-	var shake: float = power * float(r.game.save.fx_shake) / 100.0
-	g.translateXY((_hash(tick, 1) - 0.5) * 16.0 * shake, (_hash(tick, 2) - 0.5) * 12.0 * shake)
-	g.set_fill("#0a0209")
-	g.fill_rect(-44.0, -12.0, 488.0, 280.0)
-	var last: bool = t >= OverdriveFight.CRASH_HITS[8]
-	if not last:
-		_scream(g, gfx, t, tick, power, WORD, RED)
-	_shards(g, r, t, tick, power)
-	_errors(g, gfx, t, tick, power, ERRORS)
-	if last: # the last four hits: nothing left but the word
-		_scream(g, gfx, t, tick, power, WORD, RED)
-	g.restore()
-	for i in range(2 if calm else 3 + int(power * 8.0)):
-		g.add_copy_strip(floorf(_hash(i, tick) * 236.0), 3.0 + floorf(_hash(i, tick + 1) * 22.0), roundf((_hash(i, tick + 2) - 0.5) * 120.0 * power))
-	if left < 0.06: # one breath of black, then the drop
-		gfx.rect(-28.0, 0.0, 456.0, 256.0, "#05060f")
-		gfx.rect(200.0 - 3800.0 * left, 127.0, 7600.0 * left, 2.0, "#ffffff")
+	var t := maxf(0.0, fight.song_time - fight.song_from)
+	var left := fight.drop_time - fight.song_time
+	var light: bool = r.game.light_mode
+	var power := 0.0 if light else loud(t)
+	Opening.draw(r, t, left, power)
+	if not light and left > Opening.CLOSE_SEC:
+		var tick := int(t * 24.0)
+		g.save()
+		g.global_alpha = smoothstep(Opening.CLOSE_SEC, 0.9, left)
+		_shards(g, r, t, tick, 0)
+		g.global_alpha = smoothstep(1.0, 1.8, left) * 0.82
+		if g.global_alpha > 0.0:
+			_errors(g, r.gfx, t, tick, power * 0.1)
+		g.restore()
+	Opening.Cut.shutters(g, smoothstep(0.0, Opening.CLOSE_SEC, left), Opening.RED, light)
 
 # Soft glitchy reboot sequence for replaying after a Game Over:
 # clearly shows the game rebooting in a glitched way without the violent Bass Roar shatter!
@@ -811,7 +801,7 @@ static func _corrupted_osu(g: Canvas2D, gfx: ArcadeGfx, t: float, tick: int, pow
 		gfx.mid(gl, cx, cy - 3.0, "#ffffff" if gl != "ERR" else "#ff2f4f")
 	g.global_alpha = 1.0
 
-static func _scream(g: Canvas2D, gfx: ArcadeGfx, t: float, tick: int, power: float, word: String = WORD, palette: Array[Color] = RED) -> void:
+static func _scream(g: Canvas2D, gfx: ArcadeGfx, t: float, tick: int, power: float, word: String, palette: Array[Color]) -> void:
 	var zoom: float = 1.0
 	for i in range(8, OverdriveFight.CRASH_HITS.size()):
 		zoom += 0.1 if t >= OverdriveFight.CRASH_HITS[i] else 0.0

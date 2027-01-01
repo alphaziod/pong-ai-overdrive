@@ -567,11 +567,8 @@ func _draw_fight() -> void:
 
 	preload("renderer/fight_hud.gd").draw_warnings(self, g, top_bar)
 
-	# Intro mist & ladder (overdrive.js:310)
-	if fight.intro > 0.0:
-		if not fight.auto:
-			EntranceScene.draw(self, fight, now)
-	elif top_bar and not in_rx and not fight.extra_rush:
+	# The HUD enters with the real arena underneath the opening cut.
+	if top_bar and not in_rx and not fight.extra_rush:
 		g.save()
 		g.translateXY(0.0, -60.0 * smoothstep(0.0, 0.5, fight.turned))
 		_draw_lifes()
@@ -582,6 +579,12 @@ func _draw_fight() -> void:
 		_draw_side(face_key, ai_name, ai_col, left_t, right_t)
 
 	Results.draw_outcome(self, ai_name, ai_col)
+	if fight.intro > 0.0 and not fight.auto:
+		EntranceScene.draw(self, fight)
+	elif fight.ko_next:
+		EntranceScene.close_after_ko(self)
+	if fight.intro > 0.0 or fight.hold > 0.0:
+		EntranceScene.Arena.charge(self)
 
 func _draw_hits() -> void:
 	preload("renderer/lighting.gd").draw_hits(self)
@@ -591,7 +594,7 @@ func _draw_juice() -> void:
 
 # The crash or a boss entrance has the whole screen.
 func on_stage() -> bool:
-	return game.state == "fight" and fight != null and fight.boss and not fight.auto and (fight.building or fight.s20_intro or fight.rebooting or fight.intro > 0.3) # until the drop is heard: the arena must not show before the card of the boss
+	return game.state == "fight" and fight != null and fight.boss and not fight.auto and EntranceScene.covers_arena(fight)
 
 # Renders the real OverdriveFight + MapperCheat Full-Pong arena for standalone encrypted bonus duels
 # so every visual system (exact CS, sliders, hit/miss pops, sparks, UR bar, combo, Kiai, shake, particles) is 100% native.
@@ -698,7 +701,7 @@ func render_frame() -> void:
 		elif fight.rebooting:
 			CrashScene.draw_reboot(self, fight)
 		else:
-			EntranceScene.draw(self, fight, now)
+			EntranceScene.draw(self, fight)
 	else:
 		_draw_fight()
 		if game.maps.open: # the end of the first map, while the maps come in over it
@@ -721,7 +724,7 @@ func render_frame() -> void:
 	if game.loader.open:
 		game.loader.draw(hud_gfx, hud_canvas, game.light_mode)
 	elif game.maps.open:
-		game.maps.draw(gfx, canvas, j_glow, func(k: float, land: Vector2) -> void: EntranceScene.draw(self, fight, now, k, land))
+		game.maps.draw(gfx, canvas, j_glow, func(k: float, land: Vector2) -> void: EntranceScene.draw(self, fight, k, land))
 	elif game.maps.veil > 0.0 and not game.result.open:
 		game.maps.draw_picture(canvas, gfx, MapSelect._ease(game.maps.veil))
 	if game.shop != null and game.shop.open:

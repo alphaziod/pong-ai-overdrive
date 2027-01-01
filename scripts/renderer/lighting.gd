@@ -150,7 +150,8 @@ static func fill_eclat_uniforms(view: PongArenaRenderer, pipeline: EclatPipeline
 		heat_val = 0.35 if view.fight.rage else 0.0
 		split_val = minf(2.2, view.j_glitch * 6.0 + view.j_punch * 0.9)
 		if view.fight.building and not view.game.light_mode:
-			split_val += 5.0 * CrashScene.loud(view.fight.song_time - view.fight.song_from)
+			var amount := 5.0 if view.fight.extra_rush or view.fight.s20_crash else 1.2
+			split_val += amount * CrashScene.loud(view.fight.song_time - view.fight.song_from)
 		elif view.fight.rebooting and not view.game.light_mode:
 			split_val += 1.4
 		elif view.fight.s20_intro:

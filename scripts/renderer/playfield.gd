@@ -299,7 +299,10 @@ static func draw_players(view: PongArenaRenderer, g: Canvas2D, ai_col: String, g
 			view.gfx.mid("LAG" if side == 1 else "429", px_draw + 3.0, py - m - 11.0, ArcadeGfx.N["mg"])
 
 	# Balls (arcade.js:379)
-	if not own_ball and (not view.fight.over and view.fight.outcome.is_empty() and view.fight.hold <= 0.0) or (not own_ball and view.fight.hold > 0.0 and fposmod(view.now * 8.0, 2.0) < 1.0):
+	var visible := not view.fight.over and view.fight.outcome.is_empty()
+	if view.fight.hold > 0.0:
+		visible = EntranceScene.Arena.charging(view.fight) or fposmod(view.now * 8.0, 2.0) < 1.0
+	if not own_ball and visible:
 		for b in view.fight.balls:
 			var pos: Vector2 = view.ball_draw_pos(b)
 			var is_laser: bool = bool(b.meta.get("openai_laser", false)) and b.vx < 0.0
