@@ -1,5 +1,7 @@
-# Builds the Linux AppImage and the Windows exe on GitHub and starts both.
+# Builds the Linux AppImage, Windows exe, and Android ARM64 release APK on GitHub.
 # To publish: gh workflow run release.yml -f version=v1.0.1 (notes in packaging/notes/v1.0.1.md).
+# Optional repository secrets for consistent Android release signing across updates:
+#   ANDROID_KEYSTORE_B64 (base64 of .keystore), ANDROID_KEYSTORE_USER, ANDROID_KEYSTORE_PASS.
 # Intentional (owner): never push a tag by hand, GitHub makes it together with the release.
 name: release
 on:
@@ -38,21 +40,54 @@ jobs:
           unzip -q Godot_v${GODOT}_linux.x86_64.zip && mv Godot_v${GODOT}_linux.x86_64 godot
           t=~/.local/share/godot/export_templates/$TEMPLATES && mkdir -p "$t"
           unzip -q -j Godot_v${GODOT}_export_templates.tpz templates/linux_release.x86_64 templates/linux_debug.x86_64 \
-            templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe templates/version.txt -d "$t"
+            templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe \
+            templates/android_release.apk templates/android_debug.apk templates/version.txt -d "$t"
           curl -fsSL --retry 3 -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           echo "$APPIMAGETOOL_SHA256  appimagetool" | sha256sum -c -
           chmod +x appimagetool
+      - name: Setup Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "build-tools;36.1.0" "platforms;android-36"
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "${JAVA_HOME:-/usr/lib/jvm/temurin-21-jdk-amd64}" "$SDK" > ~/.config/godot/editor_settings-4.8.tres
       - name: Import
         run: ~/tools/godot --headless --path . --import
       - name: Tests
         run: packaging/tests.sh ~/tools/godot
       - name: Export
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
         run: |
-          mkdir -p build/linux build/windows dist
+          mkdir -p build/linux build/windows build/android dist
           ~/tools/godot --headless --path . --export-release Linux build/linux/pong-overdrive.x86_64
           ~/tools/godot --headless --path . --export-release Windows dist/Pong-AI-Overdrive-Windows-x86_64.exe
           packaging/appimage.sh build/linux/pong-overdrive.x86_64 ~/tools/appimagetool dist/Pong-AI-Overdrive-x86_64.AppImage
-          ls -l dist
+          # Configure release Android signing transiently (never written to Git).
+          KS="$RUNNER_TEMP/release.keystore"
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$KS"
+            KS_USER="$ANDROID_KEYSTORE_USER"
+            KS_PASS="$ANDROID_KEYSTORE_PASS"
+          else
+            KS_USER="pongoverdrive"
+            KS_PASS="pongoverdrive"
+            keytool -genkeypair -keystore "$KS" -storepass "$KS_PASS" -keypass "$KS_PASS" \
+              -alias "$KS_USER" -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Pong AI Overdrive,O=Alphaziod,C=FR"
+          fi
+          cp export_presets.cfg "$RUNNER_TEMP/export_presets.cfg.bak"
+          sed -i "s|^keystore/release=.*|keystore/release=\"$KS\"|" export_presets.cfg
+          sed -i "s|^keystore/release_user=.*|keystore/release_user=\"$KS_USER\"|" export_presets.cfg
+          sed -i "s|^keystore/release_password=.*|keystore/release_password=\"$KS_PASS\"|" export_presets.cfg
+          ~/tools/godot --headless --path . --export-release Android dist/Pong-AI-Overdrive-Android-arm64.apk
+          mv -f "$RUNNER_TEMP/export_presets.cfg.bak" export_presets.cfg
+          rm -f "$KS"
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/36.1.0/apksigner" verify --verbose dist/Pong-AI-Overdrive-Android-arm64.apk
+          ls -lh dist
       - name: Start the AppImage
         run: |
           chmod +x dist/*.AppImage

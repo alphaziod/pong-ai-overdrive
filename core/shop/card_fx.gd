@@ -39,9 +39,16 @@ static func get_card_tex(card_id: String) -> Texture2D:
 			_tex_order.append(card_id)
 		return _tex_cache[card_id] as Texture2D
 	var path: String = "res://assets/img/cartes/%s.webp" % card_id
-	if not ResourceLoader.exists(path):
-		return null
-	var tex: Texture2D = load(path) as Texture2D
+	var tex: Texture2D = null
+	# Decode raw .webp bytes directly (zero .ctex re-encode bloat, 100% original quality across PC & Android).
+	if FileAccess.file_exists(path):
+		var raw: PackedByteArray = FileAccess.get_file_as_bytes(path)
+		if not raw.is_empty():
+			var img := Image.new()
+			if img.load_webp_from_buffer(raw) == OK:
+				tex = ImageTexture.create_from_image(img)
+	if tex == null and ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
 	if tex == null:
 		return null
 	_tex_cache[card_id] = tex

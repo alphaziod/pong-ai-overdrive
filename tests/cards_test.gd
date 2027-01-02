@@ -65,7 +65,7 @@ func _init() -> void:
 		check(nom.ends_with("-chan"), "card name ends with -chan: %s (%s)" % [nom, cid])
 		check(rar in ["prismatic", "ultra", "rare", "commune"], "valid rarity %s for %s" % [rar, cid])
 		check(cat in ["os", "tech", "soft", "ai"], "valid category %s for %s" % [cat, cid])
-		check(ResourceLoader.exists("res://assets/img/cartes/%s.webp" % cid), "webp exists for %s" % cid)
+		check(FileAccess.file_exists("res://assets/img/cartes/%s.webp" % cid) or ResourceLoader.exists("res://assets/img/cartes/%s.webp" % cid), "webp exists for %s" % cid)
 		by_r[rar] = int(by_r.get(rar, 0)) + 1
 		by_c[cat] = int(by_c.get(cat, 0)) + 1
 	for lid in LEGACY_IDS:
