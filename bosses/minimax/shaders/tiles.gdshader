@@ -49,18 +49,25 @@ void fragment(){
 	c+=vec3(.85,.38,.27)*(shine(p-ball)+shine(p-second))*(.2+wet);
 	c+=vec3(.76,.015,.04)*exp(-length((p-impact)*.016))*power;
 	c+=vec3(.81,.021,.036)*exp(-abs(p.x-228.)*.07)*wall*.45;
-	// Overhead industrial neon flicker on heavy hits + Phase 2 crimson emergency wash.
-	float flicker = 1.0 - (0.14 * power + 0.08 * rage) * step(0.72, grain(vec2(floor(clock * 22.0), 3.7)));
+	// Overhead industrial neon flicker on heavy hits + soft volumetric sweeping beacon cones.
+	float flicker = 1.0 - (0.10 * power + 0.05 * rage) * step(0.76, grain(vec2(floor(clock * 20.0), 3.7)));
 	c *= flicker;
-	float alert_k = max(rage * 0.55, alarm);
+	float alert_k = max(rage * 0.65, alarm * 0.85);
 	if (alert_k > 0.01) {
-		float sweep_l = exp(-length((p - vec2(92.0, 26.0)) * vec2(0.012, 0.020)));
-		float sweep_r = exp(-length((p - vec2(364.0, 26.0)) * vec2(0.012, 0.020)));
-		float strobe = 0.55 + 0.45 * sin(clock * 8.5);
-		c += vec3(0.72, 0.04, 0.08) * (sweep_l + sweep_r) * strobe * alert_k;
-		// Heated industrial haze rising along floor grates in Phase 2.
-		float steam = smoothstep(148.0, 198.0, p.y) * noise(vec2(p.x * 0.08, p.y * 0.06 + clock * 1.9));
-		c += vec3(0.22, 0.06, 0.08) * steam * rage * 0.45;
+		// Smooth radial + angular volumetric cones that feather naturally into the room with zero hard cutoff.
+		float speed = mix(2.4, 3.8, rage);
+		vec2 d_l = p - vec2(92.0, 11.0);
+		vec2 dir_l = normalize(vec2(sin(clock * speed) * 0.72, 1.0));
+		float cone_l = pow(max(0.0, dot(normalize(d_l + vec2(0.0, 0.001)), dir_l)), 7.0) * exp(-length(d_l) * 0.013);
+		vec2 d_r = p - vec2(364.0, 11.0);
+		vec2 dir_r = normalize(vec2(sin(clock * speed + 2.1) * 0.72, 1.0));
+		float cone_r = pow(max(0.0, dot(normalize(d_r + vec2(0.0, 0.001)), dir_r)), 7.0) * exp(-length(d_r) * 0.013);
+		float halo_l = exp(-length(d_l) * 0.045) * 0.25;
+		float halo_r = exp(-length(d_r) * 0.045) * 0.25;
+		c += vec3(0.32, 0.025, 0.045) * (cone_l + cone_r + halo_l + halo_r) * alert_k * (0.65 + 0.35 * wet);
+		// Subtle heated haze rising along floor grates in Phase 2.
+		float steam = smoothstep(154.0, 198.0, p.y) * noise(vec2(p.x * 0.08, p.y * 0.06 + clock * 1.9));
+		c += vec3(0.16, 0.04, 0.05) * steam * rage * 0.35;
 	}
 	if(burn>0.) {
 		vec2 ray=target-nozzle;

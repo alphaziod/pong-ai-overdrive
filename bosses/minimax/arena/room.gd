@@ -110,17 +110,14 @@ func paint() -> void:
 			stage.draw_circle(p + dir * spot.z * j * 0.136, radius, Color("97031bc6"))
 	works.draw(stage, time)
 
-	# Overhead rotating warning beacons (spin up during attacks & continuously in Phase 2 Rage).
+	# Overhead rotating warning beacons (soft volumetric cone is rendered in tiles.gdshader
+	# with smooth distance/angle feathering — no hard polygon cutoff or eye-blasting HDR flare).
 	var beacon_glow: float = maxf(rage_level * 0.75, alarm_level)
 	for bx in BEACON_XS_PX:
 		stage.draw_texture_rect(BEACON_TEX, Rect2(bx - 10.0, 2.0, 20.0, 20.0), false)
 		if beacon_glow > 0.05:
-			var sweep: float = sin(time * (11.0 if rage_level > 0.5 else 7.0) + bx * 0.03)
-			var cone_a: float = (0.14 + 0.16 * absf(sweep)) * beacon_glow
-			var tip := Vector2(bx, 11.0)
-			var cone := PackedVector2Array([tip, Vector2(bx + sweep * 64.0 - 24.0, 92.0), Vector2(bx + sweep * 64.0 + 24.0, 92.0)])
-			stage.draw_colored_polygon(cone, Color(1.0, 0.14, 0.24, cone_a))
-			stage.draw_circle(tip, 3.2 + 1.5 * absf(sweep), Color(2.0, 0.35, 0.42, 0.7 * beacon_glow))
+			var pulse: float = 0.5 + 0.5 * sin(time * (6.5 if rage_level > 0.5 else 4.2) + bx * 0.04)
+			stage.draw_circle(Vector2(bx, 11.0), 3.0, Color(1.0, 0.26, 0.34, (0.18 + 0.16 * pulse) * beacon_glow))
 
 	# Diegetic industrial pressure gauge mounted on the right steel pillar.
 	var g_rect := Rect2(GAUGE_CENTER_PX - Vector2.ONE * (GAUGE_SIZE_PX * 0.5), Vector2.ONE * GAUGE_SIZE_PX)
