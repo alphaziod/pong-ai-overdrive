@@ -69,20 +69,77 @@ static func draw(view: PongArenaRenderer) -> void:
 		gfx.rect(-28,246,456,10,"#010617")
 	g.restore()
 
+const PADDLE_MINIMAX_TEX := preload("res://bosses/minimax/arena/paddle_minimax.png")
+const PADDLE_DEEPSEEK_TEX := preload("res://bosses/deepseek/arena/paddle_deepseek.png")
+const BOSS_PADDLE_W_PX: float = 14.0
+const BOSS_PADDLE_PAD_Y_PX: float = 2.0
+
 static func paddle(view: PongArenaRenderer, x: float, y: float, half: float, side: int, flash: float) -> void:
 	var gfx := view.gfx
-	var c := "#4df4cc" if side==0 else view.fight.refit.tint
-	var steel := "#193856" if view.fight.ai_id=="deepseek" else "#502338"
-	var rail := x+6 if side==0 else x
-	gfx.pill(x-1,y-half-1,10,2*half+2,"#020614")
-	gfx.pill(x,y-half,8,2*half,c)
-	gfx.pill(x+1.1,y-half+1,5.8,2*half-2,steel)
-	gfx.pill(rail,y-half+2,2,2*half-4,"#ffffff")
-	var mid := x+3 if side==0 else x+5
-	gfx.pill(mid-1,y-half+3,2,half*2-6,"#efffff" if flash>0 else c)
-	for sign_y in [-1,1]:
-		var cap: float = y+sign_y*(half-4)
-		gfx.rect(x,cap,8,1,"#081328")
-		gfx.rect(x+2,cap+sign_y*2,4,1,"#ffffff")
-	gfx.oval(mid,y,2.4,3.8,0,"#061323")
-	gfx.oval(mid,y,1.35,2.6,0,c)
+	var g := view.canvas
+	var h: float = half * 2.0
+	var top_y: float = y - half
+	if side == 0:
+		# Why: preserve the player's own equipped custom paddle in Reworks so player identity carries over.
+		if view.barres != null and view.game != null and view.game.save != null:
+			view.barres.draw_player(view.game.save.equipped_bar, x, top_y, h, view.now)
+			if flash > 0.0:
+				g.global_alpha = clampf(flash * 2.5, 0.0, 0.85)
+				gfx.pill(x - 1.0, top_y - 1.0, 10.0, h + 2.0, "#efffff")
+				g.global_alpha = 1.0
+			return
+		var c := "#4df4cc"
+		gfx.pill(x - 1.0, top_y - 1.0, 10.0, h + 2.0, "#020614")
+		gfx.pill(x, top_y, 8.0, h, c)
+		gfx.pill(x + 6.0, top_y + 2.0, 2.0, h - 4.0, "#ffffff")
+		return
+
+	# Boss signature custom paddles (Clipen vector-baked RGBA + live state-reactive glow).
+	var ai_id: String = view.fight.ai_id
+	var rule: ReworkRule = view.fight.refit
+	var t: float = view.now
+	var rage_k: float = 1.0 if view.fight.rage else 0.0
+	var active_k: float = 1.0 if (rule != null and rule.active) else 0.0
+	var pulse: float = 0.5 + 0.5 * sin(t * (10.0 if (rage_k > 0.5 or active_k > 0.5) else 4.5))
+
+	if ai_id == "minimax":
+		# Industrial hydraulic cleaver-saw paddle: blade teeth align flush with strike face x.
+		var draw_x: float = x - 3.0
+		var draw_y: float = top_y - BOSS_PADDLE_PAD_Y_PX
+		var draw_h: float = h + BOSS_PADDLE_PAD_Y_PX * 2.0
+		g.global_alpha = 0.28 + 0.30 * pulse * maxf(rage_k, active_k) + clampf(flash * 0.8, 0.0, 0.5)
+		gfx.pill(draw_x - 1.5, draw_y - 1.5, BOSS_PADDLE_W_PX + 3.0, draw_h + 3.0, "#ff2545")
+		g.global_alpha = 1.0
+		g.image_smoothing = true
+		g.draw_image(PADDLE_MINIMAX_TEX, draw_x, draw_y, BOSS_PADDLE_W_PX, draw_h)
+		g.image_smoothing = false
+		# Animated crimson reactor core + saw-edge metallic gleam during attacks / hits.
+		g.global_alpha = 0.45 + 0.45 * pulse
+		gfx.pill(x + 3.4, top_y + h * 0.24, 2.0, h * 0.52, "#ff6b7a" if flash <= 0.0 else "#ffffff")
+		if active_k > 0.5 or flash > 0.0:
+			var gleam_y: float = top_y + fposmod(t * 74.0, maxf(8.0, h - 8.0))
+			gfx.rect(x - 1.5, gleam_y, 3.0, 5.0, "#fff0f3")
+		g.global_alpha = 1.0
+	elif ai_id == "deepseek":
+		# Abyssal bathyscaphe & angler-eye paddle: stays eerily legible even during blackout.
+		var draw_x: float = x - 1.0
+		var draw_y: float = top_y - BOSS_PADDLE_PAD_Y_PX
+		var draw_h: float = h + BOSS_PADDLE_PAD_Y_PX * 2.0
+		var bio_boost: float = 0.32 + 0.35 * pulse + (0.28 * rule.dark if rule != null else 0.0)
+		g.global_alpha = clampf(bio_boost + flash * 0.7, 0.0, 0.9)
+		gfx.pill(draw_x - 1.5, draw_y - 1.5, BOSS_PADDLE_W_PX + 2.5, draw_h + 3.0, "#35e4ff")
+		g.global_alpha = 1.0
+		g.image_smoothing = true
+		g.draw_image(PADDLE_DEEPSEEK_TEX, draw_x, draw_y, BOSS_PADDLE_W_PX, draw_h)
+		g.image_smoothing = false
+		# Pulsing bioluminescent angler-eye & hydro-rim beacon.
+		g.global_alpha = 0.55 + 0.45 * pulse
+		gfx.oval(x + 5.8, y, 2.1, 2.9, 0.0, "#ffffff" if flash > 0.0 else "#6ef4ff")
+		if flash > 0.0 or (rule != null and rule.dark > 0.1):
+			gfx.pill(x + 0.4, top_y + 3.0, 1.6, h - 6.0, "#d8ffff")
+		g.global_alpha = 1.0
+	else:
+		var c := view.fight.refit.tint
+		gfx.pill(x - 1.0, top_y - 1.0, 10.0, h + 2.0, "#020614")
+		gfx.pill(x, top_y, 8.0, h, c)
+		gfx.pill(x, top_y + 2.0, 2.0, h - 4.0, "#ffffff")

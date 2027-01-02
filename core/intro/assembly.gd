@@ -1,7 +1,7 @@
 extends Node3D
 
 # Orchestrates the 10 live 2.5D build placements: P, O, N, G, Stamp/HUD, Arena,
-# and Menu Rows 0..3. Drives Claude's flight arc, exact wrist-to-piece grip,
+# and Ribbon groups 0..3. Drives Claude's flight arc, exact wrist-to-piece grip,
 # blueprint slot previews, impact rings, and directional pixel spark bursts.
 const Cfg = preload("intro_config.gd")
 
@@ -15,6 +15,7 @@ var _ring := Node3D.new()
 var _ring_bars: Array[MeshInstance3D] = []
 var sparks: Array[Node3D] = []
 var built: int = 0
+var targets := Cfg.targets()
 
 var _factory: RefCounted = null
 var _last_station_px := Vector2(92.0, 132.0)
@@ -81,7 +82,7 @@ func _build_part_mesh(part: Node3D, idx: int, factory: RefCounted, glyphs: Dicti
 		factory.box(part, Vector3(0, 1, 5.5), Vector3(3.0, 3.0, 1.5), "eafcff")
 		return
 
-	# Menu row UI module bars (color-coded to each row of buttons).
+	# Ribbon modules carry the accent of the next tile group.
 	factory.box(part, Vector3.ZERO, Vector3(30, 10, 7), col)
 	factory.box(part, Vector3(0, 0, 3.9), Vector3(26, 6.5, 1.2), "0d1230")
 	factory.box(part, Vector3(-4, 0, 4.7), Vector3(14, 2.2, 1.0), col)
@@ -102,16 +103,8 @@ func grip_offset(idx: int) -> Vector3:
 		return Vector3(16.0, 0.0, -1.0)
 	return Vector3(15.0, 0.0, -1.0)
 
-func _contact_point_px(idx: int) -> Vector2:
-	# For full-width menu rows (6..9), Claude slams along a sweeping diagonal rail
-	# across the rows instead of snapping to the exact same X every time.
-	if idx >= 6:
-		var rail_x: Array[float] = [258.0, 224.0, 186.0, 148.0]
-		return Vector2(rail_x[idx - 6], Cfg.TARGET_SCREEN_POS_PX[idx].y)
-	return Cfg.TARGET_SCREEN_POS_PX[idx]
-
 func _station_px(idx: int) -> Vector2:
-	var c: Vector2 = _contact_point_px(idx)
+	var c: Vector2 = targets[idx]
 	if idx < 4:
 		return c + Vector2(45.0, 8.0)
 	if idx == 4:
@@ -146,7 +139,7 @@ func step(t: float, claude: Node3D) -> void:
 		var arc_h: float = 18.0 if active_idx == 0 else 8.0
 		station_px.y -= arc_h * sin(PI * u)
 	else:
-		# Smooth curved glide from the last placed row directly to presenter spot inside the arena.
+		# Smooth curved glide from the last tile group directly to presenter spot inside the arena.
 		var home_u: float = smoothstep(Cfg.DROP_TIMES_SEC[-1], Cfg.PRESENTER_SETTLE_SEC, t)
 		var last_pos: Vector2 = _station_px(total_steps - 1)
 		station_px = last_pos.lerp(Cfg.PRESENTER_SCREEN_POS_PX, home_u)
@@ -161,7 +154,7 @@ func step(t: float, claude: Node3D) -> void:
 	# Carry trajectory & exact world-space wrist grip for the active piece.
 	var lift: float = sin(PI * u) if is_building else 0.0
 	var hold: float = smoothstep(0.10, 0.36, u) if is_building else 0.0
-	var contact_px: Vector2 = _contact_point_px(active_idx)
+	var contact_px: Vector2 = targets[active_idx]
 	var start_carry_px: Vector2 = station_px - Vector2(28.0, -2.0)
 	var piece_screen_px: Vector2 = start_carry_px.lerp(contact_px, smoothstep(0.15, 1.0, u))
 	piece_screen_px.y -= (11.0 if active_idx < 4 else 6.0) * lift
@@ -195,7 +188,7 @@ func _update_blueprint(active: bool, idx: int, u: float) -> void:
 	blueprint.visible = active and u > 0.06 and u < 0.99
 	if not blueprint.visible:
 		return
-	var target_px: Vector2 = _contact_point_px(idx)
+	var target_px: Vector2 = targets[idx]
 	blueprint.position = Cfg.screen_to_world(target_px, -2.0)
 	var half_w: float = 17.0 if idx == 2 else (13.0 if idx < 4 else 18.0)
 	var half_h: float = 21.0 if idx < 4 else (10.0 if idx == 5 else 7.0)
@@ -220,7 +213,7 @@ func _update_blueprint(active: bool, idx: int, u: float) -> void:
 func _update_impact_fx(age: float) -> void:
 	var has_hit: bool = built > 0 and age >= 0.0
 	var last_idx: int = maxi(0, built - 1)
-	var origin_px: Vector2 = _contact_point_px(last_idx)
+	var origin_px: Vector2 = targets[last_idx]
 
 	# Expanding neon pixel ring right at the snapped block.
 	_ring.visible = has_hit and age < RING_LIFETIME_SEC

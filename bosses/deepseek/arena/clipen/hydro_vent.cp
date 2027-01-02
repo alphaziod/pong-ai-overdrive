@@ -1,0 +1,8 @@
+artboard("hydro_vent", w=120, h=96, bg="none")
+base = polyline([(14, 92), (30, 38), (46, 20), (74, 20), (90, 38), (106, 92)], closed=true) | fill(linear((14, 20), (106, 92), "#1f3e59", "#081424")) | stroke("#040b14", width=3)
+ridge = polyline([(38, 88), (48, 30), (60, 26), (72, 30), (82, 88)], closed=true) | fill(linear((48, 26), (72, 88), "#2c5a7d", "#0c1f36"))
+mouth = ellipse(rx=18, ry=7, at=(60, 22)) | fill(radial((60, 22), 18, "#7affff", "#096894")) | stroke("#07182b", width=2.5)
+glow_vein1 = polyline([(44, 78), (52, 52), (56, 30)], closed=false) | no_fill() | stroke("#38e8ff", width=2.5)
+glow_vein2 = polyline([(76, 78), (68, 54), (64, 30)], closed=false) | no_fill() | stroke("#38e8ff", width=2.5)
+coral_l = circle(r=6, at=[(24, 78), (32, 68)]) | fill("#9b5cff") | stroke("#091426", width=1.5)
+coral_r = circle(r=5.5, at=[(96, 80), (88, 70)]) | fill("#35e0ff") | stroke("#091426", width=1.5)

@@ -7,6 +7,90 @@ func check(ok: bool, what: String) -> void:
 		bad += 1
 		print("MENUS FAILED: ", what)
 
+func _key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	root.push_input(event, true)
+
+func _point(g: Node, id: String, click := false) -> void:
+	var event: InputEventMouse = InputEventMouseMotion.new()
+	if click:
+		event = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = true
+	var center: Vector2 = g.renderer.menu_boxes()[id].get_center()
+	var view: Rect2 = g.eclat.view
+	event.position = view.position + (center + Vector2(ArcadeGfx.SIDE, 0)) * view.size / Vector2(ArcadeGfx.WW, ArcadeGfx.H)
+	root.push_input(event, true)
+
+func _dashboard(g: Node) -> void:
+	var r: PongArenaRenderer = g.renderer
+	var level: int = g.save.pong_level
+	check(r.menu_focus == "play", "Play has initial focus")
+	_point(g, "locked")
+	check(r.menu_focus == "locked" and r.menu_hot.is_empty(), "disabled tile explains the unlock on hover")
+	_point(g, "locked", true)
+	_key(KEY_ENTER)
+	check(g.state == "start" and not g.gate.open, "locked Overdrive cannot launch")
+	_key(KEY_LEFT)
+	_key(KEY_LEFT)
+	check(r.menu_focus == "lore" and g.save.pong_level == level, "wrap left without changing difficulty")
+	_key(KEY_RIGHT)
+	check(r.menu_focus == "play", "wrap right")
+	_point(g, "album")
+	check(r.menu_hot == "album" and r.menu_focus == "album", "mouse hover selects Collection")
+	_key(KEY_UP)
+	check(r.menu_focus == "settings" and r.menu_hot.is_empty(), "keyboard takes over from mouse")
+	_key(KEY_LEFT)
+	check(r.menu_focus == "wins", "system strip left")
+	_key(KEY_RIGHT)
+	_key(KEY_ENTER)
+	check(g.settings.open, "Enter on gear opens settings")
+	_key(KEY_ESCAPE)
+	_key(KEY_DOWN)
+	check(not g.settings.open and r.menu_focus == "album", "restore previous ribbon selection")
+	var card_id: String = ShopOverlay.cartes()[0].id
+	g.save.own[card_id] = 3
+	g._sync_menu_ui()
+	check(r.menu_cards == 1 and ShopOverlay.cartes().size() == 732, "album counts distinct cards, not copies")
+	g.save.own.erase(card_id)
+	_key(KEY_SPACE)
+	check(g.shop.open and g.shop.tab == "album", "Space opens Collection")
+	_key(KEY_ESCAPE)
+	_point(g, "settings", true)
+	check(g.settings.open, "click gear without a motion event")
+	_key(KEY_ESCAPE)
+	_key(KEY_R)
+	check(g.settings.open, "R opens settings")
+	_key(KEY_ESCAPE)
+	for pair in [[KEY_B, "shop"], [KEY_C, "album"], [KEY_H, "lore"], [KEY_S, "succes"]]:
+		_key(pair[0])
+		check(g.shop.open and g.shop.tab == pair[1], "shortcut opens " + pair[1])
+		_key(KEY_ESCAPE)
+	if ReworkRoster.ENABLED:
+		_key(KEY_P)
+		check(g.reworks.opened, "P opens Reworks")
+		_key(KEY_ESCAPE)
+	_key(KEY_E)
+	check(r.menu_extra_modal, "E opens Extra")
+	_key(KEY_ESCAPE)
+	_point(g, "extra", true)
+	_key(KEY_SPACE)
+	check(r.menu_extra_modal and g.state == "start", "Space cannot start Pong behind Extra")
+	_key(KEY_ESCAPE)
+	_point(g, "level1", true)
+	check(g.save.pong_level == 1 and r.menu_focus == "play", "choose difficulty by mouse")
+	_key(KEY_D)
+	check(g.save.pong_level == 2, "D raises difficulty")
+	_key(KEY_Q)
+	check(g.save.pong_level == 1, "Q lowers difficulty")
+	g.save.set_level(level)
+	g._sync_menu_ui()
+	_key(KEY_ENTER)
+	check(g.state == "fight" and g.fight != null and not g.fight.boss, "Enter launches regular Pong")
+	g.return_to_menu()
+
 func _init() -> void:
 	# This suite writes in the save: never in the real one (it happened on 2026-12-26). Use ../outils-publication/suites.sh.
 	if OS.get_environment("XDG_DATA_HOME").is_empty() and OS.get_environment("CI").is_empty():
@@ -34,9 +118,22 @@ func _init() -> void:
 				check(g._menu_zone_at(r.get_center().x, r.get_center().y) == ("" if shut else a), "a click on %s" % a)
 				for b in boxes:
 					check(a == b or not r.intersects(boxes[b]), "%s over %s" % [a, b])
+			var order := ["play"]
+			if ReworkRoster.ENABLED or s.ready or at == 0:
+				order.append("over" if s.ready else "locked")
+			if ReworkRoster.ENABLED or s.won:
+				order.append("refit" if ReworkRoster.ENABLED else "pro")
+			order.append_array(["extra", "shop", "album", "lore"])
+			var previous := 0.0
+			for id in order:
+				check(boxes.has(id) and boxes[id].position.x > previous and boxes[id].position.y == boxes.extra.position.y, "ribbon order and alignment: " + id)
+				previous = boxes[id].position.x
+			check(boxes.settings.end.y < boxes.play.position.y and boxes.wins.position.y == boxes.settings.position.y, "separate system strip")
+			if not s.ready and at == 0:
+				_dashboard(g)
 			check(boxes.has("refit") == ReworkRoster.ENABLED, "beta picker")
 			check(boxes.has("pro") == (not ReworkRoster.ENABLED and bool(s["won"])), "PRO only after a real win")
-	# MAJ AUTO lives inside Settings (Wallora-style), never cluttering the main menu; E : MODE EXTRA sits cleanly on the last line.
+	# Every tile shares the bottom row. Auto-update remains in Settings.
 	var extra_box: Rect2 = g.renderer.menu_boxes()["extra"]
 	check(not g.renderer.menu_boxes().has("auto") and not SaveData.new("user://nothing.json").auto_update and g.renderer.menu_boxes().values().all(func(r: Rect2) -> bool: return r.position.y <= extra_box.position.y), "MAJ AUTO is in Settings, MODE EXTRA sits at the bottom of the menu")
 	for want in [true, false]:
@@ -44,13 +141,13 @@ func _init() -> void:
 		var again := SaveData.new(g.save.path)
 		again.load_save()
 		check(g.save.auto_update == want and g.updater.auto == want and again.auto_update == want, "Settings MAJ AUTO %s" % want)
-	# Top-left Mapperatorinator download/launch button (getmap): appears once level 5 is beaten, no duplicate row TEST button.
+	# Mapperatorinator download/launch button (getmap): appears once level 5 is beaten, no duplicate row TEST button.
 	g.save.course_at = 0
 	g.save.pong_open = 2
 	for s in [[false, false], [true, false], [true, true]]:
 		g.save.secret = {"ready": s[0], "seen": false, "won": s[1], "pro": false}
 		g._sync_menu_ui()
-		check(not g.renderer.menu_boxes().has("test") and g.renderer.menu_boxes().has("getmap") == s[0], "single top-left getmap button from level 5 (no duplicate test): %s" % [s])
+		check(not g.renderer.menu_boxes().has("test") and g.renderer.menu_boxes().has("getmap") == s[0], "single getmap button from level 5 (no duplicate test): %s" % [s])
 		g.debug_mode = true
 		check(not g.renderer.menu_boxes().has("test") and not g.renderer.menu_boxes().has("getmap"), "no getmap in the debug app")
 		g.debug_mode = false
@@ -70,7 +167,7 @@ func _init() -> void:
 		g._handle_menu_click(g._menu_zone_at(accept_pt.x, accept_pt.y))
 		check(g.state == "fight" and g.fight != null and g.fight.extra_rush and g.fight.ai_id == "mapper", "OVERDRIVE launches the real Mode Extra Mapperatorinator Boss Rush")
 	else:
-		check(g.state == "start" and g.renderer.menu_map_modal, "no map yet: top-left button opens download modal")
+		check(g.state == "start" and g.renderer.menu_map_modal, "no map yet: Mapperatorinator button opens download modal")
 		g.close_map_help()
 	g.return_to_menu()
 	# Settings & Pause UI smoke render checks (FR + EN).

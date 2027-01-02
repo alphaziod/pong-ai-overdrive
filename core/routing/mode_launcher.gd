@@ -316,7 +316,7 @@ func start_show(boss_id: String) -> void:
 		return
 	game.show_first = boss_id
 	if game.renderer.show_no_chat: # Intentional (owner): the box OVERDRIVE, straight to the scene
-		game.renderer.crash_from = PongArenaRenderer.SHOW_BOX.get_center()
+		game.renderer.crash_from = preload("../renderer/menu_layout.gd").AUX.get_center()
 		start_overdrive_run()
 		return
 	start_chat(false)

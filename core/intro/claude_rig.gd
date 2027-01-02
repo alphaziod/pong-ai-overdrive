@@ -113,9 +113,9 @@ func pose(
 	var exit_crouch: float = sin(PI * clampf((t - (Cfg.EXIT_START_SEC - 0.10)) / 0.16, 0.0, 1.0))
 
 	# Overall scale: heroic size while typing (0.96), nimble builder size (0.58),
-	# comfortable presenter size inside arena left margin (0.70).
+	# comfortable presenter size beside the speech bubble (0.44).
 	var base_scale: float = lerpf(0.94, 0.56, cli_lift)
-	base_scale = lerpf(base_scale, 0.68, presenter_weight)
+	base_scale = lerpf(base_scale, Cfg.PRESENTER_SCALE, presenter_weight)
 	var z_depth: float = -140.0 * (1.0 - enter) + 255.0 * exit_u * exit_u
 
 	var world_pos: Vector3 = Cfg.screen_to_world(station_px, 0.0)

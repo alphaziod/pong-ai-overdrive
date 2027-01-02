@@ -41,6 +41,7 @@ var _whoosh_played: bool = false
 func _ready() -> void:
 	$Display.texture = $Stage.get_texture()
 	panel.texture = $Screen.get_texture()
+	$Horizon.material.set_shader_parameter("exit_origin", Cfg.PRESENTER_SCREEN_POS_PX / (2.0 * Cfg.VIEWPORT_HALF_PX))
 
 	var factory := VoxelFactory.new()
 	claude.build(factory, avatar)
@@ -51,8 +52,8 @@ func _ready() -> void:
 	$Stage/Rig/Panel/Hint.font = font
 	$Stage/Rig/Panel/Hint.text = Cfg.SKIP_HINT
 
+	# Scale the complete bubble, including its independent Label3D.
 	bubble.texture = _speech_box()
-	bubble.pixel_size = 1.15
 	bubble.position = Cfg.screen_to_world(Cfg.BUBBLE_SCREEN_POS_PX, 18.0)
 	$Stage/Rig/Bubble/Reply.font = font
 	$Stage/Rig/Bubble/Reply.text = Cfg.CLAUDE_REPLY
@@ -110,7 +111,7 @@ func letter_flash(idx: int) -> float:
 		return 0.0
 	return 1.0 - (age / Cfg.LETTER_FLASH_SEC)
 
-# Per-row reveal progress (0..3 for JOUER, OVERDRIVE/REFONTES, BOUTIQUE.., MODE EXTRA).
+# The four reveal beats place Play and three consecutive pairs of tiles.
 func row_scale(row: int) -> float:
 	var age: float = elapsed - Cfg.DROP_TIMES_SEC[6 + row]
 	if age < 0.0:
@@ -204,7 +205,7 @@ func _animate(t: float) -> void:
 	bubble.visible = pop > 0.001
 	if bubble.visible:
 		var bounce: float = 1.0 + 0.06 * sin((t - Cfg.BUBBLE_IN_START_SEC) * 20.0) * exp(-maxf(0.0, t - Cfg.BUBBLE_IN_START_SEC) * 10.0)
-		bubble.scale = Vector3.ONE * maxf(0.001, pop * bounce)
+		bubble.scale = Vector3.ONE * maxf(0.001, pop * bounce * Cfg.BUBBLE_SCALE)
 
 # Crisp pixel-art speech bubble with left-pointing tail directly aimed at Claude.
 static func _speech_box() -> Texture2D:

@@ -1,0 +1,7 @@
+artboard("pressure_gauge", w=96, h=96, bg="none")
+outer = circle(r=42, at=(48, 48)) | fill(linear((6, 6), (90, 90), "#5e4a54", "#1d1118")) | stroke("#0a0508", width=4)
+face = circle(r=33, at=(48, 48)) | fill(radial((46, 44), 34, "#24131c", "#0c060a")) | stroke("#8c5868", width=2)
+danger_arc = arc(center=(48, 48), r=26, start=-30, end=45) | no_fill() | stroke("#ff2945", width=6)
+safe_arc = arc(center=(48, 48), r=26, start=135, end=315) | no_fill() | stroke("#5c738a", width=4)
+rivets = circle(r=2.5, at=[(48, 10), (48, 86), (10, 48), (86, 48)]) | fill("#c4ccd9") | stroke("#10070c", width=1.2)
+hub = circle(r=5.5, at=(48, 48)) | fill("#ff475d") | stroke("#12060b", width=2)

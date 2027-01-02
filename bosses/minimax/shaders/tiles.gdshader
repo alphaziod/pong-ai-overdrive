@@ -9,6 +9,8 @@ uniform vec2 ball;
 uniform vec2 second;
 uniform float wall;
 uniform float burn;
+uniform float rage = 0.0;
+uniform float alarm = 0.0;
 uniform vec2 nozzle;
 uniform vec2 target;
 varying float gloss;
@@ -47,6 +49,19 @@ void fragment(){
 	c+=vec3(.85,.38,.27)*(shine(p-ball)+shine(p-second))*(.2+wet);
 	c+=vec3(.76,.015,.04)*exp(-length((p-impact)*.016))*power;
 	c+=vec3(.81,.021,.036)*exp(-abs(p.x-228.)*.07)*wall*.45;
+	// Overhead industrial neon flicker on heavy hits + Phase 2 crimson emergency wash.
+	float flicker = 1.0 - (0.14 * power + 0.08 * rage) * step(0.72, grain(vec2(floor(clock * 22.0), 3.7)));
+	c *= flicker;
+	float alert_k = max(rage * 0.55, alarm);
+	if (alert_k > 0.01) {
+		float sweep_l = exp(-length((p - vec2(92.0, 26.0)) * vec2(0.012, 0.020)));
+		float sweep_r = exp(-length((p - vec2(364.0, 26.0)) * vec2(0.012, 0.020)));
+		float strobe = 0.55 + 0.45 * sin(clock * 8.5);
+		c += vec3(0.72, 0.04, 0.08) * (sweep_l + sweep_r) * strobe * alert_k;
+		// Heated industrial haze rising along floor grates in Phase 2.
+		float steam = smoothstep(148.0, 198.0, p.y) * noise(vec2(p.x * 0.08, p.y * 0.06 + clock * 1.9));
+		c += vec3(0.22, 0.06, 0.08) * steam * rage * 0.45;
+	}
 	if(burn>0.) {
 		vec2 ray=target-nozzle;
 		float u=clamp(dot(p-nozzle,ray)/max(1.,dot(ray,ray)),0.,1.);

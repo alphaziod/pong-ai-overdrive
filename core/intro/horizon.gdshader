@@ -4,6 +4,7 @@ render_mode unshaded;
 // Pixel-art synthwave intro backdrop composited over the real menu cityscape.
 // Fades cleanly out as Claude begins building the live menu, then flashes subtle
 // speed-streaks along the Z-exit axis when Claude rockets away.
+uniform vec2 exit_origin;
 uniform float exit_burst : hint_range(0.0, 1.0) = 0.0;
 uniform float veil_alpha : hint_range(0.0, 1.0) = 1.0;
 
@@ -44,7 +45,7 @@ void fragment() {
 	vec3 streak_col = vec3(0.0);
 	float streak_a = 0.0;
 	if (exit_burst > 0.001) {
-		vec2 ray = (UV - vec2(0.20, 0.48)) * vec2(1.78, 1.0);
+		vec2 ray = (UV - exit_origin) * vec2(1.78, 1.0);
 		float angle_slot = atan(ray.y, ray.x + 0.0001) * 44.0;
 		float lane = floor(angle_slot);
 		float in_lane = abs(fract(angle_slot) - 0.5);

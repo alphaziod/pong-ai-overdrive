@@ -6,6 +6,8 @@ extends RefCounted
 ## Keeps `main.gd` focused on top-level engine lifecycle while delegating all
 ## match/mode creation to `ModeLauncher`.
 
+const Layout = preload("../renderer/menu_layout.gd")
+
 ## Pixel tolerance around menu buttons so near-edge clicks still register.
 const MENU_CLICK_TOLERANCE_PX: float = 4.0
 
@@ -39,6 +41,12 @@ func _init(p_game: Node) -> void:
 func sync_menu_ui() -> void:
 	var r: PongArenaRenderer = game.renderer
 	var s: SaveData = game.save
+	# Keep scene preloads out of the renderer. Rework arenas depend on it.
+	r.menu_refits = ReworkRoster.SCENES.keys()
+	# Directory scans belong on menu entry and import, never in mouse motion.
+	r.menu_map_ready = MapPack.ready()
+	r.menu_map_update = MapPack.needs_update()
+	r.menu_cards = ShopOverlay.AlbumView.owned_count(s, ShopOverlay.cartes())
 	r.menu_level = s.pong_level
 	r.menu_top_level = s.top_level()
 	r.menu_coins = s.coins
@@ -49,36 +57,64 @@ func sync_menu_ui() -> void:
 	r.menu_won_extra = bool(s.secret.get("extra", false))
 	r.menu_been = s.has_been_overdrive()
 	r.player_name = s.player_name
+	if r.menu_tile not in Layout.ribbon(r):
+		r.menu_tile = "play"
+	if not r.menu_boxes().has(r.menu_focus):
+		r.menu_focus = r.menu_tile
 
 func note(text: String) -> void:
 	game.renderer.volume_note_t = NOTE_DEFAULT_DUR_SEC
 	game.renderer.volume_note_text = text
 
+func _focus(zone: String) -> void:
+	var r: PongArenaRenderer = game.renderer
+	if zone in Layout.SYSTEM:
+		r.menu_focus = zone
+	elif zone in Layout.ribbon(r):
+		r.menu_tile = zone
+		r.menu_focus = zone
+
 func set_hot(zone: String) -> void:
+	if not zone.is_empty() and not game.renderer.menu_name_modal and not game.renderer.menu_info_modal:
+		_focus(zone)
+	# A lock explains itself on hover without advertising a clickable cursor.
+	if zone == "locked":
+		zone = ""
 	if zone == game.renderer.menu_hot:
 		return
 	game.renderer.menu_hot = zone
 	if not zone.is_empty():
 		game.sounds.play("ui_hover") # V3-C03: menu hover
 
-func menu_zone(gx: float, gy: float) -> String:
-	var d: float = MENU_CLICK_TOLERANCE_PX
-	for off in [Vector2.ZERO, Vector2(0.0, -d), Vector2(0.0, d), Vector2(-d, 0.0), Vector2(d, 0.0)]:
-		var z: String = menu_zone_at(gx + off.x, gy + off.y)
-		if not z.is_empty():
-			return z
-	return ""
+func menu_zone(gx: float, gy: float, hover := false) -> String:
+	return menu_zone_at(gx, gy, MENU_CLICK_TOLERANCE_PX, hover)
 
-func menu_zone_at(gx: float, gy: float) -> String:
+func menu_zone_at(gx: float, gy: float, pad := 0.0, hover := false) -> String:
 	var r: PongArenaRenderer = game.renderer
-	if r.menu_map_modal:
-		if PongArenaRenderer.MAP_GET.has_point(Vector2(gx, gy)):
-			return "map-get"
-		return "map-pick" if PongArenaRenderer.MAP_PICK.has_point(Vector2(gx, gy)) else ""
 	var at := Vector2(gx, gy)
-	var boxes: Dictionary = game.reworks.boxes() if game.reworks.opened else r.extra_rules_boxes() if r.menu_extra_rules else (r.extra_boxes() if r.menu_extra_modal else (r.show_boxes() if r.menu_show_modal else r.menu_boxes()))
-	for z in boxes:
-		if boxes[z].has_point(at) and z != "locked" and not (z.begins_with("level") and int(z.trim_prefix("level")) > game.save.top_level()):
+	var boxes: Dictionary
+	if r.menu_map_modal:
+		boxes = {"map-get": PongArenaRenderer.MAP_GET, "map-pick": PongArenaRenderer.MAP_PICK}
+	elif game.reworks.opened:
+		boxes = game.reworks.boxes()
+	elif r.menu_extra_rules:
+		boxes = r.extra_rules_boxes()
+	elif r.menu_extra_modal:
+		boxes = r.extra_boxes()
+	elif r.menu_show_modal:
+		boxes = r.show_boxes()
+	else:
+		boxes = r.menu_boxes()
+	# Exact hits win, including disabled levels next to an unlocked neighbour.
+	var offsets := [Vector2.ZERO]
+	if pad > 0.0:
+		offsets.append_array([Vector2(0, -pad), Vector2(0, pad), Vector2(-pad, 0), Vector2(pad, 0)])
+	for off in offsets:
+		for z in boxes:
+			if not boxes[z].has_point(at + off):
+				continue
+			if (z == "locked" and not hover) or (z.begins_with("level") and int(z.trim_prefix("level")) > game.save.top_level()):
+				return ""
 			return z
 	return ""
 
@@ -141,7 +177,10 @@ func handle_menu_click(z: String) -> void:
 		if z.begins_with("show-"):
 			launcher.start_show(z.trim_prefix("show-"))
 		return
-	if z == "show":
+	_focus(z)
+	if z == "profile":
+		ask_name()
+	elif z == "show":
 		r.menu_show_modal = true
 	elif z == "getmap":
 		if MapPack.ready() and not MapPack.needs_update():
@@ -172,12 +211,13 @@ func handle_menu_click(z: String) -> void:
 	elif z == "settings":
 		game.settings.show(true)
 	elif z.begins_with("level"):
+		_focus("play")
 		game.save.set_level(int(z.trim_prefix("level")))
 		sync_menu_ui()
 		game.sounds.play("hit", 0)
 
 func _open_mapper_extra() -> void:
-	# Single unified Mapperatorinator entry point (used by both top-left LANCER button and Mode Extra hub):
+	# Single unified Mapperatorinator entry point (used by both LANCER button and Mode Extra hub):
 	# opens the PC-terminal rules/confirmation page asking if the player wants to launch the real Extra mode.
 	var r: PongArenaRenderer = game.renderer
 	if not MapPack.ready():
@@ -194,10 +234,36 @@ func handle_menu_key(keycode: int) -> void:
 	var r: PongArenaRenderer = game.renderer
 	var launcher = game.mode_launcher
 	var s: SaveData = game.save
-	if keycode == KEY_LEFT or keycode == KEY_A or keycode == KEY_Q:
+	# A modal owns confirmation, including when the pointer leaves its buttons.
+	if r.menu_extra_rules:
+		if keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			handle_menu_click("extra-accept")
+		elif keycode == KEY_E:
+			r.menu_extra_rules = false
+		return
+	if r.menu_extra_modal or r.menu_show_modal or r.menu_map_modal:
+		if r.menu_extra_modal and keycode == KEY_E:
+			handle_menu_click("extra-back")
+		return
+	if keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		var boxes := r.menu_boxes()
+		var target := r.menu_focus
+		if keycode == KEY_UP:
+			if target not in Layout.SYSTEM:
+				target = "settings"
+		elif keycode == KEY_DOWN:
+			target = r.menu_tile
+		else:
+			var row: Array = Layout.SYSTEM.filter(func(id): return boxes.has(id)) if target in Layout.SYSTEM else Layout.ribbon(r)
+			target = row[posmod(row.find(target) + (1 if keycode == KEY_RIGHT else -1), row.size())]
+		r.menu_hot = ""
+		if target != r.menu_focus:
+			_focus(target)
+			game.sounds.play("ui_hover")
+	elif keycode == KEY_A or keycode == KEY_Q:
 		s.set_level(s.pong_level - 1)
 		sync_menu_ui()
-	elif keycode == KEY_RIGHT or keycode == KEY_D:
+	elif keycode == KEY_D:
 		s.set_level(s.pong_level + 1)
 		sync_menu_ui()
 	elif keycode == KEY_O and (s.secret["seen"] or s.secret["ready"]):
@@ -219,22 +285,16 @@ func handle_menu_key(keycode: int) -> void:
 	elif keycode == KEY_U:
 		game.updater.click()
 	elif keycode == KEY_E:
-		if r.menu_extra_rules:
-			r.menu_extra_rules = false
-		else:
-			r.menu_extra_modal = not r.menu_extra_modal
-		game.sounds.play("move")
+		handle_menu_click("extra")
 	elif keycode == KEY_I:
 		r.menu_info_modal = true
 	elif keycode == KEY_N:
 		ask_name()
 	elif keycode == KEY_L:
 		toggle_language()
-	elif keycode == KEY_SPACE or keycode == KEY_ENTER:
-		if r.menu_extra_rules:
-			handle_menu_click("extra-accept")
-		else:
-			launcher.start_normal_pong()
+	elif keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		if r.menu_focus != "locked" and r.menu_boxes().has(r.menu_focus):
+			handle_menu_click(r.menu_focus)
 
 # --- Player name prompt ---
 
@@ -297,6 +357,7 @@ func take_map(path: String) -> void:
 	game.renderer.menu_show_modal = false
 	game.renderer.menu_map_modal = false
 	game.save.beatmap = MapPack.last
+	sync_menu_ui()
 	if game._test_waits:
 		game._test_waits = false
 		launcher.start_test()

@@ -7,6 +7,8 @@ uniform float clock;
 uniform float power;
 uniform float motion = 1.;
 uniform float warning;
+uniform float dark = 0.0;
+uniform float rage = 0.0;
 
 float hash(vec2 p) {
 	vec3 v = fract(vec3(p.xyx)*.1031);
@@ -48,10 +50,29 @@ void fragment(){
 	c += blue*.34*plankton(p/vec2(12.,9.)+vec2(.18,-.22)*t,8.);
 	c += blue*.25*plankton(p/vec2(6.,5.)+vec2(.21,-.07)*t,17.);
 	vec2 beam=p-lure;
-	float corona=.48*exp(-length(beam)*.095)+.24*exp(-length(beam)*.025);
-	c += blue*(corona+.17*exp(-length(beam*vec2(.037,.82))));
-	float scatter=exp(-distance(p,ball)*.063);
+	float lure_dist = length(beam);
+	// Profuse radial falloff from the giant anglerfish's lantern: bright and vivid near the fish,
+	// smoothly deepening into twilight further away without ever turning pitch black (floor ~0.44).
+	float lantern_pool = exp(-(lure_dist * lure_dist) / (155.0 * 155.0));
+	float ball_pool = exp(-distance(p, ball) * 0.018) * 0.35;
+	float env_light = mix(0.44, 1.18, clamp(lantern_pool * (1.0 - 0.65 * dark) + ball_pool, 0.0, 1.0));
+	c *= env_light;
+	float corona=.46*exp(-lure_dist*.072)+.28*exp(-lure_dist*.014)*(1.0-0.6*dark);
+	c += blue*(corona+.16*exp(-length(beam*vec2(.032,.75))));
+	float scatter=exp(-distance(p,ball)*.058);
 	c += vec3(.13,.75,.9)*scatter*(.34+relief*.55+.08*caustic);
+	// Bioluminescent coral & sunken galleon porthole sonar echo during 'lanterne' blackout:
+	// passing ball briefly awakens reef/hull glow so darkness feels alive while staying readable.
+	if (dark > 0.02) {
+		float bio_echo = exp(-distance(p, ball) * 0.036) * dark;
+		float spectral = smoothstep(0.10, 0.42, c.g + c.b * 0.5);
+		c += vec3(0.18, 0.96, 1.0) * bio_echo * (0.28 + 0.95 * spectral);
+	}
+	// Phase 2 Rage abyssal pressure shift: energized bioluminescent plankton & deeper teal aura.
+	if (rage > 0.02) {
+		c += vec3(0.06, 0.46, 0.72) * plankton(p / vec2(8.0, 6.0) + vec2(0.32, -0.34) * t, 29.0) * rage * 0.7;
+		c *= mix(vec3(1.0), vec3(0.92, 0.98, 1.12), rage * 0.5);
+	}
 	c += blue*.55*power*exp(-abs(distance(p,impact)-65.*(1.-power))*.32);
 	c += vec3(.14,.08,.28)*warning*pow(abs(uv.x*2.-1.),3.);
 	c *= .62+.38*smoothstep(0.,.065,min(uv.x,1.-uv.x));

@@ -2,10 +2,10 @@ class_name PongArenaRenderer
 extends Node2D
 
 # Direct port of the drawing code from reference-2:
-# - Menu: pong-pour-un-ami/edition.js:14-35
+# - Dashboard: renderer/main_menu.gd
 # - Pong & Juice: maquette-arcade/arcade.js:126-156, 367-382
 # - Overdrive & OpenAI cheats: maquette-arcade/overdrive.js:158-165, 265-315
-# Uses Canvas2D + ArcadeGfx + Barres + Salles + EclatPipeline (no invented visuals).
+# Uses Canvas2D + ArcadeGfx + Barres + Salles + EclatPipeline.
 
 var game
 var fight: OverdriveFight
@@ -36,6 +36,13 @@ var prev_trio_t: float = 0.0
 # Menu & Pause UI state (edition.js & arcade.js:534-547).
 var menu_stars: Array[Array] = []
 var menu_hot: String = ""
+var menu_focus := "play"
+var menu_tile := "play"
+var menu_lift := {"play": 1.0}
+var menu_cards := 0
+var menu_refits: Array = []
+var menu_map_ready := false
+var menu_map_update := false
 var menu_level: int = 4
 var menu_top_level: int = 4
 var menu_coins: int = 0
@@ -50,12 +57,6 @@ var show_no_chat: bool = false # the box OVERDRIVE of PRESENTATION: straight to 
 var menu_show_modal: bool = false
 var menu_extra_modal: bool = false # Mode Extra submenu (expandable hub for special bosses)
 var menu_extra_rules: bool = false # Rules & Accept/Refuse confirmation page before launching Mapperatorinator Boss Rush
-
-# Intentional (owner, 2026-12-26): in the debug app only, PRESENTATION has its button under the tokens, left of the title. One click, one boss, and it plays:
-# the chat, then the OVERDRIVE scene, then that boss.
-const SHOW_BOX := Rect2(12.0, 23.0, 106.0, 56.0)
-
-const GET_BOX := Rect2(12.0, 23.0, 106.0, 30.0)
 
 func show_boxes() -> Dictionary:
 	return preload("renderer/overlays.gd").show_boxes()
@@ -93,7 +94,7 @@ const NAME_OK := Rect2(110.0, 126.0, 180.0, 24.0)
 const NAME_LANG := Rect2(110.0, 176.0, 180.0, 16.0)
 
 func menu_boxes() -> Dictionary:
-	return preload("renderer/main_menu.gd").menu_boxes(self)
+	return preload("renderer/menu_layout.gd").boxes(self)
 var player_name: String = "USER"
 var pause_open: bool = false
 var pause_at: int = 0
@@ -292,6 +293,8 @@ func run_blasts() -> Array[String]:
 	return preload("renderer/feedback.gd").run_blasts(self)
 
 func step_visuals(dt: float) -> void:
+	if game != null and game.state == "start":
+		preload("renderer/menu_ribbon.gd").step(self, dt)
 	hud_kick = maxf(0, hud_kick - dt)
 	recoil *= exp(-dt * 31)
 	preload("renderer/feedback.gd").step_visuals(self, dt)
@@ -739,7 +742,11 @@ func render_frame() -> void:
 	if game.shop != null and game.shop.open:
 		game.shop.draw(hud_gfx, hud_canvas, barres, game.save, game.trophies, now, fight)
 	if game.trophies != null and not on_stage():
-		game.trophies.draw_toasts(hud_gfx, hud_canvas, 210.0 if game.shop != null and game.shop.open else 4.0) # in the shop: never on the tabs
+		# Keep notifications away from the top controls and the shop tabs.
+		var toast_y := 210.0 if game.shop != null and game.shop.open else 4.0
+		if game.state == "start" and not page:
+			toast_y = preload("renderer/menu_layout.gd").TOAST_Y
+		game.trophies.draw_toasts(hud_gfx, hud_canvas, toast_y)
 	if volume_note_t > 0.0 and not volume_note_text.is_empty():
 		gfx.plate(volume_note_text, 200.0, 14.0, ArcadeGfx.N["cy"])
 	if show_mute_prompt:

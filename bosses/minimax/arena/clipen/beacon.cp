@@ -1,0 +1,7 @@
+artboard("beacon", w=96, h=96, bg="none")
+mount = rect(56, 16, r=4, at=(20, 6)) | fill(linear((20, 6), (76, 6), "#4f5666", "#222630")) | stroke("#0c070c", width=3)
+cage = rect(44, 48, r=14, at=(26, 20)) | fill(radial((48, 42), 26, "#ff7888", "#9e081c")) | stroke("#1b0c14", width=3)
+core = ellipse(rx=10, ry=16, at=(48, 42)) | fill(radial((46, 38), 16, "#ffffff", "#ff2a48"))
+bars = rect(4, 46, r=1, at=(36, 21)) | array_dir(11, 0, 3) | fill("#25161e") | opacity(0.85)
+cap_bot = rect(36, 10, r=4, at=(30, 64)) | fill("#3b2731") | stroke("#0e060a", width=2)
+bolts = circle(r=2.5, at=[(28, 14), (68, 14)]) | fill("#cfd6e2")

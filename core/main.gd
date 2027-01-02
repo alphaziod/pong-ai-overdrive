@@ -40,7 +40,8 @@ var pause_sure: String = ""
 # Two apps for the player (owner): the normal one has no debug at all, the debug one is started with "-- --debug-menu".
 var debug_mode: bool = OS.has_feature("editor")
 var debug_app: bool = false # the debug app never resumes the real run: it was stuck on the saved boss at every launch
-var view_k: float = 0.985
+const CABINET_SCALE := 0.985
+var view_k: float = CABINET_SCALE
 
 var updater: GameUpdater = null
 var maps := MapSelect.new()
@@ -121,7 +122,6 @@ func _ready() -> void:
 	updater = GameUpdater.new()
 	updater.auto = save.auto_update
 	add_child(updater)
-	_sync_menu_ui()
 	if save.fullscreen:
 		_set_fullscreen(true)
 	# Embedded game instances already have a host screen.
@@ -133,6 +133,8 @@ func _ready() -> void:
 		boot.shake = 0.0 if light_mode else save.fx_shake / 100.0
 		boot.intro_finished.connect(_open_menu, CONNECT_ONE_SHOT)
 		add_child(boot)
+		# Start the menu track from 0.0s so the 14.39s intro build-up lands right on the drop at menu open.
+		music_bank.play_song("chainsaw", 0.0, true)
 	else:
 		_open_menu()
 	get_window().files_dropped.connect(_on_files_dropped)
@@ -147,12 +149,21 @@ func _ready() -> void:
 		save.course_order.remove_at(gone)
 		if save.course_at > gone:
 			save.course_at -= 1
-	if MapPack.needs_update():
+	_sync_menu_ui()
+	if boot != null:
+		var count := preload("renderer/menu_layout.gd").ribbon(renderer).size()
+		boot.assembly.targets = BootIntro.Cfg.targets(count, view_k)
+	if renderer.menu_map_update:
 		_note("NOUVEAU .ZIP DISPO : RETELECHARGE-LE")
 
 func _open_menu() -> void:
 	boot = null
-	music_bank.play_song("chainsaw")
+	var drop_sec: float = float(MusicBank.LOOPS["chainsaw"][0])
+	var pos: float = music_bank.player.get_playback_position() if music_bank.player.playing else -1.0
+	# If the intro ran to completion, let the running chainsaw stream cross the 14.39s drop seamlessly;
+	# if skipped early (or opened without intro), jump straight onto the drop.
+	if not (music_bank.current_song == "chainsaw" and pos >= drop_sec - 0.55):
+		music_bank.play_song("chainsaw", drop_sec, true)
 	if not save.name_known:
 		ask_name()
 
@@ -418,7 +429,7 @@ func _process(delta: float) -> void:
 		Input.mouse_mode = pointer
 	eclat.set_glow_enabled(save.fx_glow and not light_mode)
 	if get_viewport() != null:
-		var part: float = 0.985 # like the web version (arena size is fixed by design)
+		var part: float = CABINET_SCALE # like the web version (arena size is fixed by design)
 		view_k = part if absf(part - view_k) < 0.004 else lerpf(view_k, part, 1.0 - exp(-12.0 * delta))
 		if paused or music_bank == null:
 			renderer.j_beat = 0.0
@@ -440,6 +451,8 @@ func _process(delta: float) -> void:
 	_teto_welcome(delta)
 	var live_play: bool = not (result.open or loader.open or transition.blocks_gameplay()) and state == "fight" and fight != null and not fight.auto and not fight.over and not paused and not shop.open and fight.intro <= 0.0
 	trophies.tick(delta, save, live_play, ShopOverlay.cartes(), sounds)
+	if state == "start" and renderer.menu_coins != save.coins:
+		_sync_menu_ui()
 	if renderer.volume_note_t > 0.0:
 		renderer.volume_note_t = maxf(0.0, renderer.volume_note_t - delta)
 	if loader.open:
@@ -784,7 +797,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif state == "end" and fight != null and fight.boss and fight.outcome == "lose":
 			renderer.end_hot = renderer.end_zone(gx, gy)
 		elif state == "start":
-			_set_hot(_menu_zone(gx, gy))
+			_set_hot(menu_router.menu_zone(gx, gy, true))
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		trophies.wake()
 		var at: Vector2 = eclat.to_game(event.position)
