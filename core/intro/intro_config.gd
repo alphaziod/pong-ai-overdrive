@@ -26,6 +26,9 @@ const BODY_CHARS_PER_STEP: int = 4
 const BODY_STEP_INTERVAL_SEC: float = 0.045
 const ASIDE_START_SEC: float = 1.98
 const ASIDE_STEP_INTERVAL_SEC: float = 0.040
+# Timestamp when the orange aside finishes typing; Claude stops typing here and
+# enters a ready-to-build stance during the reading hold before docking the terminal.
+const TYPING_END_SEC: float = 2.26
 const DISCLAIMER_HOLD_SHIFT_SEC: float = 1.60
 const TERMINAL_DOCK_START_SEC: float = 2.52 + DISCLAIMER_HOLD_SHIFT_SEC
 const TERMINAL_DOCK_END_SEC: float = 2.76 + DISCLAIMER_HOLD_SHIFT_SEC

@@ -102,7 +102,13 @@ func pose(
 	velocity_px: Vector2
 ) -> void:
 	var enter: float = smoothstep(0.0, 0.42, t)
+	# Stop typing right as the screen finishes its last character, then hold a
+	# "ready-to-build" anticipation stance while the player reads the disclaimer.
+	var typing_done: float = smoothstep(Cfg.TYPING_END_SEC, Cfg.TYPING_END_SEC + 0.24, t)
+	var typing_active: float = 1.0 - smoothstep(Cfg.TYPING_END_SEC - 0.04, Cfg.TYPING_END_SEC + 0.08, t)
 	var cli_lift: float = smoothstep(Cfg.TERMINAL_DOCK_START_SEC - 0.06, Cfg.TERMINAL_DOCK_END_SEC, t)
+	var prep_stance: float = typing_done * (1.0 - cli_lift)
+	var build_crouch: float = sin(PI * clampf((t - (Cfg.TERMINAL_DOCK_START_SEC - 0.24)) / 0.24, 0.0, 1.0))
 	var exit_u: float = smoothstep(Cfg.EXIT_START_SEC, Cfg.EXIT_END_SEC, t)
 	var exit_crouch: float = sin(PI * clampf((t - (Cfg.EXIT_START_SEC - 0.10)) / 0.16, 0.0, 1.0))
 
@@ -120,20 +126,25 @@ func pose(
 	var bank_z: float = clampf(-velocity_px.x * 0.00055, -0.22, 0.22) * cli_lift * (1.0 - presenter_weight)
 	var yaw_y: float = 0.72 * (1.0 - enter) + 0.22 * (1.0 - cli_lift)
 	yaw_y += lerpf(-0.18, 0.22, presenter_weight) * cli_lift + 0.10 * sin(t * 3.4)
-	var pitch_x: float = 0.14 * (1.0 - presenter_weight) + 0.06 * sin(t * 4.2) - 0.22 * exit_u
-	body.position = Vector3(0.0, 2.2 * sin(t * 6.5) - 4.5 * impact_pulse - 5.5 * exit_crouch, 0.0)
-	body.rotation = Vector3(pitch_x, yaw_y, bank_z + 0.12 * impact_pulse + exit_u * 0.75)
+	var pitch_x: float = 0.14 * (1.0 - presenter_weight) + 0.06 * sin(t * 4.2) - 0.10 * prep_stance - 0.22 * exit_u
+	body.position = Vector3(0.0, 2.2 * sin(t * 6.5) + 3.0 * prep_stance - 4.0 * build_crouch - 4.5 * impact_pulse - 5.5 * exit_crouch, 0.0)
+	body.rotation = Vector3(pitch_x, yaw_y - 0.16 * prep_stance, bank_z + 0.12 * impact_pulse + exit_u * 0.75)
 
-	var sx: float = 1.0 + 0.14 * impact_pulse + 0.12 * exit_crouch - 0.08 * exit_u
-	var sy: float = 1.0 - 0.16 * impact_pulse - 0.14 * exit_crouch + 0.16 * exit_u
+	var sx: float = 1.0 + 0.14 * impact_pulse + 0.10 * build_crouch + 0.12 * exit_crouch - 0.08 * exit_u
+	var sy: float = 1.0 - 0.16 * impact_pulse - 0.12 * build_crouch - 0.14 * exit_crouch + 0.16 * exit_u
 	body.scale = Vector3(sx, sy, 1.0)
 
-	# Expressive eyes: blink naturally + glance toward terminal / build target / player.
-	var blink_dist: float = minf(minf(absf(t - 0.42), absf(t - 2.32)), absf(t - 5.18))
+	# Expressive eyes: blink naturally + glance toward terminal / player (ready) / build target.
+	var blink_dist: float = minf(minf(absf(t - 0.42), absf(t - 2.38)), absf(t - 7.40))
 	var eye_open: float = smoothstep(0.014, 0.068, blink_dist)
 	var look_dir := Vector2.ZERO
 	if cli_lift < 0.5:
-		look_dir = Vector2(0.85, 0.1) # Looking right toward the disclaimer terminal
+		if prep_stance > 0.5:
+			# Done typing: brief confident glance at the player, then up-left toward the build zone.
+			var ready_aim: float = smoothstep(Cfg.TERMINAL_DOCK_START_SEC - 0.55, Cfg.TERMINAL_DOCK_START_SEC - 0.08, t)
+			look_dir = Vector2(lerpf(0.15, -0.65, ready_aim), lerpf(0.05, 0.55, ready_aim))
+		else:
+			look_dir = Vector2(0.85, 0.1) # Looking right toward the disclaimer terminal
 	elif presenter_weight > 0.5:
 		look_dir = Vector2(0.45 * sin(t * 2.1), 0.08) # Cheeky glance at player / bubble
 	else:
@@ -183,7 +194,7 @@ func pose(
 		var phase: float = t / TYPING_STROKE_PERIOD_SEC - float(i)
 		var key_idx: int = 8 + 4 * i + posmod(floori(phase * 0.5), 4)
 		var key_node: Node3D = keys[key_idx]
-		var press_down: float = maxf(0.0, cos(phase * PI)) * (1.0 - cli_lift)
+		var press_down: float = maxf(0.0, cos(phase * PI)) * typing_active * (1.0 - cli_lift)
 		key_node.position.y -= 2.4 * press_down
 
 		var shoulder: Vector3 = body.transform * Vector3(34.0 * side, -4.0, 6.0)
@@ -191,17 +202,20 @@ func pose(
 
 		var target_hand: Vector3
 		if i == 0:
-			# Left arm (-X) reaches cleanly out to carry & snap each menu block,
-			# then rests naturally at Claude's side while presenting.
+			# Left arm (-X): types -> lifts off keys in a ready-to-build poise during reading hold
+			# -> carries & snaps each menu block -> rests naturally while presenting.
+			var prep_left: Vector3 = shoulder + Vector3(-16.0, 6.0 + 2.8 * sin(t * 7.0), 18.0)
 			var idle_left: Vector3 = shoulder + Vector3(-12.0, -8.0 + 2.5 * sin(t * 6.5), 6.0)
-			target_hand = typing_hand.lerp(idle_left, cli_lift)
+			target_hand = typing_hand.lerp(prep_left, typing_done)
+			target_hand = target_hand.lerp(idle_left, cli_lift)
 			target_hand = target_hand.lerp(grip_local, carry_weight)
 			target_hand = target_hand.lerp(idle_left, presenter_weight)
 		else:
-			# Right arm (+X) cradles the side corner of the handheld CLI deck cleanly,
-			# staying clearly separate from the feet underneath.
+			# Right arm (+X): types -> grips the CLI deck edge to prepare lifting it -> cradles deck cleanly.
+			var prep_right: Vector3 = board.position + Vector3(26.0, 6.0 + 1.5 * sin(t * 6.0), 6.0)
 			var hold_cli: Vector3 = board.position + Vector3(-16.0, -2.0, 4.0)
-			target_hand = typing_hand.lerp(hold_cli, cli_lift)
+			target_hand = typing_hand.lerp(prep_right, typing_done)
+			target_hand = target_hand.lerp(hold_cli, cli_lift)
 
 		hands[i].position = target_hand
 		hands[i].rotation.z = -side * 0.14 * (1.0 - press_down)
