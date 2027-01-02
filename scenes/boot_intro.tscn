@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://core/intro/boot_intro.gd" id="1"]
 [ext_resource type="Script" path="res://core/intro/terminal.gd" id="2"]
 [ext_resource type="Shader" path="res://core/intro/horizon.gdshader" id="3"]
+[ext_resource type="Script" path="res://core/intro/claude_rig.gd" id="4"]
+[ext_resource type="Script" path="res://core/intro/assembly.gd" id="5"]
 
 [sub_resource type="ShaderMaterial" id="Sky"]
 resource_local_to_scene = true
@@ -21,69 +23,77 @@ material = SubResource("Sky")
 
 [node name="Screen" type="SubViewport" parent="."]
 disable_3d = true
+canvas_item_default_texture_filter = 0
 transparent_bg = true
-size = Vector2i(1080, 380)
+size = Vector2i(544, 244)
 render_target_update_mode = 4
 
 [node name="Terminal" type="Node2D" parent="Screen"]
 script = ExtResource("2")
 
 [node name="Body" type="Label" parent="Screen/Terminal"]
-offset_left = 48.0
-offset_top = 102.0
-offset_right = 1036.0
-offset_bottom = 283.0
+offset_left = 22.0
+offset_top = 46.0
+offset_right = 522.0
+offset_bottom = 186.0
 theme_override_colors/font_color = Color(0.91, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 32
 autowrap_mode = 3
 visible_characters_behavior = 1
 
 [node name="Aside" type="Label" parent="Screen/Terminal"]
-offset_left = 48.0
-offset_top = 286.0
-offset_right = 880.0
-offset_bottom = 360.0
-theme_override_colors/font_color = Color(1, 0.6, 0.42, 1)
-theme_override_font_sizes/font_size = 36
+offset_left = 22.0
+offset_top = 192.0
+offset_right = 528.0
+offset_bottom = 236.0
+theme_override_colors/font_color = Color(1, 0.68, 0.36, 1)
+theme_override_font_sizes/font_size = 32
 
 [node name="Stage" type="SubViewport" parent="."]
 own_world_3d = true
 transparent_bg = true
-size = Vector2i(1368, 768)
+size = Vector2i(912, 512)
 render_target_update_mode = 4
 
 [node name="Rig" type="Node3D" parent="Stage"]
 
 [node name="Camera" type="Camera3D" parent="Stage/Rig"]
-position = Vector3(0, 0, 10)
+position = Vector3(0, 0, 333.33)
 fov = 42.013
 
 [node name="Panel" type="Sprite3D" parent="Stage/Rig"]
-position = Vector3(0, 0.25, 0)
+position = Vector3(68, -4, 0)
+pixel_size = 0.5
+texture_filter = 0
 
 [node name="Hint" type="Label3D" parent="Stage/Rig/Panel"]
-position = Vector3(0, -2.35, 0)
-pixel_size = 0.01
-font_size = 22
-outline_size = 4
-modulate = Color(0.65, 0.76, 0.9, 1)
-text = "PASSER    /    ESPACE    ·    CLIC    ·    ENTRÉE"
-
-[node name="Claude" type="Sprite3D" parent="Stage/Rig"]
+position = Vector3(0, -76, 0)
+pixel_size = 0.5
+font_size = 16
 texture_filter = 0
-visible = false
+outline_size = 0
+modulate = Color(0.65, 0.76, 0.9, 1)
+text = "PASSER   /   ESPACE   ·   CLIC   ·   ENTREE"
+
+[node name="Claude" type="Node3D" parent="Stage/Rig"]
+script = ExtResource("4")
+
+[node name="Assembly" type="Node3D" parent="Stage/Rig"]
+script = ExtResource("5")
 
 [node name="Bubble" type="Sprite3D" parent="Stage/Rig"]
-position = Vector3(1.16, 0.075, 0)
+position = Vector3(34, 0, 18)
 visible = false
 texture_filter = 0
+pixel_size = 1.15
 
 [node name="Reply" type="Label3D" parent="Stage/Rig/Bubble"]
-position = Vector3(0.1, 0, 0.015)
-font_size = 33
-pixel_size = 0.0102
+position = Vector3(7, 0, 0.4)
+font_size = 24
+pixel_size = 0.5
+texture_filter = 0
 outline_size = 0
-width = 740.0
+width = 450.0
 autowrap_mode = 3
 render_priority = 2
 
@@ -91,7 +101,12 @@ render_priority = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+texture_filter = 1
 expand_mode = 1
 mouse_filter = 2
 
 [node name="Tick" type="AudioStreamPlayer" parent="."]
+
+[node name="Clack" type="AudioStreamPlayer" parent="."]
+
+[node name="Whoosh" type="AudioStreamPlayer" parent="."]

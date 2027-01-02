@@ -128,6 +128,7 @@ func _ready() -> void:
 	if get_tree().current_scene == self:
 		boot = preload("res://scenes/boot_intro.tscn").instantiate()
 		boot.avatar = preload("res://assets/img/claude.png")
+		boot.glyphs = renderer.gfx.font_map
 		boot.volume = 0.0 if save.sound_off else save.sound_vol * save.sound_vol
 		boot.shake = 0.0 if light_mode else save.fx_shake / 100.0
 		boot.intro_finished.connect(_open_menu, CONNECT_ONE_SHOT)

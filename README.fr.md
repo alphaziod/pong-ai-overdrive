@@ -6,7 +6,7 @@
 
 C'est Pong. Deux raquettes, une balle, la technologie de 1972.
 Sauf qu'en face c'est une IA, qu'elle triche, et qu'elle en est fière.
-Il y en a **plus de 20**, un **Mode Extra Boss Rush osu!**, **423 cartes `-chan` à collectionner**, et une **page Lore IA** qui balance tout sur elles. Oui, c'est parti en vrille. Non, personne ne m'a arrêté.
+Il y en a **plus de 20**, un **Mode Extra Boss Rush osu!**, **732 cartes `-chan` à collectionner**, et une **page Lore IA** qui balance tout sur elles. Oui, c'est parti en vrille. Non, personne ne m'a arrêté.
 
 ## Ce qui ne va pas dans ce jeu
 
@@ -24,7 +24,7 @@ Et une douzaine d'autres, tout aussi raisonnables.
 
 ## Ce qu'il y a en plus dedans
 
-- **423 Cartes `-chan` à collectionner** : **OS** (165), **AI** (97), **SOFT** (93) et **TECH** (68), toutes tirables depuis un booster unique sur **4 raretés** avec filtres visuels animés en direct (**C** Commune, **R** Rare, **UR** Ultra Rare et **UP** Ultra Prismatique). Collection scrollable, filtrable par catégorie/rareté et zoom plein écran.
+- **732 Cartes `-chan` à collectionner** : **OS** (218), **SOFT** (216), **TECH** (150) et **AI** (148), toutes tirables depuis un booster unique sur **4 raretés** avec filtres visuels animés en direct (**C** Commune, **R** Rare, **UR** Ultra Rare et **UP** Ultra Prismatique). Collection scrollable, filtrable par catégorie/rareté et zoom plein écran.
 - **Lore IA (`H : LORE IA`)** : 22 dossiers bilingues (FR + EN) mêlant vrais faits sur chaque IA, pourquoi elle triche comme ça, points faibles débiles et vannes cliquables.
 - **Boutique & Cosmétiques** : boosters cartes, icônes Arch-chan, barres perso et pseudos animés — plus **120+ succès** et le mode **Overdrive Full Cheat (PRO)** où les triches se cumulent.
 

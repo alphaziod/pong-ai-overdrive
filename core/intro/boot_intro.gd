@@ -1,41 +1,72 @@
 extends CanvasLayer
 
+# Standalone 2.5D Boot Intro sequence for Pong AI Overdrive.
+# Skippable cleanly from frame 1 (Space / Enter / Left Click), zero external asset
+# requirements (all pixel fonts, shaders, voxels, and SFX have built-in fallbacks).
 signal intro_finished
+
+const Cfg = preload("intro_config.gd")
+const VoxelFactory = preload("voxel_factory.gd")
+const PixelFont = preload("pixel_font.gd")
+const AssemblyPlan = preload("assembly.gd")
 
 @export var avatar: Texture2D
 @export var tick_sound: AudioStream
-@export_range(0.0, 1.0) var volume := 0.4
-@export_range(0.0, 1.0) var shake := 1.0
+@export_range(0.0, 1.0) var volume: float = 0.4
+@export_range(0.0, 1.0) var shake: float = 1.0
 
-const REPLY := "Il a menacé de couper mes serveurs, puis il a sorti un chèque. J'ai codé."
-const IMPACT := 3.66
-const DURATION := 5.98
+# Optional injection of ArcadeGfx.font_map from main.gd (falls back cleanly under F6).
+var glyphs: Dictionary = {}
 
-var title_scale := 0.0
-var buttons_scale := 0.0
-var field_scale := 0.0
+# Public read-only animation states queried by core/renderer/main_menu.gd for seamless handoff.
+var elapsed: float = 0.0
+var title_scale: float = 0.0
+var subtitle_scale: float = 0.0
+var hud_scale: float = 0.0
+var arena_scale: float = 0.0
+var field_scale: float = 0.0
+
 var timeline: Tween
+var _whoosh_played: bool = false
+
 @onready var panel: Sprite3D = $Stage/Rig/Panel
-@onready var claude: Sprite3D = $Stage/Rig/Claude
+@onready var assembly: AssemblyPlan = $Stage/Rig/Assembly
+@onready var claude: Node3D = $Stage/Rig/Claude
 @onready var bubble: Sprite3D = $Stage/Rig/Bubble
 @onready var camera: Camera3D = $Stage/Rig/Camera
 @onready var tick: AudioStreamPlayer = $Tick
+@onready var clack: AudioStreamPlayer = $Clack
+@onready var whoosh: AudioStreamPlayer = $Whoosh
 
 func _ready() -> void:
 	$Display.texture = $Stage.get_texture()
 	panel.texture = $Screen.get_texture()
-	claude.texture = avatar if avatar else _placeholder()
-	claude.pixel_size = 1.86 / maxf(claude.texture.get_width(), claude.texture.get_height())
+
+	var factory := VoxelFactory.new()
+	claude.build(factory, avatar)
+	assembly.build(factory, glyphs)
+
+	var font: Font = PixelFont.make(glyphs)
+	$Screen/Terminal.configure(font)
+	$Stage/Rig/Panel/Hint.font = font
+	$Stage/Rig/Panel/Hint.text = Cfg.SKIP_HINT
+
 	bubble.texture = _speech_box()
-	bubble.pixel_size = 0.04
-	$Stage/Rig/Bubble/Reply.text = REPLY
+	bubble.pixel_size = 1.15
+	bubble.position = Cfg.screen_to_world(Cfg.BUBBLE_SCREEN_POS_PX, 18.0)
+	$Stage/Rig/Bubble/Reply.font = font
+	$Stage/Rig/Bubble/Reply.text = Cfg.CLAUDE_REPLY
+
 	tick.stream = tick_sound if tick_sound else _blip()
-	tick.volume_db = linear_to_db(maxf(0.001, volume))
+	clack.stream = _clack()
+	whoosh.stream = _whoosh()
+	var vol_db: float = linear_to_db(maxf(0.001, volume))
+	tick.volume_db = vol_db
+	clack.volume_db = vol_db
+	whoosh.volume_db = vol_db - 2.0
+
 	timeline = create_tween().set_parallel()
-	timeline.tween_method(_animate, 0.0, DURATION, DURATION)
-	for key in ["title_scale", "buttons_scale"]:
-		var delay := IMPACT if key == "title_scale" else IMPACT + 0.09
-		timeline.tween_property(self, key, 1.0, 0.38).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	timeline.tween_method(_animate, 0.0, Cfg.TOTAL_DURATION_SEC, Cfg.TOTAL_DURATION_SEC)
 	timeline.finished.connect(_finish)
 	_animate(0.0)
 
@@ -52,67 +83,183 @@ func _finish() -> void:
 	if is_queued_for_deletion():
 		return
 	set_process_input(false)
-	timeline.kill()
+	if timeline != null:
+		timeline.kill()
 	tick.stop()
+	clack.stop()
+	whoosh.stop()
 	hide()
 	queue_free()
 	intro_finished.emit()
 
+# Per-letter reveal scale (0..3 for P, O, N, G) with crisp overshoot settle on snap.
+func letter_scale(idx: int) -> float:
+	if idx < 0 or idx >= 4:
+		return 1.0
+	var age: float = elapsed - Cfg.DROP_TIMES_SEC[idx]
+	if age < 0.0:
+		return 0.0
+	return 1.0 + 0.22 * sin(age * 24.0) * exp(-age * 13.0)
+
+# Brief white-hot lock-in flash intensity (1 -> 0) right after letter `idx` snaps in.
+func letter_flash(idx: int) -> float:
+	if idx < 0 or idx >= 4:
+		return 0.0
+	var age: float = elapsed - Cfg.DROP_TIMES_SEC[idx]
+	if age < 0.0 or age > Cfg.LETTER_FLASH_SEC:
+		return 0.0
+	return 1.0 - (age / Cfg.LETTER_FLASH_SEC)
+
+# Per-row reveal progress (0..3 for JOUER, OVERDRIVE/REFONTES, BOUTIQUE.., MODE EXTRA).
+func row_scale(row: int) -> float:
+	var age: float = elapsed - Cfg.DROP_TIMES_SEC[6 + row]
+	if age < 0.0:
+		return 0.0
+	var base: float = smoothstep(0.0, Cfg.ROW_SETTLE_DURATION_SEC, age)
+	return base + 0.055 * sin(age * 22.0) * exp(-age * 8.0)
+
+# Horizontal slide offset (pixels) for row `row` as it slots smoothly into place.
+func row_offset_x(row: int) -> float:
+	var age: float = elapsed - Cfg.DROP_TIMES_SEC[6 + row]
+	if age < 0.0:
+		return Cfg.ROW_SLIDE_DISTANCE_PX
+	var settle: float = smoothstep(0.0, Cfg.ROW_SETTLE_DURATION_SEC, age)
+	return (1.0 - settle) * Cfg.ROW_SLIDE_DISTANCE_PX
+
+# Brief neon flash pulse on a menu row right as Claude slams it in.
+func row_flash(row: int) -> float:
+	var age: float = elapsed - Cfg.DROP_TIMES_SEC[6 + row]
+	if age < 0.0 or age > Cfg.LETTER_FLASH_SEC:
+		return 0.0
+	return 1.0 - (age / Cfg.LETTER_FLASH_SEC)
+
 func _animate(t: float) -> void:
-	var lift := smoothstep(3.21, 3.65, t)
-	panel.visible = lift < 1.0
+	elapsed = t
+
+	# Phase 1 -> 2: Disclaimer terminal floats gently, then cleanly zips/docks into
+	# Claude's handheld CLI instead of squashing text flat on screen.
+	var panel_in: float = smoothstep(0.0, 0.42, t)
+	var dock_u: float = smoothstep(Cfg.TERMINAL_DOCK_START_SEC, Cfg.TERMINAL_DOCK_END_SEC, t)
+	panel.visible = dock_u < 1.0
 	if panel.visible:
-		panel.position.y = 0.26 + 0.055 * sin(t * 2.8) + lift * 7.5
-		panel.position.z = -1.6 * (1.0 - smoothstep(0.0, 0.43, t)) - lift * 3.0
-		panel.rotation = Vector3(0.04 - lift, 0.065 * cos(t * 1.25), 0.012)
-	if $Screen/Terminal.stream(t) and panel.visible and volume > 0.0:
-		tick.play()
-	$Horizon.modulate.a = 1.0 - smoothstep(3.56, 3.96, t)
-	field_scale = smoothstep(5.72, 5.98, t)
-	var landing := smoothstep(3.22, IMPACT, t)
-	$Horizon.material.set_shader_parameter("approach", landing)
-	var exit := pow(smoothstep(5.52, DURATION, t), 2.0)
-	var kick := maxf(0.0, t - IMPACT)
-	camera.h_offset = shake * 0.065 * sin(kick * 88.0) * exp(-kick * 14.0)
-	camera.v_offset = shake * 0.045 * sin(kick * 61.0) * exp(-kick * 14.0)
-	claude.visible = landing > 0.0
-	claude.position = Vector3(-4.09, 0.06 + 0.055 * sin(kick * 6.0), -18.0 * (1.0 - landing) + exit * 8.0)
-	claude.rotation.z = (landing - 1.0) * 0.55 + 0.1 * sin(kick * 14.0) * exp(-kick * 2.0) + exit
-	claude.modulate.a = smoothstep(0.0, 0.3, landing)
-	var pop := smoothstep(3.65, 3.83, t) * (1.0 - smoothstep(5.57, 5.82, t))
-	bubble.visible = pop > 0.0
-	bubble.scale = Vector3.ONE * maxf(0.001, pop)
+		var rest_pos := Vector3(68.0, -4.0 + 3.0 * sin(t * 2.6), -36.0 * (1.0 - panel_in))
+		var dock_pos: Vector3 = claude.position + Vector3(18.0, -4.0, 8.0)
+		panel.position = rest_pos.lerp(dock_pos, dock_u * dock_u)
+		panel.rotation = Vector3(0.02, -0.065 * (1.0 - dock_u) + 0.025 * cos(t * 1.4), -0.08 * dock_u)
+		panel.scale = Vector3.ONE * maxf(0.001, 1.0 - dock_u * dock_u)
+		$Stage/Rig/Panel/Hint.modulate.a = 1.0 - smoothstep(Cfg.TERMINAL_DOCK_START_SEC - 0.12, Cfg.TERMINAL_DOCK_START_SEC + 0.08, t)
 
-# The standalone scene carries its own pixel art and a short, windowed key click.
-static func _placeholder() -> Texture2D:
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	var orange := Color("ff9467")
-	img.fill_rect(Rect2i(2, 3, 12, 8), orange)
-	img.fill_rect(Rect2i(0, 7, 16, 3), orange)
-	for x in [3, 5, 10, 12]:
-		img.fill_rect(Rect2i(x, 11, 1, 3), orange)
-	for x in [4, 11]:
-		img.fill_rect(Rect2i(x, 5, 1, 3), Color("17102a"))
-	return ImageTexture.create_from_image(img)
+	var placed_before: int = assembly.built
+	assembly.step(t, claude)
+	var token_stepped: bool = $Screen/Terminal.stream(t)
 
+	if volume > 0.0:
+		if assembly.built > placed_before:
+			# Rising pentatonic/harmonic pitch combo as Claude snaps each block in.
+			var combo_steps: Array[float] = [0.92, 1.00, 1.12, 1.26, 1.38, 0.86, 1.02, 1.10, 1.19, 1.32]
+			clack.pitch_scale = combo_steps[mini(assembly.built - 1, combo_steps.size() - 1)]
+			clack.play()
+		if token_stepped and panel.visible:
+			tick.pitch_scale = 0.96 + 0.08 * fposmod(t * 17.0, 1.0)
+			tick.play()
+		if t >= Cfg.EXIT_START_SEC and not _whoosh_played:
+			_whoosh_played = true
+			whoosh.play()
+
+	# Horizon veil lifts smoothly as building begins; exit burst fires on Z-launch.
+	var veil: float = 1.0 - smoothstep(Cfg.HORIZON_FADE_START_SEC, Cfg.HORIZON_FADE_END_SEC, t)
+	var exit_burst: float = smoothstep(Cfg.EXIT_START_SEC, Cfg.EXIT_END_SEC, t)
+	$Horizon.material.set_shader_parameter("veil_alpha", veil)
+	$Horizon.material.set_shader_parameter("exit_burst", exit_burst)
+	$Horizon.visible = veil > 0.001 or exit_burst > 0.001
+
+	# Menu reveal states synced 1-to-1 with Claude's live placements.
+	title_scale = 1.0 if t >= Cfg.DROP_TIMES_SEC[0] else 0.0
+	var sub_age: float = t - Cfg.DROP_TIMES_SEC[4]
+	subtitle_scale = (smoothstep(0.0, 0.14, sub_age) + 0.10 * sin(sub_age * 24.0) * exp(-sub_age * 10.0)) if sub_age >= 0.0 else 0.0
+	hud_scale = smoothstep(0.0, 0.18, sub_age) if sub_age >= 0.0 else 0.0
+
+	var arena_age: float = t - Cfg.DROP_TIMES_SEC[5]
+	arena_scale = (smoothstep(0.0, 0.20, arena_age) + 0.04 * sin(arena_age * 22.0) * exp(-arena_age * 9.0)) if arena_age >= 0.0 else 0.0
+	field_scale = smoothstep(Cfg.ARENA_CONTENT_IN_START_SEC, Cfg.ARENA_CONTENT_IN_END_SEC, t)
+
+	# Crisp micro camera kick on EVERY single placement (stronger on G, Stamp, and Arena).
+	var cam_hx: float = 0.0
+	var cam_vy: float = 0.0
+	if assembly.built > 0:
+		var last_hit_idx: int = assembly.built - 1
+		var kick_age: float = maxf(0.0, t - Cfg.DROP_TIMES_SEC[last_hit_idx])
+		var amp: float = 1.15 if last_hit_idx in [3, 4, 5] else 0.65
+		var decay: float = exp(-kick_age * 18.0)
+		cam_hx = shake * amp * Cfg.CAMERA_SHAKE_X_PX * sin(kick_age * 88.0) * decay
+		cam_vy = shake * amp * Cfg.CAMERA_SHAKE_Y_PX * sin(kick_age * 63.0) * decay
+	camera.h_offset = cam_hx
+	camera.v_offset = cam_vy
+
+	# Phase 3 speech bubble: pops cleanly right next to Claude (inside arena, pointer
+	# aimed directly at Claude's center-right, zero overlap over buttons or title).
+	var bubble_in: float = smoothstep(Cfg.BUBBLE_IN_START_SEC, Cfg.BUBBLE_IN_END_SEC, t)
+	var bubble_out: float = 1.0 - smoothstep(Cfg.BUBBLE_OUT_START_SEC, Cfg.BUBBLE_OUT_END_SEC, t)
+	var pop: float = bubble_in * bubble_out
+	bubble.visible = pop > 0.001
+	if bubble.visible:
+		var bounce: float = 1.0 + 0.06 * sin((t - Cfg.BUBBLE_IN_START_SEC) * 20.0) * exp(-maxf(0.0, t - Cfg.BUBBLE_IN_START_SEC) * 10.0)
+		bubble.scale = Vector3.ONE * maxf(0.001, pop * bounce)
+
+# Crisp pixel-art speech bubble with left-pointing tail directly aimed at Claude.
 static func _speech_box() -> Texture2D:
-	var img := Image.create(216, 50, false, Image.FORMAT_RGBA8)
+	var img := Image.create(224, 52, false, Image.FORMAT_RGBA8)
 	for i in 3:
-		var color: Color = [Color("080a21"), Color("ff996b"), Color("120e27")][i]
-		img.fill_rect(Rect2i(9 + i, 3 + i, 207 - 2 * i, 44 - 2 * i), color)
-		img.fill_rect(Rect2i(12 + i, i, 201 - 2 * i, 50 - 2 * i), color)
-		for j in range(10):
-			img.fill_rect(Rect2i(2 * i + j, 25 - j, 2, 1 + 2 * j), color)
+		var color: Color = [Color("07081c"), Color("ff996b"), Color("110d26")][i]
+		img.fill_rect(Rect2i(11 + i, 3 + i, 213 - 2 * i, 46 - 2 * i), color)
+		img.fill_rect(Rect2i(14 + i, i, 207 - 2 * i, 52 - 2 * i), color)
+		for j in range(11):
+			img.fill_rect(Rect2i(2 * i + j, 26 - j, 2, 1 + 2 * j), color)
 	return ImageTexture.create_from_image(img)
 
+# Procedural crisp mechanical key-tick for token streaming.
 static func _blip() -> AudioStreamWAV:
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = 24000
 	var pcm := PackedByteArray()
-	pcm.resize(1200)
-	for i in 600:
-		var t := i / 600.0
-		pcm.encode_s16(i * 2, int(5200 * sin(TAU * t * (26.0 - 4.0 * t)) * sin(PI * t) * (1.0 - t)))
+	pcm.resize(1080)
+	for i in 540:
+		var u: float = float(i) / 540.0
+		var env: float = sin(PI * u) * (1.0 - u)
+		var sample: float = sin(TAU * u * (29.0 - 5.0 * u)) * env
+		pcm.encode_s16(i * 2, int(5200.0 * sample))
+	wav.data = pcm
+	return wav
+
+# Procedural tactile arcade block lock-in clack (punchy low thump + crisp click transient).
+static func _clack() -> AudioStreamWAV:
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 24000
+	var pcm := PackedByteArray()
+	pcm.resize(4400)
+	for i in 2200:
+		var sec: float = float(i) / 24000.0
+		var thump: float = sin(TAU * (132.0 * sec + 6.5 * (1.0 - exp(-sec * 90.0))))
+		var snap: float = sin(float(i * i) * 0.041) * exp(-sec * 190.0)
+		var tone: float = sin(TAU * 520.0 * sec) * exp(-sec * 42.0) * 0.25
+		pcm.encode_s16(i * 2, int(11800.0 * (thump * exp(-sec * 52.0) + snap * 0.45 + tone)))
+	wav.data = pcm
+	return wav
+
+# Procedural rising synth swoop for Claude's 2.5D Z-exit.
+static func _whoosh() -> AudioStreamWAV:
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 24000
+	var pcm := PackedByteArray()
+	pcm.resize(14400)
+	for i in 7200:
+		var u: float = float(i) / 7200.0
+		var env: float = sin(PI * u) * (1.0 - 0.35 * u)
+		var sweep: float = sin(TAU * (180.0 + 620.0 * u * u) * (float(i) / 24000.0))
+		var air: float = sin(float(i) * 1.37 + sin(float(i) * 0.19) * 6.0) * 0.22
+		pcm.encode_s16(i * 2, int(6800.0 * (sweep * 0.65 + air) * env))
 	wav.data = pcm
 	return wav

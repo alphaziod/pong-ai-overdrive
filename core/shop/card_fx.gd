@@ -4,7 +4,7 @@ extends RefCounted
 # Why: centralizes all 4 rarity visual treatments (C / R / UR / UP) so Album grid,
 # Booster Reveal, and Full-Screen Zoom share one single source of truth.
 
-## Maximum card textures kept hot in memory while scrolling the 423-card album.
+## Maximum card textures kept hot in memory while scrolling the 732-card album.
 ## Evicts oldest entries so scrolling the full catalog never spikes VRAM.
 const CARD_TEX_CACHE_MAX: int = 72
 
@@ -28,7 +28,7 @@ const PRISM_PALETTE: Array[String] = [
 static var _tex_cache: Dictionary = {}
 static var _tex_order: Array[String] = []
 
-## Loads a card texture lazily with an LRU cap so 423 cards stay lightweight in VRAM.
+## Loads a card texture lazily with an LRU cap so 732 cards stay lightweight in VRAM.
 static func get_card_tex(card_id: String) -> Texture2D:
 	if card_id.is_empty():
 		return null

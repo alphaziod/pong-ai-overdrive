@@ -48,6 +48,22 @@
     "sub": "Trio Finale"
   },
   {
+    "id": "up-duo-codex-claude-code",
+    "perso": "duo-codex-claude-code",
+    "nom": "Codex + Claude-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Code"
+  },
+  {
+    "id": "up-duo-codex-fantasy-claude-grimoire",
+    "perso": "duo-codex-fantasy-claude-grimoire",
+    "nom": "Codex + Claude-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Fantasy Grimoire"
+  },
+  {
     "id": "up-duo-deepseek-gpt-bulles",
     "perso": "duo-deepseek-gpt-bulles",
     "nom": "DeepSeek + ChatGPT-chan",
@@ -174,6 +190,22 @@
     "rarete": "prismatic",
     "cat": "ai",
     "sub": "Reflechit Trop"
+  },
+  {
+    "id": "up-duo-diandian-fantasy-deepseek-foret",
+    "perso": "duo-diandian-fantasy-deepseek-foret",
+    "nom": "Diandian + DeepSeek-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Fantasy Foret"
+  },
+  {
+    "id": "up-duo-diandian-doubao-vlog",
+    "perso": "duo-diandian-doubao-vlog",
+    "nom": "Diandian + Doubao-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Vlog"
   },
   {
     "id": "up-cool-doubao-gemini-idol",
@@ -352,6 +384,22 @@
     "sub": "Lanternes"
   },
   {
+    "id": "up-duo-ling-fantasy-glm-porte",
+    "perso": "duo-ling-fantasy-glm-porte",
+    "nom": "Ling + GLM-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Fantasy Porte"
+  },
+  {
+    "id": "up-duo-ling-glm-cles",
+    "perso": "duo-ling-glm-cles",
+    "nom": "Ling + GLM-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Cles"
+  },
+  {
     "id": "up-cool-llama-gemma-neige",
     "perso": "cool-llama-gemma-neige",
     "nom": "Llama + Gemma-chan",
@@ -400,6 +448,22 @@
     "sub": "Cerises"
   },
   {
+    "id": "up-duo-mai-fantasy-ernie-aquarelle",
+    "perso": "duo-mai-fantasy-ernie-aquarelle",
+    "nom": "Mai + ERNIE-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Fantasy Aquarelle"
+  },
+  {
+    "id": "up-duo-mai-gemini-design",
+    "perso": "duo-mai-gemini-design",
+    "nom": "Mai + Gemini-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Design"
+  },
+  {
     "id": "up-duo-mapper-gpt-murale",
     "perso": "duo-mapper-gpt-murale",
     "nom": "Mapper + ChatGPT-chan",
@@ -414,6 +478,22 @@
     "rarete": "prismatic",
     "cat": "ai",
     "sub": "Trio Arcade"
+  },
+  {
+    "id": "up-duo-mimo-doubao-pique-nique",
+    "perso": "duo-mimo-doubao-pique-nique",
+    "nom": "MiMo + Doubao-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Pique-Nique"
+  },
+  {
+    "id": "up-duo-mimo-kimi-lune",
+    "perso": "duo-mimo-kimi-lune",
+    "nom": "MiMo + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Lune"
   },
   {
     "id": "up-cool-minimax-mapper-battle",
@@ -446,6 +526,54 @@
     "rarete": "prismatic",
     "cat": "ai",
     "sub": "Pique-Nique"
+  },
+  {
+    "id": "up-duo-moss-fantasy-longcat-ruine",
+    "perso": "duo-moss-fantasy-longcat-ruine",
+    "nom": "MOSS + LongCat-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Fantasy Ruine"
+  },
+  {
+    "id": "up-duo-moss-longcat-spores",
+    "perso": "duo-moss-longcat-spores",
+    "nom": "MOSS + LongCat-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Spores"
+  },
+  {
+    "id": "up-duo-muse-grok-selfie",
+    "perso": "duo-muse-grok-selfie",
+    "nom": "Muse + Grok-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Selfie"
+  },
+  {
+    "id": "up-duo-muse-llama-alpagas",
+    "perso": "duo-muse-llama-alpagas",
+    "nom": "Muse + Llama-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Alpagas"
+  },
+  {
+    "id": "up-duo-nemotron-fantasy-grok-alchimie",
+    "perso": "duo-nemotron-fantasy-grok-alchimie",
+    "nom": "Nemotron + Grok-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Fantasy Alchimie"
+  },
+  {
+    "id": "up-duo-nemotron-grok-cubes",
+    "perso": "duo-nemotron-grok-cubes",
+    "nom": "Nemotron + Grok-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Cubes"
   },
   {
     "id": "up-cool-nova-grok-skate",
@@ -504,6 +632,22 @@
     "sub": "Foret"
   },
   {
+    "id": "up-duo-stepfun-fantasy-gemini-etoiles",
+    "perso": "duo-stepfun-fantasy-gemini-etoiles",
+    "nom": "StepFun + Gemini-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Fantasy Etoiles"
+  },
+  {
+    "id": "up-duo-stepfun-kimi-escalier",
+    "perso": "duo-stepfun-kimi-escalier",
+    "nom": "StepFun + Kimi-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Escalier"
+  },
+  {
     "id": "up-cool-suno-gemini-laser",
     "perso": "cool-suno-gemini-laser",
     "nom": "Suno + Gemini-chan",
@@ -526,6 +670,38 @@
     "rarete": "prismatic",
     "cat": "ai",
     "sub": "DJ"
+  },
+  {
+    "id": "up-duo-unisound-fantasy-suno-diapason",
+    "perso": "duo-unisound-fantasy-suno-diapason",
+    "nom": "Unisound + Suno-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Fantasy Diapason"
+  },
+  {
+    "id": "up-duo-unisound-suno-theremin",
+    "perso": "duo-unisound-suno-theremin",
+    "nom": "Unisound + Suno-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Theremin"
+  },
+  {
+    "id": "up-duo-workbuddy-fantasy-qwen-guilde",
+    "perso": "duo-workbuddy-fantasy-qwen-guilde",
+    "nom": "WorkBuddy + Qwen-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Fantasy Guilde"
+  },
+  {
+    "id": "up-duo-workbuddy-qwen-bureau",
+    "perso": "duo-workbuddy-qwen-bureau",
+    "nom": "WorkBuddy + Qwen-chan",
+    "rarete": "prismatic",
+    "cat": "ai",
+    "sub": "Bureau"
   },
   {
     "id": "up-cool-yi-gemini-aurore",
@@ -727,9 +903,23 @@
     "cat": "os"
   },
   {
+    "id": "bash-ultra",
+    "perso": "bash",
+    "nom": "Bash-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
     "id": "bsd-daemon-chan-ultra",
     "perso": "bsd-daemon-chan",
     "nom": "BSD-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "cachyos-ultra",
+    "perso": "cachyos",
+    "nom": "CachyOS-chan",
     "rarete": "ultra",
     "cat": "os"
   },
@@ -741,9 +931,30 @@
     "cat": "os"
   },
   {
+    "id": "dwm-ultra",
+    "perso": "dwm",
+    "nom": "dwm-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "endeavouros-ultra",
+    "perso": "endeavouros",
+    "nom": "EndeavourOS-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
     "id": "fedora-ultra",
     "perso": "fedora",
     "nom": "Fedora-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "fish-ultra",
+    "perso": "fish",
+    "nom": "Fish-chan",
     "rarete": "ultra",
     "cat": "os"
   },
@@ -755,9 +966,30 @@
     "cat": "os"
   },
   {
+    "id": "gnome-ultra",
+    "perso": "gnome",
+    "nom": "GNOME-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "i3-ultra",
+    "perso": "i3",
+    "nom": "i3-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
     "id": "kali-chan-ultra",
     "perso": "kali-chan",
     "nom": "Kali-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "kde-ultra",
+    "perso": "kde",
+    "nom": "KDE-chan",
     "rarete": "ultra",
     "cat": "os"
   },
@@ -818,9 +1050,37 @@
     "cat": "os"
   },
   {
+    "id": "openwrt-ultra",
+    "perso": "openwrt",
+    "nom": "OpenWrt-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "pacman-ultra",
+    "perso": "pacman",
+    "nom": "Pacman-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
     "id": "pop-os-chan-ultra",
     "perso": "pop-os-chan",
     "nom": "Pop OS-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "proxmox-ultra",
+    "perso": "proxmox",
+    "nom": "Proxmox-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "rofi-ultra",
+    "perso": "rofi",
+    "nom": "Rofi-chan",
     "rarete": "ultra",
     "cat": "os"
   },
@@ -839,6 +1099,13 @@
     "cat": "os"
   },
   {
+    "id": "sway-ultra",
+    "perso": "sway",
+    "nom": "Sway-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
     "id": "tails-chan-ultra",
     "perso": "tails-chan",
     "nom": "Tails-chan",
@@ -846,9 +1113,23 @@
     "cat": "os"
   },
   {
+    "id": "tux-ultra",
+    "perso": "tux",
+    "nom": "Tux-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
     "id": "ubuntu-ultra",
     "perso": "ubuntu",
     "nom": "Ubuntu-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "waybar-ultra",
+    "perso": "waybar",
+    "nom": "Waybar-chan",
     "rarete": "ultra",
     "cat": "os"
   },
@@ -937,6 +1218,20 @@
     "cat": "os"
   },
   {
+    "id": "yay-ultra",
+    "perso": "yay",
+    "nom": "yay-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
+    "id": "zsh-ultra",
+    "perso": "zsh",
+    "nom": "Zsh-chan",
+    "rarete": "ultra",
+    "cat": "os"
+  },
+  {
     "id": "airpods-chan-ultra",
     "perso": "airpods-chan",
     "nom": "AirPods-chan",
@@ -961,6 +1256,13 @@
     "id": "apple-watch-chan-ultra",
     "perso": "apple-watch-chan",
     "nom": "Apple Watch-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "arduino-ultra",
+    "perso": "arduino",
+    "nom": "Arduino-chan",
     "rarete": "ultra",
     "cat": "tech"
   },
@@ -1021,6 +1323,13 @@
     "cat": "tech"
   },
   {
+    "id": "flipperzero-ultra",
+    "perso": "flipperzero",
+    "nom": "Flipper Zero-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
     "id": "framework-chan-ultra",
     "perso": "framework-chan",
     "nom": "Framework-chan",
@@ -1070,9 +1379,30 @@
     "cat": "tech"
   },
   {
+    "id": "irc-ultra",
+    "perso": "irc",
+    "nom": "IRC-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
     "id": "kubernetes-chan-ultra",
     "perso": "kubernetes-chan",
     "nom": "Kubernetes-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "lenovo-chan-ultra",
+    "perso": "lenovo-chan",
+    "nom": "Lenovo-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "logitech-chan-ultra",
+    "perso": "logitech-chan",
+    "nom": "Logitech-chan",
     "rarete": "ultra",
     "cat": "tech"
   },
@@ -1091,9 +1421,163 @@
     "cat": "tech"
   },
   {
+    "id": "matrix-ultra",
+    "perso": "matrix",
+    "nom": "Matrix-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
     "id": "moon-chan-ultra",
     "perso": "moon-chan",
     "nom": "Moon-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "mullvad-ultra",
+    "perso": "mullvad",
+    "nom": "Mullvad-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "nextcloud-ultra",
+    "perso": "nextcloud",
+    "nom": "Nextcloud-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "nintendo-chan-ultra",
+    "perso": "nintendo-chan",
+    "nom": "Nintendo-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "nokia-3310-chan-ultra",
+    "perso": "nokia-3310-chan",
+    "nom": "Nokia 3310-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "nokia-n-gage-chan-ultra",
+    "perso": "nokia-n-gage-chan",
+    "nom": "Nokia N-Gage-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "nothing-chan-ultra",
+    "perso": "nothing-chan",
+    "nom": "Nothing-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "nvidia-chan-ultra",
+    "perso": "nvidia-chan",
+    "nom": "NVIDIA-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "pihole-ultra",
+    "perso": "pihole",
+    "nom": "Pi-hole-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "playstation-chan-ultra",
+    "perso": "playstation-chan",
+    "nom": "PlayStation-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "python-ultra",
+    "perso": "python",
+    "nom": "Python-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "raspberrypi-ultra",
+    "perso": "raspberrypi",
+    "nom": "Raspberry Pi-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "razer-chan-ultra",
+    "perso": "razer-chan",
+    "nom": "Razer-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "regex-ultra",
+    "perso": "regex",
+    "nom": "Regex-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "rust-ultra",
+    "perso": "rust",
+    "nom": "Rust-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "samsung-chan-ultra",
+    "perso": "samsung-chan",
+    "nom": "Samsung-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "sony-chan-ultra",
+    "perso": "sony-chan",
+    "nom": "Sony-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "synology-ultra",
+    "perso": "synology",
+    "nom": "Synology-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "tailscale-ultra",
+    "perso": "tailscale",
+    "nom": "Tailscale-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "xbox-chan-ultra",
+    "perso": "xbox-chan",
+    "nom": "Xbox-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "xiaomi-chan-ultra",
+    "perso": "xiaomi-chan",
+    "nom": "Xiaomi-chan",
+    "rarete": "ultra",
+    "cat": "tech"
+  },
+  {
+    "id": "xmpp-ultra",
+    "perso": "xmpp",
+    "nom": "XMPP-chan",
     "rarete": "ultra",
     "cat": "tech"
   },
@@ -1112,9 +1596,23 @@
     "cat": "soft"
   },
   {
+    "id": "audacity-ultra",
+    "perso": "audacity",
+    "nom": "Audacity-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "bilibili-chan-ultra",
     "perso": "bilibili-chan",
     "nom": "Bilibili-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "bitwarden-ultra",
+    "perso": "bitwarden",
+    "nom": "Bitwarden-chan",
     "rarete": "ultra",
     "cat": "soft"
   },
@@ -1154,9 +1652,30 @@
     "cat": "soft"
   },
   {
+    "id": "curl-ultra",
+    "perso": "curl",
+    "nom": "curl-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "discord-chan-ultra",
     "perso": "discord-chan",
     "nom": "Discord-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "dolphinemu-ultra",
+    "perso": "dolphinemu",
+    "nom": "Dolphin-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "dosbox-ultra",
+    "perso": "dosbox",
+    "nom": "DOSBox-chan",
     "rarete": "ultra",
     "cat": "soft"
   },
@@ -1175,9 +1694,23 @@
     "cat": "soft"
   },
   {
+    "id": "emacs-ultra",
+    "perso": "emacs",
+    "nom": "Emacs-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "epic-games-chan-ultra",
     "perso": "epic-games-chan",
     "nom": "Epic Games-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "ffmpeg-ultra",
+    "perso": "ffmpeg",
+    "nom": "FFmpeg-chan",
     "rarete": "ultra",
     "cat": "soft"
   },
@@ -1196,6 +1729,20 @@
     "cat": "soft"
   },
   {
+    "id": "fzf-ultra",
+    "perso": "fzf",
+    "nom": "fzf-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "gimp-ultra",
+    "perso": "gimp",
+    "nom": "GIMP-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "github-chan-ultra",
     "perso": "github-chan",
     "nom": "GitHub-chan",
@@ -1206,6 +1753,34 @@
     "id": "godot-chan-ultra",
     "perso": "godot-chan",
     "nom": "Godot-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "gog-ultra",
+    "perso": "gog",
+    "nom": "GOG-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "helix-ultra",
+    "perso": "helix",
+    "nom": "Helix-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "htop-ultra",
+    "perso": "htop",
+    "nom": "htop-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "inkscape-ultra",
+    "perso": "inkscape",
+    "nom": "Inkscape-chan",
     "rarete": "ultra",
     "cat": "soft"
   },
@@ -1224,9 +1799,86 @@
     "cat": "soft"
   },
   {
+    "id": "itchio-ultra",
+    "perso": "itchio",
+    "nom": "itch.io-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "jq-ultra",
+    "perso": "jq",
+    "nom": "jq-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "krita-kiki-ultra",
     "perso": "krita-kiki",
     "nom": "Krita-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "libreoffice-ultra",
+    "perso": "libreoffice",
+    "nom": "LibreOffice-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "lmms-ultra",
+    "perso": "lmms",
+    "nom": "LMMS-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "lutris-ultra",
+    "perso": "lutris",
+    "nom": "Lutris-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "neofetch-ultra",
+    "perso": "neofetch",
+    "nom": "Neofetch-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "neovim-ultra",
+    "perso": "neovim",
+    "nom": "Neovim-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "netflix-chan-ultra",
+    "perso": "netflix-chan",
+    "nom": "Netflix-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "notion-chan-ultra",
+    "perso": "notion-chan",
+    "nom": "Notion-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "obs-ultra",
+    "perso": "obs",
+    "nom": "OBS-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "obsidian-ultra",
+    "perso": "obsidian",
+    "nom": "Obsidian-chan",
     "rarete": "ultra",
     "cat": "soft"
   },
@@ -1238,6 +1890,13 @@
     "cat": "soft"
   },
   {
+    "id": "osu-ultra",
+    "perso": "osu",
+    "nom": "osu!-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "pixiv-chan-ultra",
     "perso": "pixiv-chan",
     "nom": "Pixiv-chan",
@@ -1245,9 +1904,44 @@
     "cat": "soft"
   },
   {
+    "id": "proton-ultra",
+    "perso": "proton",
+    "nom": "Proton-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "qbittorrent-ultra",
+    "perso": "qbittorrent",
+    "nom": "qBittorrent-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "reddit-chan-ultra",
     "perso": "reddit-chan",
     "nom": "Reddit-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "retroarch-ultra",
+    "perso": "retroarch",
+    "nom": "RetroArch-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "ripgrep-ultra",
+    "perso": "ripgrep",
+    "nom": "ripgrep-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "rpgmaker-ultra",
+    "perso": "rpgmaker",
+    "nom": "RPG Maker-chan",
     "rarete": "ultra",
     "cat": "soft"
   },
@@ -1280,6 +1974,34 @@
     "cat": "soft"
   },
   {
+    "id": "telegram-chan-ultra",
+    "perso": "telegram-chan",
+    "nom": "Telegram-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "tiktok-chan-ultra",
+    "perso": "tiktok-chan",
+    "nom": "TikTok-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "tmux-ultra",
+    "perso": "tmux",
+    "nom": "tmux-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "tor-chan-ultra",
+    "perso": "tor-chan",
+    "nom": "Tor-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "twitch-chan-ultra",
     "perso": "twitch-chan",
     "nom": "Twitch-chan",
@@ -1294,9 +2016,37 @@
     "cat": "soft"
   },
   {
+    "id": "unity-ultra",
+    "perso": "unity",
+    "nom": "Unity-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "unreal-ultra",
+    "perso": "unreal",
+    "nom": "Unreal-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "vivaldi-chan-ultra",
+    "perso": "vivaldi-chan",
+    "nom": "Vivaldi-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "vscode-chan-ultra",
     "perso": "vscode-chan",
     "nom": "VS Code-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "whatsapp-chan-ultra",
+    "perso": "whatsapp-chan",
+    "nom": "WhatsApp-chan",
     "rarete": "ultra",
     "cat": "soft"
   },
@@ -1308,9 +2058,30 @@
     "cat": "soft"
   },
   {
+    "id": "wine-ultra",
+    "perso": "wine",
+    "nom": "Wine-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
     "id": "youtube-chan-ultra",
     "perso": "youtube-chan",
     "nom": "YouTube-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "ytdlp-ultra",
+    "perso": "ytdlp",
+    "nom": "yt-dlp-chan",
+    "rarete": "ultra",
+    "cat": "soft"
+  },
+  {
+    "id": "zen-browser-chan-ultra",
+    "perso": "zen-browser-chan",
+    "nom": "Zen Browser-chan",
     "rarete": "ultra",
     "cat": "soft"
   },
@@ -1338,9 +2109,48 @@
     "sub": "Chibi Solo"
   },
   {
+    "id": "ai-codex-fantasy-ultra",
+    "perso": "ai-codex",
+    "nom": "Codex-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Fantasy Solo"
+  },
+  {
+    "id": "ai-codex-ultra",
+    "perso": "ai-codex",
+    "nom": "Codex-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "comfyui-ultra",
+    "perso": "comfyui",
+    "nom": "ComfyUI-chan",
+    "rarete": "ultra",
+    "cat": "ai"
+  },
+  {
     "id": "ai-deepseek-ultra",
     "perso": "ai-deepseek",
     "nom": "DeepSeek-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-diandian-fantasy-ultra",
+    "perso": "ai-diandian",
+    "nom": "Diandian-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Fantasy Solo"
+  },
+  {
+    "id": "ai-diandian-ultra",
+    "perso": "ai-diandian",
+    "nom": "Diandian-chan",
     "rarete": "ultra",
     "cat": "ai",
     "sub": "Chibi Solo"
@@ -1425,12 +2235,35 @@
     "sub": "Chibi Solo"
   },
   {
+    "id": "ai-ling-fantasy-ultra",
+    "perso": "ai-ling",
+    "nom": "Ling-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Fantasy Solo"
+  },
+  {
+    "id": "ai-ling-ultra",
+    "perso": "ai-ling",
+    "nom": "Ling-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
     "id": "ai-llama-ultra",
     "perso": "ai-llama",
     "nom": "Llama-chan",
     "rarete": "ultra",
     "cat": "ai",
     "sub": "Chibi Solo"
+  },
+  {
+    "id": "llamacpp-ultra",
+    "perso": "llamacpp",
+    "nom": "llama.cpp-chan",
+    "rarete": "ultra",
+    "cat": "ai"
   },
   {
     "id": "ai-longcat-ultra",
@@ -1441,9 +2274,33 @@
     "sub": "Chibi Solo"
   },
   {
+    "id": "ai-mai-fantasy-ultra",
+    "perso": "ai-mai",
+    "nom": "Mai-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Fantasy Solo"
+  },
+  {
+    "id": "ai-mai-ultra",
+    "perso": "ai-mai",
+    "nom": "Mai-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
     "id": "ai-mapper-ultra",
     "perso": "ai-mapper",
     "nom": "Mapper-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-mimo-ultra",
+    "perso": "ai-mimo",
+    "nom": "MiMo-chan",
     "rarete": "ultra",
     "cat": "ai",
     "sub": "Chibi Solo"
@@ -1465,12 +2322,59 @@
     "sub": "Chibi Solo"
   },
   {
+    "id": "ai-moss-fantasy-ultra",
+    "perso": "ai-moss",
+    "nom": "MOSS-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Fantasy Solo"
+  },
+  {
+    "id": "ai-moss-ultra",
+    "perso": "ai-moss",
+    "nom": "MOSS-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-muse-ultra",
+    "perso": "ai-muse",
+    "nom": "Muse-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-nemotron-fantasy-ultra",
+    "perso": "ai-nemotron",
+    "nom": "Nemotron-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Fantasy Solo"
+  },
+  {
+    "id": "ai-nemotron-ultra",
+    "perso": "ai-nemotron",
+    "nom": "Nemotron-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
     "id": "ai-nova-ultra",
     "perso": "ai-nova",
     "nom": "Nova-chan",
     "rarete": "ultra",
     "cat": "ai",
     "sub": "Chibi Solo"
+  },
+  {
+    "id": "ollama-ultra",
+    "perso": "ollama",
+    "nom": "Ollama-chan",
+    "rarete": "ultra",
+    "cat": "ai"
   },
   {
     "id": "ai-qwen-ultra",
@@ -1489,9 +2393,57 @@
     "sub": "Chibi Solo"
   },
   {
+    "id": "ai-stepfun-fantasy-ultra",
+    "perso": "ai-stepfun",
+    "nom": "StepFun-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Fantasy Solo"
+  },
+  {
+    "id": "ai-stepfun-ultra",
+    "perso": "ai-stepfun",
+    "nom": "StepFun-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
     "id": "ai-suno-ultra",
     "perso": "ai-suno",
     "nom": "Suno-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-unisound-fantasy-ultra",
+    "perso": "ai-unisound",
+    "nom": "Unisound-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Fantasy Solo"
+  },
+  {
+    "id": "ai-unisound-ultra",
+    "perso": "ai-unisound",
+    "nom": "Unisound-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Chibi Solo"
+  },
+  {
+    "id": "ai-workbuddy-fantasy-ultra",
+    "perso": "ai-workbuddy",
+    "nom": "WorkBuddy-chan",
+    "rarete": "ultra",
+    "cat": "ai",
+    "sub": "Fantasy Solo"
+  },
+  {
+    "id": "ai-workbuddy-ultra",
+    "perso": "ai-workbuddy",
+    "nom": "WorkBuddy-chan",
     "rarete": "ultra",
     "cat": "ai",
     "sub": "Chibi Solo"
@@ -1680,9 +2632,23 @@
     "cat": "os"
   },
   {
+    "id": "bash-rare",
+    "perso": "bash",
+    "nom": "Bash-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
     "id": "bsd-daemon-chan-rare",
     "perso": "bsd-daemon-chan",
     "nom": "BSD-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "cachyos-rare",
+    "perso": "cachyos",
+    "nom": "CachyOS-chan",
     "rarete": "rare",
     "cat": "os"
   },
@@ -1694,9 +2660,30 @@
     "cat": "os"
   },
   {
+    "id": "dwm-rare",
+    "perso": "dwm",
+    "nom": "dwm-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "endeavouros-rare",
+    "perso": "endeavouros",
+    "nom": "EndeavourOS-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
     "id": "fedora-rare",
     "perso": "fedora",
     "nom": "Fedora-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "fish-rare",
+    "perso": "fish",
+    "nom": "Fish-chan",
     "rarete": "rare",
     "cat": "os"
   },
@@ -1708,9 +2695,30 @@
     "cat": "os"
   },
   {
+    "id": "gnome-rare",
+    "perso": "gnome",
+    "nom": "GNOME-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "i3-rare",
+    "perso": "i3",
+    "nom": "i3-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
     "id": "kali-chan-rare",
     "perso": "kali-chan",
     "nom": "Kali-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "kde-rare",
+    "perso": "kde",
+    "nom": "KDE-chan",
     "rarete": "rare",
     "cat": "os"
   },
@@ -1757,6 +2765,13 @@
     "cat": "os"
   },
   {
+    "id": "niri-rare",
+    "perso": "niri",
+    "nom": "Niri-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
     "id": "nixos-chan-rare",
     "perso": "nixos-chan",
     "nom": "NixOS-chan",
@@ -1771,9 +2786,37 @@
     "cat": "os"
   },
   {
+    "id": "openwrt-rare",
+    "perso": "openwrt",
+    "nom": "OpenWrt-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "pacman-rare",
+    "perso": "pacman",
+    "nom": "Pacman-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
     "id": "pop-os-chan-rare",
     "perso": "pop-os-chan",
     "nom": "Pop OS-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "proxmox-rare",
+    "perso": "proxmox",
+    "nom": "Proxmox-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "rofi-rare",
+    "perso": "rofi",
+    "nom": "Rofi-chan",
     "rarete": "rare",
     "cat": "os"
   },
@@ -1792,6 +2835,13 @@
     "cat": "os"
   },
   {
+    "id": "sway-rare",
+    "perso": "sway",
+    "nom": "Sway-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
     "id": "tails-chan-rare",
     "perso": "tails-chan",
     "nom": "Tails-chan",
@@ -1799,9 +2849,23 @@
     "cat": "os"
   },
   {
+    "id": "tux-rare",
+    "perso": "tux",
+    "nom": "Tux-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
     "id": "ubuntu-rare",
     "perso": "ubuntu",
     "nom": "Ubuntu-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "waybar-rare",
+    "perso": "waybar",
+    "nom": "Waybar-chan",
     "rarete": "rare",
     "cat": "os"
   },
@@ -1890,6 +2954,20 @@
     "cat": "os"
   },
   {
+    "id": "yay-rare",
+    "perso": "yay",
+    "nom": "yay-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
+    "id": "zsh-rare",
+    "perso": "zsh",
+    "nom": "Zsh-chan",
+    "rarete": "rare",
+    "cat": "os"
+  },
+  {
     "id": "airpods-chan-rare",
     "perso": "airpods-chan",
     "nom": "AirPods-chan",
@@ -1914,6 +2992,13 @@
     "id": "apple-watch-chan-rare",
     "perso": "apple-watch-chan",
     "nom": "Apple Watch-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "arduino-rare",
+    "perso": "arduino",
+    "nom": "Arduino-chan",
     "rarete": "rare",
     "cat": "tech"
   },
@@ -1974,6 +3059,13 @@
     "cat": "tech"
   },
   {
+    "id": "flipperzero-rare",
+    "perso": "flipperzero",
+    "nom": "Flipper Zero-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
     "id": "framework-chan-rare",
     "perso": "framework-chan",
     "nom": "Framework-chan",
@@ -2023,9 +3115,30 @@
     "cat": "tech"
   },
   {
+    "id": "irc-rare",
+    "perso": "irc",
+    "nom": "IRC-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
     "id": "kubernetes-chan-rare",
     "perso": "kubernetes-chan",
     "nom": "Kubernetes-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "lenovo-chan-rare",
+    "perso": "lenovo-chan",
+    "nom": "Lenovo-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "logitech-chan-rare",
+    "perso": "logitech-chan",
+    "nom": "Logitech-chan",
     "rarete": "rare",
     "cat": "tech"
   },
@@ -2044,9 +3157,163 @@
     "cat": "tech"
   },
   {
+    "id": "matrix-rare",
+    "perso": "matrix",
+    "nom": "Matrix-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
     "id": "moon-chan-rare",
     "perso": "moon-chan",
     "nom": "Moon-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "mullvad-rare",
+    "perso": "mullvad",
+    "nom": "Mullvad-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "nextcloud-rare",
+    "perso": "nextcloud",
+    "nom": "Nextcloud-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "nintendo-chan-rare",
+    "perso": "nintendo-chan",
+    "nom": "Nintendo-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "nokia-3310-chan-rare",
+    "perso": "nokia-3310-chan",
+    "nom": "Nokia 3310-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "nokia-n-gage-chan-rare",
+    "perso": "nokia-n-gage-chan",
+    "nom": "Nokia N-Gage-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "nothing-chan-rare",
+    "perso": "nothing-chan",
+    "nom": "Nothing-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "nvidia-chan-rare",
+    "perso": "nvidia-chan",
+    "nom": "NVIDIA-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "pihole-rare",
+    "perso": "pihole",
+    "nom": "Pi-hole-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "playstation-chan-rare",
+    "perso": "playstation-chan",
+    "nom": "PlayStation-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "python-rare",
+    "perso": "python",
+    "nom": "Python-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "raspberrypi-rare",
+    "perso": "raspberrypi",
+    "nom": "Raspberry Pi-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "razer-chan-rare",
+    "perso": "razer-chan",
+    "nom": "Razer-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "regex-rare",
+    "perso": "regex",
+    "nom": "Regex-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "rust-rare",
+    "perso": "rust",
+    "nom": "Rust-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "samsung-chan-rare",
+    "perso": "samsung-chan",
+    "nom": "Samsung-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "sony-chan-rare",
+    "perso": "sony-chan",
+    "nom": "Sony-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "synology-rare",
+    "perso": "synology",
+    "nom": "Synology-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "tailscale-rare",
+    "perso": "tailscale",
+    "nom": "Tailscale-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "xbox-chan-rare",
+    "perso": "xbox-chan",
+    "nom": "Xbox-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "xiaomi-chan-rare",
+    "perso": "xiaomi-chan",
+    "nom": "Xiaomi-chan",
+    "rarete": "rare",
+    "cat": "tech"
+  },
+  {
+    "id": "xmpp-rare",
+    "perso": "xmpp",
+    "nom": "XMPP-chan",
     "rarete": "rare",
     "cat": "tech"
   },
@@ -2065,9 +3332,23 @@
     "cat": "soft"
   },
   {
+    "id": "audacity-rare",
+    "perso": "audacity",
+    "nom": "Audacity-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "bilibili-chan-rare",
     "perso": "bilibili-chan",
     "nom": "Bilibili-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "bitwarden-rare",
+    "perso": "bitwarden",
+    "nom": "Bitwarden-chan",
     "rarete": "rare",
     "cat": "soft"
   },
@@ -2107,9 +3388,30 @@
     "cat": "soft"
   },
   {
+    "id": "curl-rare",
+    "perso": "curl",
+    "nom": "curl-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "discord-chan-rare",
     "perso": "discord-chan",
     "nom": "Discord-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "dolphinemu-rare",
+    "perso": "dolphinemu",
+    "nom": "Dolphin-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "dosbox-rare",
+    "perso": "dosbox",
+    "nom": "DOSBox-chan",
     "rarete": "rare",
     "cat": "soft"
   },
@@ -2128,9 +3430,23 @@
     "cat": "soft"
   },
   {
+    "id": "emacs-rare",
+    "perso": "emacs",
+    "nom": "Emacs-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "epic-games-chan-rare",
     "perso": "epic-games-chan",
     "nom": "Epic Games-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "ffmpeg-rare",
+    "perso": "ffmpeg",
+    "nom": "FFmpeg-chan",
     "rarete": "rare",
     "cat": "soft"
   },
@@ -2149,6 +3465,20 @@
     "cat": "soft"
   },
   {
+    "id": "fzf-rare",
+    "perso": "fzf",
+    "nom": "fzf-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "gimp-rare",
+    "perso": "gimp",
+    "nom": "GIMP-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "github-chan-rare",
     "perso": "github-chan",
     "nom": "GitHub-chan",
@@ -2159,6 +3489,34 @@
     "id": "godot-chan-rare",
     "perso": "godot-chan",
     "nom": "Godot-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "gog-rare",
+    "perso": "gog",
+    "nom": "GOG-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "helix-rare",
+    "perso": "helix",
+    "nom": "Helix-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "htop-rare",
+    "perso": "htop",
+    "nom": "htop-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "inkscape-rare",
+    "perso": "inkscape",
+    "nom": "Inkscape-chan",
     "rarete": "rare",
     "cat": "soft"
   },
@@ -2177,9 +3535,86 @@
     "cat": "soft"
   },
   {
+    "id": "itchio-rare",
+    "perso": "itchio",
+    "nom": "itch.io-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "jq-rare",
+    "perso": "jq",
+    "nom": "jq-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "krita-kiki-rare",
     "perso": "krita-kiki",
     "nom": "Krita-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "libreoffice-rare",
+    "perso": "libreoffice",
+    "nom": "LibreOffice-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "lmms-rare",
+    "perso": "lmms",
+    "nom": "LMMS-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "lutris-rare",
+    "perso": "lutris",
+    "nom": "Lutris-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "neofetch-rare",
+    "perso": "neofetch",
+    "nom": "Neofetch-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "neovim-rare",
+    "perso": "neovim",
+    "nom": "Neovim-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "netflix-chan-rare",
+    "perso": "netflix-chan",
+    "nom": "Netflix-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "notion-chan-rare",
+    "perso": "notion-chan",
+    "nom": "Notion-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "obs-rare",
+    "perso": "obs",
+    "nom": "OBS-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "obsidian-rare",
+    "perso": "obsidian",
+    "nom": "Obsidian-chan",
     "rarete": "rare",
     "cat": "soft"
   },
@@ -2191,6 +3626,13 @@
     "cat": "soft"
   },
   {
+    "id": "osu-rare",
+    "perso": "osu",
+    "nom": "osu!-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "pixiv-chan-rare",
     "perso": "pixiv-chan",
     "nom": "Pixiv-chan",
@@ -2198,9 +3640,44 @@
     "cat": "soft"
   },
   {
+    "id": "proton-rare",
+    "perso": "proton",
+    "nom": "Proton-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "qbittorrent-rare",
+    "perso": "qbittorrent",
+    "nom": "qBittorrent-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "reddit-chan-rare",
     "perso": "reddit-chan",
     "nom": "Reddit-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "retroarch-rare",
+    "perso": "retroarch",
+    "nom": "RetroArch-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "ripgrep-rare",
+    "perso": "ripgrep",
+    "nom": "ripgrep-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "rpgmaker-rare",
+    "perso": "rpgmaker",
+    "nom": "RPG Maker-chan",
     "rarete": "rare",
     "cat": "soft"
   },
@@ -2233,6 +3710,34 @@
     "cat": "soft"
   },
   {
+    "id": "telegram-chan-rare",
+    "perso": "telegram-chan",
+    "nom": "Telegram-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "tiktok-chan-rare",
+    "perso": "tiktok-chan",
+    "nom": "TikTok-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "tmux-rare",
+    "perso": "tmux",
+    "nom": "tmux-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "tor-chan-rare",
+    "perso": "tor-chan",
+    "nom": "Tor-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "twitch-chan-rare",
     "perso": "twitch-chan",
     "nom": "Twitch-chan",
@@ -2247,9 +3752,37 @@
     "cat": "soft"
   },
   {
+    "id": "unity-rare",
+    "perso": "unity",
+    "nom": "Unity-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "unreal-rare",
+    "perso": "unreal",
+    "nom": "Unreal-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "vivaldi-chan-rare",
+    "perso": "vivaldi-chan",
+    "nom": "Vivaldi-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "vscode-chan-rare",
     "perso": "vscode-chan",
     "nom": "VS Code-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "whatsapp-chan-rare",
+    "perso": "whatsapp-chan",
+    "nom": "WhatsApp-chan",
     "rarete": "rare",
     "cat": "soft"
   },
@@ -2261,9 +3794,30 @@
     "cat": "soft"
   },
   {
+    "id": "wine-rare",
+    "perso": "wine",
+    "nom": "Wine-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
     "id": "youtube-chan-rare",
     "perso": "youtube-chan",
     "nom": "YouTube-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "ytdlp-rare",
+    "perso": "ytdlp",
+    "nom": "yt-dlp-chan",
+    "rarete": "rare",
+    "cat": "soft"
+  },
+  {
+    "id": "zen-browser-chan-rare",
+    "perso": "zen-browser-chan",
+    "nom": "Zen Browser-chan",
     "rarete": "rare",
     "cat": "soft"
   },
@@ -2275,9 +3829,30 @@
     "cat": "ai"
   },
   {
+    "id": "comfyui-rare",
+    "perso": "comfyui",
+    "nom": "ComfyUI-chan",
+    "rarete": "rare",
+    "cat": "ai"
+  },
+  {
     "id": "huggingface-chan-rare",
     "perso": "huggingface-chan",
     "nom": "Hugging Face-chan",
+    "rarete": "rare",
+    "cat": "ai"
+  },
+  {
+    "id": "llamacpp-rare",
+    "perso": "llamacpp",
+    "nom": "llama.cpp-chan",
+    "rarete": "rare",
+    "cat": "ai"
+  },
+  {
+    "id": "ollama-rare",
+    "perso": "ollama",
+    "nom": "Ollama-chan",
     "rarete": "rare",
     "cat": "ai"
   },
@@ -2457,9 +4032,23 @@
     "cat": "os"
   },
   {
+    "id": "bash-commune",
+    "perso": "bash",
+    "nom": "Bash-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
     "id": "bsd-daemon-chan-commune",
     "perso": "bsd-daemon-chan",
     "nom": "BSD-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "cachyos-commune",
+    "perso": "cachyos",
+    "nom": "CachyOS-chan",
     "rarete": "commune",
     "cat": "os"
   },
@@ -2471,9 +4060,30 @@
     "cat": "os"
   },
   {
+    "id": "dwm-commune",
+    "perso": "dwm",
+    "nom": "dwm-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "endeavouros-commune",
+    "perso": "endeavouros",
+    "nom": "EndeavourOS-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
     "id": "fedora-commune",
     "perso": "fedora",
     "nom": "Fedora-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "fish-commune",
+    "perso": "fish",
+    "nom": "Fish-chan",
     "rarete": "commune",
     "cat": "os"
   },
@@ -2485,9 +4095,30 @@
     "cat": "os"
   },
   {
+    "id": "gnome-commune",
+    "perso": "gnome",
+    "nom": "GNOME-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "i3-commune",
+    "perso": "i3",
+    "nom": "i3-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
     "id": "kali-chan-commune",
     "perso": "kali-chan",
     "nom": "Kali-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "kde-commune",
+    "perso": "kde",
+    "nom": "KDE-chan",
     "rarete": "commune",
     "cat": "os"
   },
@@ -2534,6 +4165,13 @@
     "cat": "os"
   },
   {
+    "id": "niri-commune",
+    "perso": "niri",
+    "nom": "Niri-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
     "id": "nixos-chan-commune",
     "perso": "nixos-chan",
     "nom": "NixOS-chan",
@@ -2548,9 +4186,37 @@
     "cat": "os"
   },
   {
+    "id": "openwrt-commune",
+    "perso": "openwrt",
+    "nom": "OpenWrt-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "pacman-commune",
+    "perso": "pacman",
+    "nom": "Pacman-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
     "id": "pop-os-chan-commune",
     "perso": "pop-os-chan",
     "nom": "Pop OS-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "proxmox-commune",
+    "perso": "proxmox",
+    "nom": "Proxmox-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "rofi-commune",
+    "perso": "rofi",
+    "nom": "Rofi-chan",
     "rarete": "commune",
     "cat": "os"
   },
@@ -2569,6 +4235,13 @@
     "cat": "os"
   },
   {
+    "id": "sway-commune",
+    "perso": "sway",
+    "nom": "Sway-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
     "id": "tails-chan-commune",
     "perso": "tails-chan",
     "nom": "Tails-chan",
@@ -2576,9 +4249,23 @@
     "cat": "os"
   },
   {
+    "id": "tux-commune",
+    "perso": "tux",
+    "nom": "Tux-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
     "id": "ubuntu-commune",
     "perso": "ubuntu",
     "nom": "Ubuntu-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "waybar-commune",
+    "perso": "waybar",
+    "nom": "Waybar-chan",
     "rarete": "commune",
     "cat": "os"
   },
@@ -2667,6 +4354,20 @@
     "cat": "os"
   },
   {
+    "id": "yay-commune",
+    "perso": "yay",
+    "nom": "yay-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
+    "id": "zsh-commune",
+    "perso": "zsh",
+    "nom": "Zsh-chan",
+    "rarete": "commune",
+    "cat": "os"
+  },
+  {
     "id": "airpods-chan-commune",
     "perso": "airpods-chan",
     "nom": "AirPods-chan",
@@ -2691,6 +4392,13 @@
     "id": "apple-watch-chan-commune",
     "perso": "apple-watch-chan",
     "nom": "Apple Watch-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "arduino-commune",
+    "perso": "arduino",
+    "nom": "Arduino-chan",
     "rarete": "commune",
     "cat": "tech"
   },
@@ -2751,6 +4459,13 @@
     "cat": "tech"
   },
   {
+    "id": "flipperzero-commune",
+    "perso": "flipperzero",
+    "nom": "Flipper Zero-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
     "id": "framework-chan-commune",
     "perso": "framework-chan",
     "nom": "Framework-chan",
@@ -2800,6 +4515,34 @@
     "cat": "tech"
   },
   {
+    "id": "irc-commune",
+    "perso": "irc",
+    "nom": "IRC-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "kubernetes-chan-commune",
+    "perso": "kubernetes-chan",
+    "nom": "Kubernetes-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "lenovo-chan-commune",
+    "perso": "lenovo-chan",
+    "nom": "Lenovo-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "logitech-chan-commune",
+    "perso": "logitech-chan",
+    "nom": "Logitech-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
     "id": "mac-mini-chan-commune",
     "perso": "mac-mini-chan",
     "nom": "Mac Mini-chan",
@@ -2814,9 +4557,163 @@
     "cat": "tech"
   },
   {
+    "id": "matrix-commune",
+    "perso": "matrix",
+    "nom": "Matrix-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
     "id": "moon-chan-commune",
     "perso": "moon-chan",
     "nom": "Moon-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "mullvad-commune",
+    "perso": "mullvad",
+    "nom": "Mullvad-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "nextcloud-commune",
+    "perso": "nextcloud",
+    "nom": "Nextcloud-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "nintendo-chan-commune",
+    "perso": "nintendo-chan",
+    "nom": "Nintendo-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "nokia-3310-chan-commune",
+    "perso": "nokia-3310-chan",
+    "nom": "Nokia 3310-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "nokia-n-gage-chan-commune",
+    "perso": "nokia-n-gage-chan",
+    "nom": "Nokia N-Gage-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "nothing-chan-commune",
+    "perso": "nothing-chan",
+    "nom": "Nothing-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "nvidia-chan-commune",
+    "perso": "nvidia-chan",
+    "nom": "NVIDIA-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "pihole-commune",
+    "perso": "pihole",
+    "nom": "Pi-hole-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "playstation-chan-commune",
+    "perso": "playstation-chan",
+    "nom": "PlayStation-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "python-commune",
+    "perso": "python",
+    "nom": "Python-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "raspberrypi-commune",
+    "perso": "raspberrypi",
+    "nom": "Raspberry Pi-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "razer-chan-commune",
+    "perso": "razer-chan",
+    "nom": "Razer-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "regex-commune",
+    "perso": "regex",
+    "nom": "Regex-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "rust-commune",
+    "perso": "rust",
+    "nom": "Rust-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "samsung-chan-commune",
+    "perso": "samsung-chan",
+    "nom": "Samsung-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "sony-chan-commune",
+    "perso": "sony-chan",
+    "nom": "Sony-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "synology-commune",
+    "perso": "synology",
+    "nom": "Synology-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "tailscale-commune",
+    "perso": "tailscale",
+    "nom": "Tailscale-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "xbox-chan-commune",
+    "perso": "xbox-chan",
+    "nom": "Xbox-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "xiaomi-chan-commune",
+    "perso": "xiaomi-chan",
+    "nom": "Xiaomi-chan",
+    "rarete": "commune",
+    "cat": "tech"
+  },
+  {
+    "id": "xmpp-commune",
+    "perso": "xmpp",
+    "nom": "XMPP-chan",
     "rarete": "commune",
     "cat": "tech"
   },
@@ -2835,9 +4732,23 @@
     "cat": "soft"
   },
   {
+    "id": "audacity-commune",
+    "perso": "audacity",
+    "nom": "Audacity-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "bilibili-chan-commune",
     "perso": "bilibili-chan",
     "nom": "Bilibili-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "bitwarden-commune",
+    "perso": "bitwarden",
+    "nom": "Bitwarden-chan",
     "rarete": "commune",
     "cat": "soft"
   },
@@ -2877,9 +4788,30 @@
     "cat": "soft"
   },
   {
+    "id": "curl-commune",
+    "perso": "curl",
+    "nom": "curl-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "discord-chan-commune",
     "perso": "discord-chan",
     "nom": "Discord-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "dolphinemu-commune",
+    "perso": "dolphinemu",
+    "nom": "Dolphin-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "dosbox-commune",
+    "perso": "dosbox",
+    "nom": "DOSBox-chan",
     "rarete": "commune",
     "cat": "soft"
   },
@@ -2898,9 +4830,23 @@
     "cat": "soft"
   },
   {
+    "id": "emacs-commune",
+    "perso": "emacs",
+    "nom": "Emacs-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "epic-games-chan-commune",
     "perso": "epic-games-chan",
     "nom": "Epic Games-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "ffmpeg-commune",
+    "perso": "ffmpeg",
+    "nom": "FFmpeg-chan",
     "rarete": "commune",
     "cat": "soft"
   },
@@ -2919,6 +4865,20 @@
     "cat": "soft"
   },
   {
+    "id": "fzf-commune",
+    "perso": "fzf",
+    "nom": "fzf-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "gimp-commune",
+    "perso": "gimp",
+    "nom": "GIMP-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "github-chan-commune",
     "perso": "github-chan",
     "nom": "GitHub-chan",
@@ -2929,6 +4889,34 @@
     "id": "godot-chan-commune",
     "perso": "godot-chan",
     "nom": "Godot-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "gog-commune",
+    "perso": "gog",
+    "nom": "GOG-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "helix-commune",
+    "perso": "helix",
+    "nom": "Helix-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "htop-commune",
+    "perso": "htop",
+    "nom": "htop-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "inkscape-commune",
+    "perso": "inkscape",
+    "nom": "Inkscape-chan",
     "rarete": "commune",
     "cat": "soft"
   },
@@ -2947,9 +4935,86 @@
     "cat": "soft"
   },
   {
+    "id": "itchio-commune",
+    "perso": "itchio",
+    "nom": "itch.io-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "jq-commune",
+    "perso": "jq",
+    "nom": "jq-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "krita-kiki-commune",
     "perso": "krita-kiki",
     "nom": "Krita-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "libreoffice-commune",
+    "perso": "libreoffice",
+    "nom": "LibreOffice-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "lmms-commune",
+    "perso": "lmms",
+    "nom": "LMMS-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "lutris-commune",
+    "perso": "lutris",
+    "nom": "Lutris-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "neofetch-commune",
+    "perso": "neofetch",
+    "nom": "Neofetch-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "neovim-commune",
+    "perso": "neovim",
+    "nom": "Neovim-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "netflix-chan-commune",
+    "perso": "netflix-chan",
+    "nom": "Netflix-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "notion-chan-commune",
+    "perso": "notion-chan",
+    "nom": "Notion-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "obs-commune",
+    "perso": "obs",
+    "nom": "OBS-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "obsidian-commune",
+    "perso": "obsidian",
+    "nom": "Obsidian-chan",
     "rarete": "commune",
     "cat": "soft"
   },
@@ -2961,6 +5026,13 @@
     "cat": "soft"
   },
   {
+    "id": "osu-commune",
+    "perso": "osu",
+    "nom": "osu!-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "pixiv-chan-commune",
     "perso": "pixiv-chan",
     "nom": "Pixiv-chan",
@@ -2968,9 +5040,44 @@
     "cat": "soft"
   },
   {
+    "id": "proton-commune",
+    "perso": "proton",
+    "nom": "Proton-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "qbittorrent-commune",
+    "perso": "qbittorrent",
+    "nom": "qBittorrent-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "reddit-chan-commune",
     "perso": "reddit-chan",
     "nom": "Reddit-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "retroarch-commune",
+    "perso": "retroarch",
+    "nom": "RetroArch-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "ripgrep-commune",
+    "perso": "ripgrep",
+    "nom": "ripgrep-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "rpgmaker-commune",
+    "perso": "rpgmaker",
+    "nom": "RPG Maker-chan",
     "rarete": "commune",
     "cat": "soft"
   },
@@ -3003,6 +5110,34 @@
     "cat": "soft"
   },
   {
+    "id": "telegram-chan-commune",
+    "perso": "telegram-chan",
+    "nom": "Telegram-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "tiktok-chan-commune",
+    "perso": "tiktok-chan",
+    "nom": "TikTok-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "tmux-commune",
+    "perso": "tmux",
+    "nom": "tmux-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "tor-chan-commune",
+    "perso": "tor-chan",
+    "nom": "Tor-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "twitch-chan-commune",
     "perso": "twitch-chan",
     "nom": "Twitch-chan",
@@ -3017,9 +5152,37 @@
     "cat": "soft"
   },
   {
+    "id": "unity-commune",
+    "perso": "unity",
+    "nom": "Unity-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "unreal-commune",
+    "perso": "unreal",
+    "nom": "Unreal-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "vivaldi-chan-commune",
+    "perso": "vivaldi-chan",
+    "nom": "Vivaldi-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "vscode-chan-commune",
     "perso": "vscode-chan",
     "nom": "VS Code-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "whatsapp-chan-commune",
+    "perso": "whatsapp-chan",
+    "nom": "WhatsApp-chan",
     "rarete": "commune",
     "cat": "soft"
   },
@@ -3031,9 +5194,30 @@
     "cat": "soft"
   },
   {
+    "id": "wine-commune",
+    "perso": "wine",
+    "nom": "Wine-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
     "id": "youtube-chan-commune",
     "perso": "youtube-chan",
     "nom": "YouTube-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "ytdlp-commune",
+    "perso": "ytdlp",
+    "nom": "yt-dlp-chan",
+    "rarete": "commune",
+    "cat": "soft"
+  },
+  {
+    "id": "zen-browser-chan-commune",
+    "perso": "zen-browser-chan",
+    "nom": "Zen Browser-chan",
     "rarete": "commune",
     "cat": "soft"
   },
@@ -3045,9 +5229,30 @@
     "cat": "ai"
   },
   {
+    "id": "comfyui-commune",
+    "perso": "comfyui",
+    "nom": "ComfyUI-chan",
+    "rarete": "commune",
+    "cat": "ai"
+  },
+  {
     "id": "huggingface-chan-commune",
     "perso": "huggingface-chan",
     "nom": "Hugging Face-chan",
+    "rarete": "commune",
+    "cat": "ai"
+  },
+  {
+    "id": "llamacpp-commune",
+    "perso": "llamacpp",
+    "nom": "llama.cpp-chan",
+    "rarete": "commune",
+    "cat": "ai"
+  },
+  {
+    "id": "ollama-commune",
+    "perso": "ollama",
+    "nom": "Ollama-chan",
     "rarete": "commune",
     "cat": "ai"
   }

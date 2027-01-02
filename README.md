@@ -6,7 +6,7 @@
 
 This is Pong. Two paddles, one ball, 1972 technology.
 Except the other paddle is an AI, it cheats, and it is proud of it.
-There are **20+ of them**, an **osu! Mode Extra Boss Rush**, **423 collectible `-chan` cards**, and an **AI Lore page** roasting all of them. Yes, it got out of hand. No, nobody stopped me.
+There are **20+ of them**, an **osu! Mode Extra Boss Rush**, **732 collectible `-chan` cards**, and an **AI Lore page** roasting all of them. Yes, it got out of hand. No, nobody stopped me.
 
 ## What is wrong with this game
 
@@ -24,7 +24,7 @@ And a dozen more, all just as reasonable.
 
 ## What else is inside
 
-- **423 Collectible `-chan` Cards**: **OS** (165), **AI** (97), **SOFT** (93), and **TECH** (68), all pulled from one unified booster pack across **4 rarity tiers** with live animated visual filters (**C** Commune, **R** Rare, **UR** Ultra Rare, and **UP** Ultra Prismatic). Browse them in a scrollable, filterable Collection with full-screen zoom.
+- **732 Collectible `-chan` Cards**: **OS** (218), **SOFT** (216), **TECH** (150), and **AI** (148), all pulled from one unified booster pack across **4 rarity tiers** with live animated visual filters (**C** Commune, **R** Rare, **UR** Ultra Rare, and **UP** Ultra Prismatic). Browse them in a scrollable, filterable Collection with full-screen zoom.
 - **AI Lore (`H : AI LORE`)**: 22 bilingual dossiers (FR + EN) mixing real AI history, why each boss cheats the way it does, absurd weaknesses, and clickable boss quotes.
 - **Shop & Cosmetics**: boosters for cards, Arch-chan icons, custom paddles, and animated nickname styles — plus **120+ achievements** and **Overdrive Full Cheat (PRO)** for double-cheat chaos.
 

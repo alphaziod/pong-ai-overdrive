@@ -1,15 +1,33 @@
 extends SceneTree
 
-# End-to-end verification for the 423-card catalog, 4-tier rarity system (UP/UR/R/C),
+# End-to-end verification for the 732-card catalog, 4-tier rarity system (UP/UR/R/C),
 # 4 categories (OS/TECH/SOFT/AI), '<Name>-chan' naming, CardFx rarity visual filters,
 # LRU texture cap, unified single booster pack, scrollable/filterable Album, Reveal, and Zoom.
 
 const AlbumView = preload("res://core/shop/album_view.gd")
 const CardFx = preload("res://core/shop/card_fx.gd")
 
+const EXPECTED_CARD_COUNT: int = 732
+const EXPECTED_UP_COUNT: int = 91
+const EXPECTED_UR_COUNT: int = 241
+const EXPECTED_R_COUNT: int = 200
+const EXPECTED_C_COUNT: int = 200
+
 const LEGACY_IDS: Array[String] = [
 	"arch-ultra", "arch-rare", "azure-claudia-ultra", "fedora-ultra",
 	"firefox-ultra", "windows-7-nanami-ultra", "windows-8-yu-et-ai-ultra", "windows-95-ultra",
+]
+
+# Representative cards from the Batch NEW expansion across every tier and card kind.
+const NEW_BATCH_SAMPLE_IDS: Array[String] = [
+	"kubernetes-chan-commune",
+	"arduino-ultra",
+	"cachyos-rare",
+	"osu-commune",
+	"ai-codex-ultra",
+	"ai-codex-fantasy-ultra",
+	"up-duo-codex-claude-code",
+	"up-duo-codex-fantasy-claude-grimoire",
 ]
 
 var bad: int = 0
@@ -31,9 +49,9 @@ func _init() -> void:
 	g.renderer.menu_name_modal = false
 	var gfx: ArcadeGfx = g.renderer.hud_gfx
 
-	# 1. Catalog integrity: 423 unique cards, 4 rarities, 4 categories, '-chan' names, every .webp present, legacy IDs preserved.
+	# 1. Catalog integrity: 732 unique cards, 4 rarities, 4 categories, '-chan' names, every .webp present, legacy IDs preserved.
 	var list: Array[Dictionary] = ShopOverlay.cartes()
-	check(list.size() == 423, "423 cards in cartes.json (got %d)" % list.size())
+	check(list.size() == EXPECTED_CARD_COUNT, "%d cards in cartes.json (got %d)" % [EXPECTED_CARD_COUNT, list.size()])
 	var seen: Dictionary = {}
 	var by_r: Dictionary = {}
 	var by_c: Dictionary = {}
@@ -52,10 +70,13 @@ func _init() -> void:
 		by_c[cat] = int(by_c.get(cat, 0)) + 1
 	for lid in LEGACY_IDS:
 		check(seen.has(lid), "legacy card ID preserved for save compat: " + lid)
-	check(int(by_r.get("prismatic", 0)) == 69, "69 UP cards (got %d)" % int(by_r.get("prismatic", 0)))
-	check(int(by_r.get("ultra", 0)) == 133, "133 UR cards (got %d)" % int(by_r.get("ultra", 0)))
-	check(int(by_r.get("rare", 0)) == 111, "111 R cards (got %d)" % int(by_r.get("rare", 0)))
-	check(int(by_r.get("commune", 0)) == 110, "110 C cards (got %d)" % int(by_r.get("commune", 0)))
+	for nid in NEW_BATCH_SAMPLE_IDS:
+		check(seen.has(nid), "new batch card ID present: " + nid)
+		check(CardFx.get_card_tex(nid) != null, "new batch card texture loads: " + nid)
+	check(int(by_r.get("prismatic", 0)) == EXPECTED_UP_COUNT, "%d UP cards (got %d)" % [EXPECTED_UP_COUNT, int(by_r.get("prismatic", 0))])
+	check(int(by_r.get("ultra", 0)) == EXPECTED_UR_COUNT, "%d UR cards (got %d)" % [EXPECTED_UR_COUNT, int(by_r.get("ultra", 0))])
+	check(int(by_r.get("rare", 0)) == EXPECTED_R_COUNT, "%d R cards (got %d)" % [EXPECTED_R_COUNT, int(by_r.get("rare", 0))])
+	check(int(by_r.get("commune", 0)) == EXPECTED_C_COUNT, "%d C cards (got %d)" % [EXPECTED_C_COUNT, int(by_r.get("commune", 0))])
 	for cat_k in ["os", "tech", "soft", "ai"]:
 		check(int(by_c.get(cat_k, 0)) > 0, "category %s populated (%d)" % [cat_k, int(by_c.get(cat_k, 0))])
 
@@ -81,7 +102,7 @@ func _init() -> void:
 			g.save.own[str(c["id"])] = 2
 	g.shop.show("album", g.save, g.trophies)
 	g.renderer.render_frame()
-	check(g.shop._scroll_max > 9000.0, "423-card album scrolls (scroll_max=%.1f)" % g.shop._scroll_max)
+	check(g.shop._scroll_max > 18000.0, "732-card album scrolls (scroll_max=%.1f)" % g.shop._scroll_max)
 	for z in g.shop._zones:
 		check(float(z["x"]) >= 12.0 and float(z["x"]) + float(z["w"]) <= 388.0, "album zone in 12..388 grid: %s" % str(z))
 
@@ -126,5 +147,5 @@ func _init() -> void:
 		CardFx.get_card_tex(str(list[i]["id"]))
 	check(CardFx._tex_cache.size() <= CardFx.CARD_TEX_CACHE_MAX, "card texture cache capped <= %d (got %d)" % [CardFx.CARD_TEX_CACHE_MAX, CardFx._tex_cache.size()])
 
-	print("CARDS TEST OK (423 cards, UP=%d UR=%d R=%d C=%d, filters+fx+reveal+zoom+LRU)" % [by_r["prismatic"], by_r["ultra"], by_r["rare"], by_r["commune"]] if bad == 0 else "CARDS TEST FAILED: %d" % bad)
+	print("CARDS TEST OK (%d cards, UP=%d UR=%d R=%d C=%d, filters+fx+reveal+zoom+LRU)" % [list.size(), by_r["prismatic"], by_r["ultra"], by_r["rare"], by_r["commune"]] if bad == 0 else "CARDS TEST FAILED: %d" % bad)
 	quit(1 if bad > 0 else 0)
