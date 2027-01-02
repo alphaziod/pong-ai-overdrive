@@ -65,11 +65,12 @@ func _ready() -> void:
 	tick.volume_db = vol_db
 	clack.volume_db = vol_db
 	whoosh.volume_db = vol_db - 2.0
-	# Play an iconic retro-console harmonic power-on chime at t = 0.0 alongside chainsaw.ogg.
+	# Play a lush, warm nostalgic retro-console startup chord + shimmer pad during console boot.
+	# chainsaw.ogg then slams in brutally right on the 14.39s drop when the menu opens!
 	if volume > 0.001:
 		var boot_chime := AudioStreamPlayer.new()
 		boot_chime.stream = _boot_chime()
-		boot_chime.volume_db = vol_db - 3.0
+		boot_chime.volume_db = vol_db - 1.5
 		add_child(boot_chime)
 		boot_chime.play()
 		boot_chime.finished.connect(boot_chime.queue_free)
@@ -227,25 +228,32 @@ static func _speech_box() -> Texture2D:
 			img.fill_rect(Rect2i(2 * i + j, 26 - j, 2, 1 + 2 * j), color)
 	return ImageTexture.create_from_image(img)
 
-# Procedural crisp retro-console crystal power-on chord (Dmaj9 shimmer at boot t = 0.0).
+# Procedural lush, warm nostalgic retro-console boot soundscape (~5.2s):
+# deep warm analog pad + nostalgic staggered crystal bells (evoking classic 2000s console startup).
 static func _boot_chime() -> AudioStreamWAV:
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = 24000
-	var frames: int = 21600 # 0.90s shimmering chord
+	var frames: int = 124800 # 5.20s nostalgic swell & resonant tail
 	var pcm := PackedByteArray()
 	pcm.resize(frames * 2)
-	var freqs: Array[float] = [293.66, 440.0, 554.37, 659.25, 880.0]
+	# Warm Fmaj9 nostalgic pad (F2, C3, G3, A3, E4) + staggered dreamy bells (A4, C5, E5, G5)
+	var pad_f: Array[float] = [87.31, 130.81, 196.0, 220.0, 329.63]
+	var bell_f: Array[float] = [440.0, 523.25, 659.25, 783.99]
 	for i in frames:
 		var sec: float = float(i) / 24000.0
-		var attack: float = minf(1.0, sec / 0.025)
-		var decay: float = exp(-sec * 3.4)
+		var pad_env: float = minf(1.0, sec / 0.65) * exp(-maxf(0.0, sec - 1.1) * 0.68)
 		var acc: float = 0.0
-		for k in freqs.size():
-			var stagger: float = maxf(0.0, sec - float(k) * 0.022)
-			if stagger > 0.0:
-				acc += sin(TAU * freqs[k] * stagger) * (0.28 if k < 3 else 0.14)
-		pcm.encode_s16(i * 2, int(clampf(acc * attack * decay, -1.0, 1.0) * 14500.0))
+		for k in pad_f.size():
+			var detune: float = 1.0 + (0.003 if k % 2 == 0 else -0.003)
+			acc += (sin(TAU * pad_f[k] * sec) + 0.35 * sin(TAU * pad_f[k] * detune * sec)) * (0.14 if k < 2 else 0.09)
+		acc *= pad_env
+		for b in bell_f.size():
+			var bs: float = sec - (0.35 + float(b) * 0.24)
+			if bs > 0.0:
+				var b_env: float = minf(1.0, bs / 0.025) * exp(-bs * 1.45)
+				acc += (sin(TAU * bell_f[b] * bs) + 0.22 * sin(TAU * bell_f[b] * 2.0 * bs)) * b_env * 0.13
+		pcm.encode_s16(i * 2, int(clampf(acc, -1.0, 1.0) * 15500.0))
 	wav.data = pcm
 	return wav
 

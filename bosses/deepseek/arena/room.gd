@@ -68,10 +68,10 @@ func animate(f: OverdriveFight, dt: float) -> void:
 	pressure.step(self, dt)
 	water.step(f, dt, time)
 	rage_level = move_toward(rage_level, 1.0 if f.rage else 0.0, dt * 2.2)
-	var emit_period: float = 0.14 if f.rage else 0.28
+	var emit_period: float = 0.07 if sea.pressure_level > 0.2 else (0.14 if f.rage else 0.28)
 	if not reduced and fposmod(time, emit_period) < dt:
-		var vx: float = VENT_XS_PX[int(floor(time * 4.3)) % VENT_XS_PX.size()]
-		_spawn_vent_bubble(vx, 1.3 if f.rage else 1.0)
+		var vx: float = VENT_XS_PX[int(floor(time * (9.0 if sea.pressure_level > 0.2 else 4.3))) % VENT_XS_PX.size()]
+		_spawn_vent_bubble(vx, 1.8 if sea.pressure_level > 0.2 else (1.3 if f.rage else 1.0))
 	for i in range(vent_bubbles.size() - 1, -1, -1):
 		var b_ent: Dictionary = vent_bubbles[i]
 		b_ent.age += dt
@@ -94,6 +94,7 @@ func animate(f: OverdriveFight, dt: float) -> void:
 	surface.set_shader_parameter("ball", ball)
 	surface.set_shader_parameter("dark", sea.dark)
 	surface.set_shader_parameter("rage", rage_level)
+	surface.set_shader_parameter("high_pressure", sea.pressure_level)
 	ambient.color = Color("9cb6d6").lerp(Color("122238"), sea.dark)
 	surface.set_shader_parameter("lure", lamp.position)
 	surface.set_shader_parameter("motion", 0.0 if reduced else 1.0)
@@ -128,11 +129,38 @@ func paint() -> void:
 		stage.draw_circle(b_ent.p, b_ent.r, Color(0.55, 0.95, 1.0, a), false, 0.85)
 
 	# Diegetic abyssal sonar dial on the right margin with rotating sweep & live ball ping.
+	# Spins faster & flares cyan during High Pressure warning/active so the environment telegraphs it logically.
 	var s_rect := Rect2(SONAR_CENTER_PX - Vector2.ONE * (SONAR_SIZE_PX * 0.5), Vector2.ONE * SONAR_SIZE_PX)
 	stage.draw_texture_rect(DEPTH_GAUGE_TEX, s_rect, false)
-	var sweep_ang: float = time * (4.2 if rage_level > 0.5 else 2.2)
+	var sweep_ang: float = time * (9.0 if sea.pressure_level > 0.2 else (4.2 if rage_level > 0.5 else 2.2))
 	stage.draw_line(SONAR_CENTER_PX, SONAR_CENTER_PX + Vector2.from_angle(sweep_ang) * 8.0, Color(0.32, 0.96, 1.0, 0.85), 1.1)
 	stage.draw_circle(SONAR_CENTER_PX + tracked_ball_norm * 7.5, 1.5, Color(0.85, 1.0, 1.0, 0.9))
+	if sea.pressure_level > 0.08:
+		# Underwater pressure-bar gauge ring pulsing around the sonar dial + collapsing depth ticks on side walls.
+		var ring_r: float = 13.0 + 3.0 * sin(time * 12.0)
+		stage.draw_circle(SONAR_CENTER_PX, ring_r, Color(0.22, 0.92, 1.0, 0.55 * sea.pressure_level), false, 1.2)
+		for side_x in [18.0, 438.0]:
+			var dir_x: float = 1.0 if side_x < 228.0 else -1.0
+			for ti in 5:
+				var ty: float = 34.0 + float(ti) * 33.0
+				var shift: float = 4.0 * sea.pressure_level * (0.6 + 0.4 * sin(time * 10.0 + float(ti)))
+				stage.draw_line(Vector2(side_x, ty), Vector2(side_x + dir_x * (4.0 + shift), ty), Color(0.28, 0.94, 1.0, 0.52 * sea.pressure_level), 1.2)
+
+	# Underwater cavitation afterimages (like MiniMax's blood dash, underwater!) during High Pressure compression.
+	for hold in sea.compressed:
+		var hb: PongBall = hold.ball
+		var hp := at(hb.x, hb.y)
+		var hk: float = clampf(1.0 - float(hold.left) / sea.DELAY, 0.0, 1.0)
+		var dir := Vector2(hb.vx * PongArenaRenderer.WIDE, hb.vy).normalized()
+		var dash_u: float = clampf(hk * 3.6, 0.0, 1.0)
+		for gi in 5:
+			var gu: float = float(gi + 1) / 5.0
+			if gu > dash_u:
+				continue
+			var gp: Vector2 = hp + dir * (gu * 165.0)
+			var ga: float = (0.14 + 0.24 * gu) * (1.0 - hk * 0.25)
+			stage.draw_circle(gp, lerpf(3.2, 4.8, gu), Color(0.25, 0.92, 1.0, ga), false, 1.2)
+			stage.draw_circle(gp, lerpf(1.8, 2.8, gu), Color(0.80, 0.98, 1.0, ga * 0.7))
 
 	fish.jellyfish(stage, time)
 	fish.light_organ(stage, time, 1.0 - sea.dark)

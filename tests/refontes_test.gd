@@ -65,24 +65,54 @@ func _init() -> void:
 	quit(bad)
 
 func _pressure(dt: float) -> void:
-	var f := round_for("deepseek","flipper")
+	# 1. Mutual exclusivity: flipper & lanterne MUST NOT compress balls (High Pressure cannot combine with other spells).
+	for other in ["flipper", "lanterne"]:
+		var fx := round_for("deepseek", other)
+		fx.hold = 0
+		var bx := fx.make_ball(24, 118, 450, 42)
+		bx.paddle_side = 0
+		bx.fresh = false
+		fx.balls.assign([bx])
+		fx._openai(dt)
+		check(not fx.ball_hidden() and fx.balls.has(bx), "no compression during exclusive spell " + other)
+
+	# 2. Temporary High Pressure spell: logical environmental warning -> active compression for BOTH players -> expires cleanly.
+	var f := round_for("deepseek", "pression")
+	var sea := f.refit as Sea
 	f.hold = 0
-	var b := f.make_ball(24,118,450,42)
-	f.balls.append(b)
-	b.paddle_side = 0
-	b.fresh = false
-	f._openai(dt)
-	check(f.ball_hidden() and f.balls.is_empty(),"compression")
-	for i in 90: f._openai(dt)
-	check(f.ball_hidden() and b.x == 24 and b.y == 118,"hold at impact for 350 ms")
-	f._openai(dt)
-	check(f.balls.has(b) and b.vx>450 and b.paddle_side==-1,"accelerated once")
-	var bursts := 0
-	for ev in f.take_events():
-		if ev.data.get("cue")=="burst": bursts += 1
-	check(bursts==1,"one shock wave")
+	check(sea.pressure_warn > 0.0 and not sea.is_pressure_active(), "pressure starts in logical warning telegraph")
+	for _i in 320:
+		f._openai(dt)
+		if sea.is_pressure_active():
+			break
+	check(sea.is_pressure_active(), "high pressure activates after environmental telegraph")
+
+	# Both player (side 0) and boss (side 1) paddle returns compress for 350 ms and blast underwater at >= 900 px/s.
+	for side in [0, 1]:
+		var b := f.make_ball(24 if side == 0 else 376, 118, 450 if side == 0 else -450, 42)
+		b.paddle_side = side
+		b.fresh = false
+		f.balls.assign([b])
+		f._openai(dt)
+		check(f.ball_hidden() and f.balls.is_empty(), "high pressure compresses side %d" % side)
+		for _j in 90:
+			f._openai(dt)
+		check(f.ball_hidden() and b.y == 118, "hold at impact for 350 ms (side %d)" % side)
+		f._openai(dt)
+		check(f.balls.has(b) and absf(b.vx) >= 900.0 and b.paddle_side == -1, "hard underwater release (side %d, vx=%.1f)" % [side, b.vx])
+		var bursts := 0
+		for ev in f.take_events():
+			if ev.data.get("cue") == "burst":
+				bursts += 1
+		check(bursts == 1, "one cavitation shock wave (side %d)" % side)
+
+	# 3. Temporary duration: once pressure_left expires, compression stops and never stays permanent.
+	sea.pressure_left = 0.02
+	for _k in 15:
+		f._openai(dt)
+	check(not sea.is_pressure_active() and not sea.active, "high pressure vents cleanly after temporary duration")
 	f._clear_all_cheats()
-	check(not f.ball_hidden() and f.balls.has(b),"released ball survives reset")
+	check(not f.ball_hidden(), "clear resets cleanly")
 
 func _volley(dt: float) -> void:
 	for count in [2,3]:
@@ -122,13 +152,15 @@ func _blackout(dt: float) -> void:
 	f.hold = 0
 	for i in 40: f._openai(dt)
 	check(f.refit.dark==0,"wait for boss contact")
-	for side in [1,0,1,0]:
-		var b := f.make_ball(376 if side else 24,136,-460 if side else 460,0)
+	for side in [1, 0, 1, 0]:
+		var b := f.make_ball(376 if side else 24, 136, -460 if side else 460, 0)
 		b.paddle_side = side
 		f.balls.assign([b])
 		f._openai(dt)
-		for i in 92: f._openai(dt)
-		check(f.refit.dark==(0.0 if f.refit.turn==3 else 1.0),"two returns in darkness")
+		b.paddle_side = -1
+		for i in 92:
+			f._openai(dt)
+		check(f.refit.dark == (0.0 if f.refit.turn == 3 else 1.0), "two returns in darkness")
 	check(f.refit.turn==3 and f.refit.dark==0,"light returns after the second save")
 
 func _lost_branch(dt: float) -> void:

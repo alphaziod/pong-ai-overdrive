@@ -58,39 +58,31 @@ func build(factory: RefCounted, avatar: Texture2D = null) -> void:
 	_build_cli_deck(factory)
 
 func _build_cli_deck(factory: RefCounted) -> void:
-	# Compact cyber-CLI terminal deck: acts as Claude's typing keyboard during Phase 1,
-	# then flips open its glowing `>_` lid to become his handheld CLI during Phase 2 & 3.
+	# Retro arcade console gamepad (replaces PC laptop/keyboard so Claude's rig is 100% console).
+	# Preserves `keys` (24 button nodes) and `_cli_lines` (3 glowing light-bar segments) so pose() stays clean.
 	board.position = Vector3(14, -38, 30)
 	board.rotation = Vector3(0.30, 0.25, 0.0)
-	factory.box(board, Vector3(0, -3, 0), Vector3(92, 7.5, 34), "282258")
-	factory.box(board, Vector3(0, 1.0, 0), Vector3(92, 2.0, 34), "7064bc")
-	factory.box(board, Vector3(0, 2.0, 0), Vector3(88, 1.8, 30), "0d1230")
-	for i in 4:
-		factory.box(board, Vector3(-33 + 22 * i, -3, 17.2), Vector3(22, 2.2, 1.0), KEY_COLORS[i])
+	factory.box(board, Vector3(0, -1, 0), Vector3(78, 12, 34), "151d3c")
+	factory.box(board, Vector3(-34, -4, 6), Vector3(18, 14, 40), "212c58")
+	factory.box(board, Vector3(34, -4, 6), Vector3(18, 14, 40), "212c58")
+	# Glowing arcade console light-bar across the front bumper of the gamepad.
+	factory.box(board, Vector3(0, 2.5, -17.5), Vector3(54, 5.5, 3.0), "35e0ff")
 	for row in 3:
 		for col in 8:
 			var key := Node3D.new()
 			board.add_child(key)
-			key.position = Vector3((col - 3.5) * 10.6, 4.8, (row - 1) * 10.2)
-			var col_hex: String = KEY_COLORS[col / 2]
-			factory.box(key, Vector3.ZERO, Vector3(8.6, 4.6, 8.6), col_hex if row == 0 else "464382")
-			factory.box(key, Vector3(0, 2.4, 0), Vector3(4.8, 0.6, 2.0), "eafcff" if row == 0 else col_hex)
+			key.position = Vector3((col - 3.5) * 8.2, 5.5, (row - 1) * 7.8)
+			var is_dpad: bool = col < 3
+			var col_hex: String = "3dffb0" if is_dpad else (KEY_COLORS[col % 4])
+			factory.box(key, Vector3.ZERO, Vector3(5.6, 3.4, 5.6), col_hex)
 			keys.append(key)
 
-	# Hinged glowing CLI screen (`>_` prompt + animated streaming code bars).
+	# Sleek floating console light-bar pulse above the bumper (no laptop screen).
 	board.add_child(lid)
-	lid.position = Vector3(0, 6.5, -15)
-	lid.rotation.x = -0.18
-	factory.box(lid, Vector3(0, 28, 0), Vector3(90, 54, 4.5), "4f4694")
-	factory.box(lid, Vector3(0, 28, 2.5), Vector3(84, 48, 2.0), "090e24")
-	factory.box(lid, Vector3(0, 51, 2.8), Vector3(84, 3.0, 1.5), "35e0ff")
-	# Crisp pixel `>` chevron in mint green.
-	for i in 5:
-		factory.box(lid, Vector3(-28 + (2 - absi(2 - i)) * 5.2, 39 - i * 5.2, 4.2), Vector3(5.6, 5.6, 1.8), "3dffb0")
-	# Blinking `_` cursor + three animated code lines on the handheld CLI screen.
-	_cli_lines.append(factory.box(lid, Vector3(-8, 18, 4.2), Vector3(20, 5.2, 1.8), "35e0ff"))
-	_cli_lines.append(factory.box(lid, Vector3(14, 36, 4.2), Vector3(30, 4.2, 1.6), "5875ff"))
-	_cli_lines.append(factory.box(lid, Vector3(10, 27, 4.2), Vector3(22, 4.2, 1.6), "ff4fa6"))
+	lid.position = Vector3(0, 6.0, -17.5)
+	_cli_lines.append(factory.box(lid, Vector3(-16, 4.0, 0), Vector3(14, 2.6, 2.0), "35e0ff"))
+	_cli_lines.append(factory.box(lid, Vector3(0, 4.0, 0), Vector3(18, 2.6, 2.0), "3dffb0"))
+	_cli_lines.append(factory.box(lid, Vector3(16, 4.0, 0), Vector3(14, 2.6, 2.0), "ff4fa6"))
 
 func pose(
 	t: float,

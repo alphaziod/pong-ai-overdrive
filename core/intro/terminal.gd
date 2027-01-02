@@ -1,24 +1,21 @@
 extends Node2D
 
-# Crisp pixel-art Claude CLI disclaimer terminal rendered into the Screen SubViewport.
-# Displays "Thinking..." for 0.5s, streams the parody disclaimer token-by-token,
-# highlights the orange aside, and updates the prompt bar to match the active phase.
+# Full-bleed retro console BIOS boot typography rendered into the Screen SubViewport.
+# Why: zero PC window borders, titlebars, or desktop chrome — floating console emblem,
+# subtle luminous horizon line, and clean health/parody warning over the silk boot waves.
 const Cfg = preload("intro_config.gd")
 
 const COLOR_MINT := Color("3dffb0")
 const COLOR_CYAN := Color("35e0ff")
 const COLOR_ORANGE := Color("ff996b")
 const COLOR_PINK := Color("ff4fa6")
-const COLOR_BG := Color("0b1028")
-const COLOR_HEADER := Color("191e4a")
-const COLOR_ASIDE_BAR := Color("241332")
 
 @onready var body: Label = $Body
 @onready var aside: Label = $Aside
 
 var typeface: Font = ThemeDB.fallback_font
 var status_label: String = Cfg.CLI_STATUS_THINKING
-var _cursor_on: bool = true
+var _pulse: float = 0.0
 
 func configure(font: Font) -> void:
 	typeface = font
@@ -41,10 +38,10 @@ func stream(time_sec: float) -> bool:
 	elif time_sec >= Cfg.THINKING_END_SEC:
 		next_status = Cfg.CLI_STATUS_STREAM
 
-	var next_cursor: bool = int(floor(time_sec * 5.0)) % 2 == 0
-	if next_status != status_label or next_cursor != _cursor_on:
+	var next_pulse: float = 0.5 + 0.5 * sin(time_sec * 3.2)
+	if next_status != status_label or absf(next_pulse - _pulse) > 0.08:
 		status_label = next_status
-		_cursor_on = next_cursor
+		_pulse = next_pulse
 		queue_redraw()
 
 	if time_sec < Cfg.THINKING_END_SEC:
@@ -71,26 +68,16 @@ func stream(time_sec: float) -> bool:
 	return before_total != after_total
 
 func _draw() -> void:
-	# Retro parody console BIOS boot card ("SLOPBOX OS // VIBE-CODE 4.8") matching the dashboard DA.
-	draw_rect(Rect2(8, 8, 536, 236), Color("050614"))
-	draw_rect(Rect2(0, 0, 536, 236), COLOR_CYAN)
-	draw_rect(Rect2(4, 4, 528, 228), COLOR_BG)
-	draw_rect(Rect2(4, 4, 528, 40), COLOR_HEADER)
-	# Rainbow console horizon strip under the BIOS header.
-	draw_rect(Rect2(4, 42, 176, 2), COLOR_CYAN)
-	draw_rect(Rect2(180, 42, 176, 2), Color("9a6bff"))
-	draw_rect(Rect2(356, 42, 176, 2), COLOR_PINK)
-	draw_rect(Rect2(4, 184, 528, 48), COLOR_ASIDE_BAR)
-	# Sleek corner console accents.
-	draw_rect(Rect2(0, 0, 64, 4), COLOR_MINT)
-	draw_rect(Rect2(472, 232, 64, 4), COLOR_PINK)
-
-	var cursor_str: String = "_" if _cursor_on else " "
-	draw_string(typeface, Vector2(18, 32), "SLOPBOX OS // " + status_label + cursor_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, COLOR_MINT)
-	# Original arcade-console status glyphs (paddle, ball, AI chip, boost) — zero Sony IP.
-	draw_rect(Rect2(442, 14, 6, 18), COLOR_MINT)
-	draw_rect(Rect2(458, 18, 10, 10), COLOR_CYAN)
-	draw_rect(Rect2(478, 14, 14, 18), Color("ffd23f"), false, 2.0)
-	draw_rect(Rect2(483, 19, 4, 8), Color("ffd23f"))
-	draw_rect(Rect2(502, 14, 14, 18), COLOR_PINK)
-	draw_rect(Rect2(506, 18, 6, 10), COLOR_BG)
+	# Borderless console BIOS boot presentation (no PC window frame, no desktop buttons).
+	# Subtle translucent dark veil purely behind the text for crisp readability over the waves.
+	draw_rect(Rect2(0, 44, 536, 186), Color(0.024, 0.032, 0.095, 0.56))
+	# Floating luminous console emblem & subtle rainbow light bar (zero window titlebar).
+	var glow_a: float = 0.55 + 0.35 * _pulse
+	draw_rect(Rect2(20, 14, 6, 20), Color(COLOR_MINT.r, COLOR_MINT.g, COLOR_MINT.b, glow_a))
+	draw_circle(Vector2(37, 24), 5.0, Color(COLOR_CYAN.r, COLOR_CYAN.g, COLOR_CYAN.b, glow_a))
+	draw_string(typeface, Vector2(54, 33), "SLOPBOX  ·  " + status_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("d8f8ff"))
+	draw_rect(Rect2(16, 44, 170, 2), Color(COLOR_CYAN.r, COLOR_CYAN.g, COLOR_CYAN.b, 0.85))
+	draw_rect(Rect2(186, 44, 170, 2), Color(0.60, 0.42, 1.0, 0.85))
+	draw_rect(Rect2(356, 44, 164, 2), Color(COLOR_PINK.r, COLOR_PINK.g, COLOR_PINK.b, 0.85))
+	# Subtle underline highlight for the orange parody aside.
+	draw_rect(Rect2(16, 186, 504, 1), Color(COLOR_ORANGE.r, COLOR_ORANGE.g, COLOR_ORANGE.b, 0.45))

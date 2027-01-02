@@ -133,8 +133,6 @@ func _ready() -> void:
 		boot.shake = 0.0 if light_mode else save.fx_shake / 100.0
 		boot.intro_finished.connect(_open_menu, CONNECT_ONE_SHOT)
 		add_child(boot)
-		# Start the menu track from 0.0s so the 14.39s intro build-up lands right on the drop at menu open.
-		music_bank.play_song("chainsaw", 0.0, true)
 	else:
 		_open_menu()
 	get_window().files_dropped.connect(_on_files_dropped)
@@ -158,12 +156,9 @@ func _ready() -> void:
 
 func _open_menu() -> void:
 	boot = null
+	# Brutal cold drop straight onto chainsaw.ogg's 14.39s drop the instant console boot finishes!
 	var drop_sec: float = float(MusicBank.LOOPS["chainsaw"][0])
-	var pos: float = music_bank.player.get_playback_position() if music_bank.player.playing else -1.0
-	# If the intro ran to completion, let the running chainsaw stream cross the 14.39s drop seamlessly;
-	# if skipped early (or opened without intro), jump straight onto the drop.
-	if not (music_bank.current_song == "chainsaw" and pos >= drop_sec - 0.55):
-		music_bank.play_song("chainsaw", drop_sec, true)
+	music_bank.play_song("chainsaw", drop_sec, true)
 	if not save.name_known:
 		ask_name()
 

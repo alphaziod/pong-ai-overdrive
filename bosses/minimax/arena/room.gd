@@ -21,6 +21,9 @@ var wall := 0.0
 var rage_level := 0.0
 var alarm_level := 0.0
 var gauge_pressure := 0.15
+var jet_burst_age := 1.0
+var jet_burst_from := Vector2.ZERO
+var jet_burst_to := Vector2.ZERO
 var butcher := preload("../minimax.gd").new()
 
 func _init() -> void:
@@ -49,6 +52,11 @@ func react(kind: String, p: Vector2, heavy: bool) -> void:
 		works.strike(p.x)
 		for gx in DRAIN_XS_PX:
 			_emit_steam(gx, 189.0, 2, 22.0)
+	if kind == "spell" and heavy and butcher.attack == "jet":
+		# Sudden arterial blood-detonation wake right when the real ball erupts along the afterimage path.
+		jet_burst_age = 0.0
+		jet_burst_from = p
+		jet_burst_to = at(24.0, butcher.target)
 	if kind != "paddle" or heavy:
 		if stains.size() >= 24:
 			stains.pop_front()
@@ -64,6 +72,7 @@ func animate(f: OverdriveFight, dt: float) -> void:
 		_emit_steam(228.0, 164.0, 4, 24.0)
 	rage_level = move_toward(rage_level, 1.0 if f.rage else 0.0, dt * 2.4)
 	alarm_level = move_toward(alarm_level, 1.0 if (f.soon > 0.0 or butcher.active) else 0.0, dt * 5.0)
+	jet_burst_age = minf(1.0, jet_burst_age + dt * 3.4)
 	var target_pressure: float = clampf(float(f.triche_pct) / 100.0 * 0.65 + (0.35 if f.rage else 0.0) + (0.35 if butcher.burn > 0.0 else 0.0), 0.08, 1.0)
 	gauge_pressure = move_toward(gauge_pressure, target_pressure, dt * 2.5)
 	if f.rage and not reduced and fposmod(time, 0.28) < dt:
@@ -145,27 +154,52 @@ func paint() -> void:
 		var head := at(butcher.saw_at.x, butcher.saw_at.y) if butcher.reach > 0 else works.paddle
 		works.saw(stage, head, time, minf(1, butcher.age * 6))
 	if butcher.jet != null:
+		# Pure blood flash-step afterimage (ZERO laser beam, ZERO fire/orange):
+		# First ~90ms a phantom blood-ball dashes instantly to the goal line, leaving suspended
+		# crimson ghost-balls + arterial droplets, then the real ball bursts violently behind it.
 		var p := at(butcher.jet.x, butcher.jet.y)
 		var k := 1.0 - butcher.burn / butcher.BURN if butcher.burn > 0 else 0.0
 		if butcher.burn > 0:
 			var end := at(24, butcher.target)
-			stage.draw_line(p, end, Color("500419"), 4.6)
-			stage.draw_line(p, end, Color("ff1226"), 2.2)
-			stage.draw_line(p, p.lerp(end, k), Color(2, 0.68, 0.52), 1.1)
-			for i in 22:
-				var u := fposmod(time * 3.2 + i * 0.137, 1)
-				var drop := p.lerp(end, u) + Vector2(0, sin(i * 13.7) * (1 + 4 * u))
-				stage.draw_line(drop, drop + Vector2(3.5, 0), Color("ee2438"), 0.8)
-			# Diegetic rotating lock-on reticle on the player wall.
-			var lock_r: float = 5.5 + (1.0 - k) * 4.5
-			stage.draw_circle(end, lock_r, Color("ff505c"), false, 1.1)
-			for c_i in 4:
-				var ca: float = time * 4.5 + float(c_i) * PI * 0.5
-				stage.draw_line(end + Vector2.from_angle(ca) * (lock_r - 2.0), end + Vector2.from_angle(ca) * (lock_r + 3.0), Color("ffd2d8"), 1.0)
-		# Muzzle pressure shock-ring + core charge.
-		stage.draw_circle(p, 5.5 + k * 3.5, Color("da0128"))
-		stage.draw_circle(p, 3.6, Color(2, 0.74, 0.58))
-		stage.draw_circle(p, 9.0 + k * 6.0, Color(1.0, 0.25, 0.35, 0.55 * (1.0 - k * 0.5)), false, 1.0)
-		for j in 9:
-			var dir := Vector2.from_angle(time * 3 + TAU * j / 9)
-			stage.draw_line(p + dir * (8 + 3 * k), p + dir * (11 + 7 * maxf(0, butcher.charge) * 5), Color("ff5353"), 1)
+			var dash_u: float = clampf(k * 4.2, 0.0, 1.0)
+			# 7 translucent crimson ghost-ball afterimages suspended along the light-speed dash.
+			for g_i in 7:
+				var gu: float = float(g_i + 1) / 7.0
+				if gu > dash_u:
+					continue
+				var gp: Vector2 = p.lerp(end, gu)
+				var ghost_fade: float = (0.16 + 0.34 * gu) * (1.0 - 0.35 * maxf(0.0, k - 0.25))
+				var gr: float = lerpf(3.4, 5.2, gu)
+				stage.draw_circle(gp, gr + 1.5, Color(0.42, 0.01, 0.04, ghost_fade * 0.65))
+				stage.draw_circle(gp, gr, Color(0.86, 0.04, 0.12, ghost_fade))
+				stage.draw_circle(gp - Vector2(1.0, 1.0), gr * 0.38, Color(1.0, 0.72, 0.78, ghost_fade * 0.75))
+			# Suspended arterial blood mist & droplets curling off the phantom wake.
+			for d_i in 18:
+				var du: float = fposmod(float(d_i) * 0.058 + 0.03, 1.0)
+				if du > dash_u:
+					continue
+				var spread: float = sin(float(d_i) * 19.3) * (3.0 + 7.0 * k)
+				var dp: Vector2 = p.lerp(end, du) + Vector2(cos(float(d_i) * 7.1) * 3.0, spread + k * 4.0)
+				stage.draw_circle(dp, 1.0 + fposmod(float(d_i) * 0.37, 1.4), Color(0.76, 0.02, 0.08, 0.68 * (1.0 - k * 0.3)))
+			# Phantom impact ripple shivering on the player's goal line before the real ball arrives.
+			if dash_u >= 0.96:
+				var pulse_r: float = 5.0 + 5.0 * sin(time * 24.0) * 0.5 + 3.0 * k
+				stage.draw_circle(end, pulse_r, Color(0.95, 0.06, 0.16, 0.72), false, 1.2)
+				stage.draw_circle(end, 3.2, Color(0.55, 0.01, 0.06, 0.55))
+		# Pressurized blood core swelling right before eruption from MiniMax's paddle.
+		stage.draw_circle(p, 5.2 + k * 4.0, Color("8f0218"))
+		stage.draw_circle(p, 3.4 + k * 1.4, Color("e60b2c"))
+		stage.draw_circle(p, 2.0, Color("ffd6de"))
+		stage.draw_circle(p, 8.0 + k * 6.5, Color(0.88, 0.03, 0.12, 0.58 * (1.0 - k * 0.35)), false, 1.1)
+		for j in 8:
+			var dir := Vector2.from_angle(time * 4.0 + TAU * j / 8.0)
+			var pull: float = 12.0 * (1.0 - k) + 4.0
+			stage.draw_line(p + dir * (4.0 + pull * 0.3), p + dir * (6.0 + pull), Color("b80622"), 1.1)
+	if jet_burst_age < 1.0:
+		# Sudden violent pressurized blood burst along the corridor right as the real ball shoots.
+		var bf: float = 1.0 - jet_burst_age
+		stage.draw_circle(jet_burst_from, 6.0 + jet_burst_age * 28.0, Color(0.92, 0.04, 0.14, bf * 0.75), false, 2.0)
+		for s_i in 10:
+			var su: float = float(s_i) / 9.0
+			var sp: Vector2 = jet_burst_from.lerp(jet_burst_to, su) + Vector2(0.0, sin(float(s_i) * 11.7) * (5.0 + jet_burst_age * 10.0))
+			stage.draw_circle(sp, (2.2 + 2.0 * bf) * (1.0 - su * 0.3), Color(0.74, 0.02, 0.08, bf * 0.65))

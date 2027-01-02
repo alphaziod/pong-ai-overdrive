@@ -9,6 +9,7 @@ uniform float motion = 1.;
 uniform float warning;
 uniform float dark = 0.0;
 uniform float rage = 0.0;
+uniform float high_pressure = 0.0;
 
 float hash(vec2 p) {
 	vec3 v = fract(vec3(p.xyx)*.1031);
@@ -72,6 +73,15 @@ void fragment(){
 	if (rage > 0.02) {
 		c += vec3(0.06, 0.46, 0.72) * plankton(p / vec2(8.0, 6.0) + vec2(0.32, -0.34) * t, 29.0) * rage * 0.7;
 		c *= mix(vec3(1.0), vec3(0.92, 0.98, 1.12), rage * 0.5);
+	}
+	// Logical environmental telegraph & active visual for DeepSeek's temporary High Pressure phase:
+	// crushing abyssal depth borders + pressurized cyan acoustic rings converging inward.
+	if (high_pressure > 0.02) {
+		float edge_squeeze = pow(abs(uv.x * 2.0 - 1.0), 2.2) + pow(abs(uv.y * 2.0 - 1.0), 2.6);
+		float ring_r = length((uv - vec2(0.5)) * vec2(1.8, 1.0));
+		float wave_in = pow(0.5 + 0.5 * sin(ring_r * 22.0 + t * 8.5), 6.0);
+		c *= mix(1.0, 0.76, clamp(edge_squeeze * 0.55, 0.0, 0.55) * high_pressure);
+		c += vec3(0.08, 0.85, 1.0) * (wave_in * 0.14 + edge_squeeze * 0.18) * high_pressure;
 	}
 	c += blue*.55*power*exp(-abs(distance(p,impact)-65.*(1.-power))*.32);
 	c += vec3(.14,.08,.28)*warning*pow(abs(uv.x*2.-1.),3.);
