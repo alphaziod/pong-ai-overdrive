@@ -1,6 +1,8 @@
 class_name ShopOverlay
 extends RefCounted
 
+const UI = preload("res://core/renderer/console_ui.gd")
+
 # Direct port of Shop, Purse, PACKS, ICONES, PAID (boutique.js) and DBG (debug.js).
 # Renders directly onto the HUD Canvas2D with live previews; page views live in shop_views.gd and F2 debug lives in debug_menu_ui.gd.
 
@@ -67,6 +69,7 @@ const DEBUG_S20_CS: Dictionary = DebugMenuUI.S20_CS_MAP
 const DEBUG_S20_CS_LIST: Array[float] = DebugMenuUI.S20_CS_LIST
 
 const CLICK_HITBOX_PAD_PX: float = 4.0
+const SCROLL_DURATION_MS := 110.0
 const SCROLL_STEP_PX: float = 24.0
 
 static var _cartes: Array[Dictionary] = []
@@ -76,6 +79,9 @@ var debug_on: bool = false
 var open: bool = false
 var tab: String = "shop" # shop, bosses, album, icones, barres, pseudos, succes, lore, debug, reveal
 var scroll_y: float = 0.0
+var visible_y := 0.0
+var _scroll_start := 0.0
+var _scroll_ms := 0
 var _scroll_max: float = 0.0 # Clamps scroll so pages never scroll past their content.
 var reveal_cards: Array[Dictionary] = []
 var reveal_kind: String = "cards"
@@ -218,7 +224,7 @@ func buy_pack(save: SaveData, trophies: Trophies, kind: String, sounds: PongSoun
 	reveal_cards = out
 	reveal_kind = kind
 	tab = "reveal"
-	scroll_y = 0.0
+	_jump(0.0)
 	return out
 
 func hire_boss(save: SaveData, boss_id: String, sounds: PongSoundBoard = null) -> int:
@@ -268,7 +274,7 @@ func lock_all(save: SaveData) -> void:
 func show(target_tab: String, save: SaveData, trophies: Trophies = null) -> void:
 	open = true
 	tab = target_tab
-	scroll_y = 0.0
+	_jump(0.0)
 	_scroll_max = 0.0
 	zoomed_card = {}
 	if target_tab == "shop" and save != null and save.coins < BOOSTER_COST and trophies != null:
@@ -280,7 +286,14 @@ func hide() -> void:
 	open = false
 	zoomed_card = {}
 
+func _jump(y: float) -> void:
+	scroll_y = y
+	visible_y = y
+	_scroll_start = y
+
 func scroll(delta_y: float) -> void:
+	_scroll_start = visible_y
+	_scroll_ms = Time.get_ticks_msec()
 	scroll_y = clampf(scroll_y + delta_y, 0.0, _scroll_max)
 
 func _add_zone(x: float, y: float, w: float, h: float, act: String, arg: Variant = null) -> void:
@@ -294,9 +307,16 @@ func handle_click(gx: float, gy: float, game: Node) -> bool:
 		if game.sounds != null:
 			game.sounds.play("move")
 		return true
+	if tab == "album" and (gx < ArcadeGfx.LEFT or gx > ArcadeGfx.RIGHT):
+		return true
+	var top: float = AlbumView.CLIP_TOP_Y_PX if tab == "album" else UI.CONTENT
+	var in_grid: bool = gy >= top and gy < UI.FOOT
 	for pad in [0.0, CLICK_HITBOX_PAD_PX]: # Second pass with small padding forgives near-miss edge clicks.
 		for i in range(_zones.size() - 1, -1, -1):
 			var z: Dictionary = _zones[i]
+			# Forgive narrow gaps between tiles, never a click in a fixed bar.
+			if pad > 0 and not in_grid and z.act in ["zoom", "equip_face", "equip_bar", "equip_nick", "lore_quote", "lore_jump"]:
+				continue
 			if Rect2(float(z["x"]), float(z["y"]), float(z["w"]), float(z["h"])).grow(pad).has_point(Vector2(gx, gy)):
 				_run_action(str(z["act"]), z["arg"], game)
 				return true
@@ -382,10 +402,10 @@ func _run_action(act: String, arg: Variant, game: Node) -> void:
 			zoomed_card = arg
 		"album_cat":
 			album_cat = str(arg)
-			scroll_y = 0.0
+			_jump(0.0)
 		"album_rar":
 			album_rar = str(arg)
-			scroll_y = 0.0
+			_jump(0.0)
 		"equip_face":
 			save.equipped_face = str(arg)
 			save.write_save()
@@ -401,6 +421,8 @@ func _run_action(act: String, arg: Variant, game: Node) -> void:
 			save.write_save()
 			if sounds != null:
 				sounds.play("power")
+		"lore_jump":
+			_jump(float(arg))
 		"lore_quote":
 			var bid: String = str(arg)
 			lore_quotes[bid] = int(lore_quotes.get(bid, 0)) + 1
@@ -411,65 +433,83 @@ func _btn(gfx: ArcadeGfx, x: float, y: float, w: float, h: float, label: String,
 	_cell(gfx, Rect2(x, y, w, h), label, col, act, arg, filled, scale)
 
 func _cell(gfx: ArcadeGfx, r: Rect2, label: String, col: String, act: String, arg: Variant = null, filled: bool = false, scale: float = 1.0) -> void:
-	gfx.button(r, label, col, filled, scale)
+	UI.button(gfx, r, label, col, filled, scale)
 	_add_zone(r.position.x, r.position.y, r.size.x, r.size.y, act, arg)
 
-func _foot(gfx: ArcadeGfx, text: String, col: String = "#7f8fc0") -> void:
-	gfx.rect(-ArcadeGfx.SIDE, 242.0, ArcadeGfx.WW, 14.0, "#0e1538")
-	gfx.rect(-ArcadeGfx.SIDE, 242.0, ArcadeGfx.WW, 1.0, "#33407a")
-	gfx.mid(text, 200.0, 247.0, col)
-
-func draw(gfx: ArcadeGfx, g: Canvas2D, barres: Barres, save: SaveData, trophies: Trophies, now: float, fight: OverdriveFight = null) -> void:
+func draw(gfx: ArcadeGfx, g: Canvas2D, barres: Barres, save: SaveData, trophies: Trophies, now: float, fight: OverdriveFight = null, pointer := Vector2.INF) -> void:
 	if not open:
 		return
 	_zones.clear()
-	g.global_alpha = 0.3 if gfx.on_wall else 0.96
-	gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.WW, ArcadeGfx.H, "#06091a")
-	g.global_alpha = 1.0
+	UI.backdrop(gfx, 0.86 if gfx.on_wall else 0.97)
+	# Keep keyboard and wheel targets immediate. Draw and hit-test the same eased position.
+	var t := clampf((Time.get_ticks_msec() - _scroll_ms) / SCROLL_DURATION_MS, 0, 1)
+	visible_y = scroll_y if tab == "debug" else roundf(lerpf(_scroll_start, scroll_y, 1 - pow(1 - t, 3)))
+	var revealed := false
 	match tab:
 		"shop": ShopViews.draw_shop(self, gfx, barres, save, now, BOOSTER_COST, BOSS_PAY)
-		"reveal": ShopViews.draw_reveal(self, gfx, barres, save, now, RANG, BOOSTER_COST)
+		"reveal": revealed = ShopViews.draw_reveal(self, gfx, barres, save, now, RANG, BOOSTER_COST)
 		"bosses": ShopViews.draw_bosses(self, gfx, barres, save, now, PAID_INFO)
 		"album": _scroll_max = AlbumView.draw(self, gfx, save, cartes(), RANG, now)
 		"icones": _scroll_max = ShopViews.draw_icones(self, gfx, save, icones(), RANG)
 		"barres": _scroll_max = ShopViews.draw_barres(self, gfx, barres, save, now, RANG)
 		"pseudos": _scroll_max = ShopViews.draw_pseudos(self, gfx, save, now, RANG)
-		"succes": _scroll_max = ShopViews.draw_succes(gfx, save, scroll_y)
+		"succes": _scroll_max = ShopViews.draw_succes(gfx, save, visible_y)
 		"lore": _scroll_max = LoreView.draw(self, gfx, save)
 		"debug": _scroll_max = DebugMenuUI.draw(self, gfx, save, fight)
 
-	# Drawn last so scrolled content clips cleanly underneath the top header & nav tabs instead of stealing tab clicks.
-	gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.WW, 28.0, "#0e1538")
-	gfx.rect(-ArcadeGfx.SIDE, 28.0, ArcadeGfx.WW, 1.0, "#35e0ff")
-	var titles: Dictionary = {
-		"shop": "BOUTIQUE", "bosses": "BOSS", "album": "COLLECTION", "icones": "ICONES",
-		"barres": "BARRES", "pseudos": "PSEUDO", "succes": "SUCCES", "lore": "LORE IA", "debug": "DEBUG", "reveal": "BOOSTER",
-	}
-	gfx.draw_text(str(titles.get(tab, "BOUTIQUE")), ArcadeGfx.LEFT, 4.0, "#35e0ff", 1.5)
-	gfx.right("%d TOKENS" % save.coins, ArcadeGfx.RIGHT, 5.0, "#ffd23f")
-	var nav: Array = [
-		["shop", "BOUTIQUE", "#ffd23f"],
-		["album", "CARTES", "#35e0ff"],
-		["icones", "ICONES", "#b26bff"],
-		["barres", "BARRES", "#ff8a3d"],
-		["pseudos", "PSEUDO", "#ff6fbb"],
-		["succes", "SUCCES", "#3dffb0"],
-		["lore", "LORE", "#c77dff"],
-	]
-	if save.has_been_overdrive() or tab == "bosses" or tab == "debug":
-		nav.insert(1, ["bosses", "BOSS", "#ff66ab"])
-	if debug_on:
-		nav.append(["debug", "F2", "#c8ff3d"])
-	for i in range(nav.size()):
-		_cell(gfx, ArcadeGfx.cell(i, nav.size() + 1, 14.0, 11.0, 1, 2.0), str(nav[i][1]), str(nav[i][2]), "tab", str(nav[i][0]), tab == str(nav[i][0]))
-	_cell(gfx, ArcadeGfx.cell(nav.size(), nav.size() + 1, 14.0, 11.0, 1, 2.0), "RETOUR", "#ff3fa4", "close")
+	if scroll_y > _scroll_max:
+		_jump(_scroll_max)
+	UI.scrollbar(gfx, AlbumView.CLIP_TOP_Y_PX if tab == "album" else UI.CONTENT, visible_y, _scroll_max)
+	_navigation(gfx, save)
 	match tab:
-		"shop": _foot(gfx, "MUSIQUE : " + MusicBank.title_of("funky"), "#ffd36b")
-		"bosses": _foot(gfx, "UN BOSS ACHETE REJOINT L'OVERDRIVE POUR TOUJOURS")
-		"succes": _foot(gfx, "SUCCES %d / %d  -  HAUT/BAS : DEFILER" % [trophies.done_count(save), trophies.total_count()], "#ffd23f")
-		"lore": _foot(gfx, "LORE IA %d / %d  -  MOLETTE / HAUT-BAS : DEFILER" % [LoreView.beaten_count(save), LoreView.entries().size()], "#ffe45c")
-		"icones", "barres", "pseudos", "debug": _foot(gfx, "MOLETTE / HAUT-BAS : DEFILER" if _scroll_max > 0.0 else "")
-		"album": _foot(gfx, "CARTES %d / %d  -  MOLETTE / HAUT-BAS : DEFILER" % [AlbumView.owned_count(save, cartes()), cartes().size()], "#35e0ff")
+		"shop": UI.footer(gfx, "MUSIQUE : " + MusicBank.title_of("funky"), "#ffd36b")
+		"reveal": UI.footer(gfx, "ENTREE   RETOUR BOUTIQUE" if revealed else "ENTREE   CARTE SUIVANTE")
+		"bosses": UI.footer(gfx, "UN BOSS ACHETE REJOINT L'OVERDRIVE POUR TOUJOURS")
+		"succes": UI.footer(gfx, "SUCCES %d / %d  -  HAUT/BAS : DEFILER" % [trophies.done_count(save), trophies.total_count()], "#ffd23f")
+		"lore": UI.footer(gfx, "LORE IA %d / %d  -  MOLETTE / HAUT-BAS : DEFILER" % [LoreView.beaten_count(save), LoreView.entries().size()], "#ffe45c")
+		"icones", "barres", "pseudos", "debug": UI.footer(gfx, "MOLETTE / HAUT-BAS : DEFILER" if _scroll_max > 0.0 else "")
+		"album": UI.footer(gfx, "CARTES %d / %d  -  MOLETTE / HAUT-BAS : DEFILER" % [AlbumView.owned_count(save, cartes()), cartes().size()], "#35e0ff")
 
 	if not zoomed_card.is_empty():
 		AlbumView.draw_zoom(gfx, g, save, zoomed_card, RANG, now)
+	elif tab != "debug":
+		for zone in _zones:
+			var box := Rect2(zone.x, zone.y, zone.w, zone.h)
+			if box.has_point(pointer) and box.size.y >= 8:
+				gfx.rect(zone.x, zone.y, 2, zone.h, "#ffffff")
+				gfx.rect(zone.x + zone.w - 2, zone.y, 2, zone.h, "#ffffff")
+				break
+
+func _navigation(gfx: ArcadeGfx, save: SaveData) -> void:
+	var nav := [
+		["shop", "BOUTIQUE", UI.GOLD, "shop"],
+		["album", "CARTES", UI.CYAN, "album"],
+		["icones", "ICONES", UI.VIOLET, "icones"],
+		["barres", "BARRES", "#ff8a3d", "barres"],
+		["pseudos", "PSEUDO", UI.PINK, "pseudos"],
+		["succes", "SUCCES", UI.MINT, "wins"],
+		["lore", "LORE", UI.VIOLET, "lore"],
+	]
+	if save.has_been_overdrive() or tab in ["bosses", "debug"]:
+		nav.insert(1, ["bosses", "BOSS", UI.PINK, "over"])
+	if debug_on or tab == "debug":
+		nav.append(["debug", "F2", "#c8ff3d", "settings"])
+	var titles := {"album": "COLLECTION", "lore": "LORE IA", "debug": "DEBUG", "reveal": "BOOSTER"}
+	# Mask the scrolled content before painting tabs last for click priority.
+	gfx.rect(0, 0, 400, UI.CONTENT, UI.BAR)
+	for i in nav.size():
+		var entry: Array = nav[i]
+		var active: bool = entry[0] == ("shop" if tab == "reveal" else tab)
+		if active:
+			UI.header(gfx, entry[3], titles.get(tab, entry[1]), entry[2])
+		var box := ArcadeGfx.cell(i, nav.size(), 20, 11, 1, 2)
+		var icon: String = entry[3]
+		var size := minf(1, (box.size.x - 12) / gfx.text_width(entry[1]))
+		UI.button(gfx, box, "", entry[2], active)
+		UI.Icons.draw(gfx.g, icon, box.position + Vector2(6, 5), 1 if icon in ["icones", "barres", "pseudos"] else 0.5)
+		gfx.mid(entry[1], box.get_center().x + 4, 23, UI.NAVY if active else UI.TEXT, size)
+		_add_zone(box.position.x, box.position.y, box.size.x, box.size.y, "tab", entry[0])
+	gfx.rect(224, 2, 88, 14, UI.TILE)
+	UI.coin(gfx, 233, 9)
+	gfx.right("%d TOKENS" % save.coins, 307, 7, UI.GOLD)
+	_btn(gfx, 318, 2, 70, 14, "ECHAP   RETOUR", UI.PINK, "close")

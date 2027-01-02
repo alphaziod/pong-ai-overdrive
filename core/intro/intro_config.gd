@@ -17,33 +17,36 @@ const CAMERA_DISTANCE_Z: float = 333.33
 
 # Master sequence duration (seconds) — synced to MusicBank.LOOPS["chainsaw"][0] (14.39s)
 # so chainsaw.ogg starts at 0.0s on boot and its main drop hits right as the menu opens.
-# Still skippable from frame 1 via Space / Click / Enter (jumping straight to the drop).
+# Unskippable by design (SKIPPABLE = false) like a real console BIOS boot sequence.
+const SKIPPABLE: bool = false
 const MENU_DROP_SEC: float = 14.39
 const TOTAL_DURATION_SEC: float = MENU_DROP_SEC
 
-# Phase 1: Disclaimer terminal stream & calm reading hold up to the 7.0s mid-intro accent.
+# Phase 1 & simultaneous boot-build:
+# Disclaimer finishes typing at TYPING_END_SEC (2.74s) and stays comfortably readable
+# until TERMINAL_DOCK_START_SEC (6.86s), WHILE Claude already starts scrambling to build
+# the dashboard live around it from BUILD_START_SEC (3.10s) onward!
 const THINKING_END_SEC: float = 0.65
 const BODY_CHARS_PER_STEP: int = 4
 const BODY_STEP_INTERVAL_SEC: float = 0.048
 const ASIDE_START_SEC: float = 2.40
 const ASIDE_STEP_INTERVAL_SEC: float = 0.042
-# Timestamp when the orange aside finishes typing; Claude stops typing here and
-# holds a ready-to-build stance while the player calmly reads the disclaimer.
 const TYPING_END_SEC: float = 2.74
+const BUILD_START_SEC: float = 3.10
 const TERMINAL_DOCK_START_SEC: float = 6.86
 const TERMINAL_DOCK_END_SEC: float = 7.12
-const HORIZON_FADE_START_SEC: float = 6.84
+const HORIZON_FADE_START_SEC: float = 3.20
 const HORIZON_FADE_END_SEC: float = 7.36
 
-# Phase 2: Exact snap timestamps (seconds) starting on the 7.0s chainsaw accent hit.
+# Phase 2: Claude builds PONG + Top Bar while the console boot card is still on screen,
+# then slams the Live Arena right on the 7.0s chainsaw accent and finishes the 4 tile groups.
 # Indices: 0..3 = P, O, N, G | 4 = AI OVERDRIVE + stamp + top HUD
 #          5 = Preview arena frame | 6..9 = Ribbon groups (JOUER -> LORE IA)
-const BUILD_START_SEC: float = TERMINAL_DOCK_START_SEC
 const DROP_TIMES_SEC: Array[float] = [
-	7.16, 7.38, 7.60, 7.82, # P, O, N, G
-	8.08,                   # Subtitle, stamp & top HUD sweep
-	8.36,                   # Preview arena frame deployment
-	8.60, 8.80, 9.00, 9.20, # Ribbon groups 0..3 rhythmic combo
+	3.70, 4.35, 5.00, 5.65, # P, O, N, G built live during console boot
+	6.35,                   # Subtitle, stamp & top HUD sweep
+	7.05,                   # Preview arena frame right on the 7.0s mid-intro accent
+	7.65, 8.10, 8.55, 9.00, # Ribbon groups 0..3 rhythmic combo
 ]
 
 # 3D overlays cover the entire window. The cabinet underneath is inset.
@@ -73,18 +76,18 @@ const STEP_COLORS_HEX: Array[String] = [
 	"3dffb0", "55ffec", "ffe45c", "ff4da6",
 ]
 
-# Live CLI header commands displayed during Phase 1 & Phase 2.
-const CLI_STATUS_THINKING: String = "THINKING"
-const CLI_STATUS_STREAM: String = "INIT --PARODY"
-const CLI_STATUS_PAID: String = "BILLING --CLAUDE"
-const CLI_STATUS_BUILD: String = "BUILD --LIVE"
+# Live parody console BIOS headers displayed during Phase 1 & Phase 2.
+const CLI_STATUS_THINKING: String = "VIBE-BOOT 4.8"
+const CLI_STATUS_STREAM: String = "SLOP-CHECK"
+const CLI_STATUS_PAID: String = "TOKEN-BILLING"
+const CLI_STATUS_BUILD: String = "DASHBOARD-LOAD"
 
-# Phase 3: Presenter hover, speech bubble punchline, arena reveal, and Z-exit synced to 14.39s drop.
-# BUBBLE_READ_HOLD_SEC gives comfortable time to read Claude's punchline before the beat drops.
-const PRESENTER_SCREEN_POS_PX := Vector2(224.0, 84.0)
-const BUBBLE_SCREEN_POS_PX := Vector2(336.0, 84.0)
-const BUBBLE_SCALE := 0.53
-const PRESENTER_SCALE := 0.44
+# Phase 3: Claude stands right inside the live preview arena box as console mascot,
+# while his speech bubble pops crisp (0.78) right beside his face without covering the ribbon tiles.
+const PRESENTER_SCREEN_POS_PX := Vector2(218.0, 86.0)
+const BUBBLE_SCREEN_POS_PX := Vector2(336.0, 96.0)
+const BUBBLE_SCALE := 0.78
+const PRESENTER_SCALE := 0.48
 const PRESENTER_SETTLE_SEC: float = 9.52
 const BUBBLE_IN_START_SEC: float = 9.46
 const BUBBLE_IN_END_SEC: float = 9.68
@@ -108,7 +111,7 @@ const ROW_SETTLE_DURATION_SEC: float = 0.18
 const DISCLAIMER_BODY: String = "Jeu parodique non officiel. Aucune boîte d'IA n'a approuvé ce projet, mais leurs propres modèles m'ont aidé à le coder "
 const DISCLAIMER_ASIDE: String = "(j'ai juste payé Claude)."
 const CLAUDE_REPLY: String = "Il a menacé de couper mes serveurs, puis il a sorti un chèque. J'ai codé."
-const SKIP_HINT: String = "PASSER   /   ESPACE   ·   CLIC   ·   ENTREE"
+const SKIP_HINT: String = "SLOPBOX OS  ·  DEMARRAGE CONSOLE  ·  NE PAS ETEINDRE"
 
 # Built-in fallback 5-row glyphs for P, O, N, G so the scene remains standalone under F6.
 const FALLBACK_PONG_GLYPHS: Array[String] = [

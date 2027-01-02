@@ -106,9 +106,11 @@ func pose(
 	# "ready-to-build" anticipation stance while the player reads the disclaimer.
 	var typing_done: float = smoothstep(Cfg.TYPING_END_SEC, Cfg.TYPING_END_SEC + 0.24, t)
 	var typing_active: float = 1.0 - smoothstep(Cfg.TYPING_END_SEC - 0.04, Cfg.TYPING_END_SEC + 0.08, t)
-	var cli_lift: float = smoothstep(Cfg.TERMINAL_DOCK_START_SEC - 0.06, Cfg.TERMINAL_DOCK_END_SEC, t)
+	# Claude grabs his handheld CLI at BUILD_START_SEC (while the console boot card stays readable)
+	# so he visibly scrambles to assemble the dashboard simultaneously with console boot.
+	var cli_lift: float = smoothstep(Cfg.BUILD_START_SEC - 0.06, Cfg.BUILD_START_SEC + 0.24, t)
 	var prep_stance: float = typing_done * (1.0 - cli_lift)
-	var build_crouch: float = sin(PI * clampf((t - (Cfg.TERMINAL_DOCK_START_SEC - 0.24)) / 0.24, 0.0, 1.0))
+	var build_crouch: float = sin(PI * clampf((t - (Cfg.BUILD_START_SEC - 0.20)) / 0.20, 0.0, 1.0))
 	var exit_u: float = smoothstep(Cfg.EXIT_START_SEC, Cfg.EXIT_END_SEC, t)
 	var exit_crouch: float = sin(PI * clampf((t - (Cfg.EXIT_START_SEC - 0.10)) / 0.16, 0.0, 1.0))
 
@@ -141,7 +143,7 @@ func pose(
 	if cli_lift < 0.5:
 		if prep_stance > 0.5:
 			# Done typing: brief confident glance at the player, then up-left toward the build zone.
-			var ready_aim: float = smoothstep(Cfg.TERMINAL_DOCK_START_SEC - 0.55, Cfg.TERMINAL_DOCK_START_SEC - 0.08, t)
+			var ready_aim: float = smoothstep(Cfg.BUILD_START_SEC - 0.30, Cfg.BUILD_START_SEC - 0.04, t)
 			look_dir = Vector2(lerpf(0.15, -0.65, ready_aim), lerpf(0.05, 0.55, ready_aim))
 		else:
 			look_dir = Vector2(0.85, 0.1) # Looking right toward the disclaimer terminal

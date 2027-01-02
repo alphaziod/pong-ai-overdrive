@@ -8,6 +8,9 @@ const PALETTE := {
 	"d": "5233ad", "s": "91a6d8", "a": "506697", "k": "0b1230",
 }
 const ART := {
+	"icones": ["..vvv..", ".vwwwv.", "vwkwkwv", "vwwwwwv", "vwkkkwv", ".vwwwv.", "..vvv.."],
+	"barres": ["yy...yy", "yo...oy", "yo.w.oy", "yo...oy", "yo...oy", "yo...oy", "oo...oo"],
+	"pseudos": [".wwwww.", ".ppppp.", "...p...", "...p...", "...p...", "...r...", "..rrr.."],
 	"play": [
 		"....ww.........", "....wwmm.......", "....wwmmmm.....", ".tt.wwmmmmmm...",
 		"....wwmmmmmmmm.", "mmm.wwmmmmmmmmw", "....wmmmmmmmtt.",

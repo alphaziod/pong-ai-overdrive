@@ -1,5 +1,7 @@
 extends RefCounted
 
+const UI = preload("res://core/renderer/console_ui.gd")
+
 const Layout = preload("menu_layout.gd")
 const Ribbon = preload("menu_ribbon.gd")
 const SystemBar = preload("menu_system.gd")
@@ -66,37 +68,47 @@ static func _backdrop(view: PongArenaRenderer, g: Canvas2D) -> void:
 	g.global_alpha = 0.88
 	view.gfx.rect(0, 196, 400, 60, "#080c24")
 	g.restore()
-	for x in range(12, 388, 4):
-		view.gfx.rect(x, 212, 4, 1, view.gfx.ramp(ArcadeGfx.RAINBOW, (x - 12) / 376.0))
+	UI.horizon(view.gfx, 212)
+
+const LOGO_LETTERS: Array[Texture2D] = [
+	preload("res://assets/img/logo/logo_p.png"),
+	preload("res://assets/img/logo/logo_o.png"),
+	preload("res://assets/img/logo/logo_n.png"),
+	preload("res://assets/img/logo/logo_g.png"),
+]
+const LOGO_OVERDRIVE: Texture2D = preload("res://assets/img/logo/logo_overdrive.png")
+const LOGO_LETTER_W_PX: float = 34.0
+const LOGO_LETTER_H_PX: float = 38.0
+const LOGO_BADGE_W_PX: float = 136.0
+const LOGO_BADGE_H_PX: float = 21.0
 
 static func _title(view: PongArenaRenderer, g: Canvas2D, intro = null) -> void:
-	# Bouncing rainbow PONG (edition.js:17) — revealed letter by letter as Claude places them.
-	var letters: String = "PONG"
+	# Clipen vector-baked AA PONG letters + AI OVERDRIVE plaque, keeping per-letter intro reveal and bounce.
 	for i in range(4):
 		var ls: float = intro.letter_scale(i) if intro != null else 1.0
 		if ls <= 0.0:
 			continue
-		var c: String = letters[i]
-		var lx: float = Layout.LETTER_X[i] - (16 if i == 2 else 12)
-		var ly: float = Layout.TITLE_Y - 20 + sin(view.now * 3.0 + float(i) * 0.6) * 2.0 * (intro.field_scale if intro != null else 1.0)
+		var cx: float = float(Layout.LETTER_X[i])
+		var cy: float = float(Layout.TITLE_Y) + sin(view.now * 3.0 + float(i) * 0.6) * 2.0 * (intro.field_scale if intro != null else 1.0)
+		var lx: float = cx - LOGO_LETTER_W_PX * 0.5
+		var ly: float = cy - LOGO_LETTER_H_PX * 0.5
 		var q: String = view.gfx.ramp(ArcadeGfx.RAINBOW, float(i) / 3.0)
 		var scaled: bool = absf(ls - 1.0) > 0.001
 		if scaled:
-			_pop(g, Vector2(lx + (16.0 if i == 2 else 12.0), ly + 20.0), ls)
+			_pop(g, Vector2(cx, cy), ls)
 		view.gfx.light(func() -> void:
-			g.global_alpha = 0.05
-			for e in [6.0, 3.0]:
-				view.gfx.rect(lx - e, ly - e, 28.0 + e * 2.0, 40.0 + e * 2.0, q)
+			g.global_alpha = 0.06
+			view.gfx.oval(cx, cy, LOGO_LETTER_W_PX * 0.58, LOGO_LETTER_H_PX * 0.52, 0.0, q)
 		)
 		g.global_alpha = 1.0
-		view.gfx.draw_text(c, lx + 3.0, ly + 3.0, ArcadeGfx.P["dark"], 8.0)
-		view.gfx.draw_text(c, lx - 1.0, ly, "#ffffff", 8.0)
-		view.gfx.draw_text(c, lx + 1.0, ly + 1.0, q, 8.0)
+		g.image_smoothing = true
+		g.draw_image(LOGO_LETTERS[i], lx, ly, LOGO_LETTER_W_PX, LOGO_LETTER_H_PX)
+		g.image_smoothing = false
 		if intro != null:
 			var flash: float = intro.letter_flash(i)
 			if flash > 0.0:
-				g.global_alpha = flash * 0.85
-				view.gfx.draw_text(c, lx + 1.0, ly + 1.0, "#ffffff", 8.0)
+				g.global_alpha = flash * 0.72
+				view.gfx.oval(cx, cy, LOGO_LETTER_W_PX * 0.45, LOGO_LETTER_H_PX * 0.45, 0.0, "#ffffff")
 				g.global_alpha = 1.0
 		if scaled:
 			g.restore()
@@ -107,11 +119,15 @@ static func _title(view: PongArenaRenderer, g: Canvas2D, intro = null) -> void:
 	var sub_scaled: bool = absf(sub_s - 1.0) > 0.001
 	if sub_scaled:
 		_pop(g, Layout.SUBTITLE, sub_s)
-	var sub_x := Layout.SUBTITLE.x - view.gfx.text_width("AI OVERDRIVE", 3.0) * 0.5
-	var sub_y := Layout.SUBTITLE.y - 7
-	view.gfx.draw_text("AI OVERDRIVE", sub_x + 1, sub_y + 1, "#5a0f2a", 3)
-	view.gfx.draw_text("AI", sub_x, sub_y, "#35e0ff", 3)
-	view.gfx.draw_text("OVERDRIVE", sub_x + view.gfx.text_width("AI ", 3) + 3, sub_y, "#ff4f7a", 3)
+	g.image_smoothing = true
+	g.draw_image(
+		LOGO_OVERDRIVE,
+		Layout.SUBTITLE.x - LOGO_BADGE_W_PX * 0.5,
+		Layout.SUBTITLE.y - LOGO_BADGE_H_PX * 0.5,
+		LOGO_BADGE_W_PX,
+		LOGO_BADGE_H_PX
+	)
+	g.image_smoothing = false
 	if sub_scaled:
 		g.restore()
 

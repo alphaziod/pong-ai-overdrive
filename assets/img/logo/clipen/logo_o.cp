@@ -1,0 +1,8 @@
+artboard("logo_o", w=128, h=144, bg="none")
+sh_outer = polyline([(34, 16), (94, 16), (112, 34), (112, 116), (94, 134), (34, 134), (16, 116), (16, 34)], closed=true) | hide()
+sh_hole = polyline([(46, 40), (82, 40), (86, 46), (86, 104), (82, 110), (46, 110), (42, 104), (42, 46)], closed=true) | hide()
+extrude = sh_outer | show() | diff(sh_hole) | move(7, 8) | fill("#131a52") | stroke("#050918", width=4)
+face = sh_outer | show() | diff(sh_hole) | fill(linear((16, 16), (112, 134), "#84c2ff", "#4d6bff")) | stroke("#07102b", width=3)
+sheen_top = polyline([(36, 20), (92, 20), (108, 36), (108, 52), (20, 52), (20, 36)], closed=true) | diff(sh_hole) | fill("#e8f5ff") | no_stroke() | opacity(0.38)
+ball_glow = circle(r=16, at=(64, 75)) | fill(radial((64, 75), 16, "#9efcff", "#2266ff")) | no_stroke() | opacity(0.55)
+ball_core = circle(r=7.5, at=(64, 75)) | fill("#ffffff") | stroke("#35e0ff", width=2.2)

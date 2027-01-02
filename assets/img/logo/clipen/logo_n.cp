@@ -1,0 +1,7 @@
+artboard("logo_n", w=128, h=144, bg="none")
+sh_n = polyline([(16, 16), (48, 16), (84, 78), (84, 16), (112, 16), (112, 134), (80, 134), (44, 72), (44, 134), (16, 134)], closed=true) | hide()
+extrude = sh_n | show() | move(7, 8) | fill("#2a1052") | stroke("#050918", width=4)
+face = sh_n | show() | fill(linear((16, 16), (112, 134), "#bd85ff", "#a93bff")) | stroke("#100626", width=3)
+sheen = polyline([(20, 20), (46, 20), (62, 48), (20, 48)], closed=true) | fill("#f6e8ff") | no_stroke() | opacity(0.36)
+sheen2 = rect(22, 28, r=1, at=(87, 20)) | fill("#f6e8ff") | no_stroke() | opacity(0.32)
+diag = polyline([(44, 24), (86, 94), (86, 108), (44, 38)], closed=true) | fill("#ffffff") | no_stroke() | opacity(0.24)

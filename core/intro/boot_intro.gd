@@ -65,6 +65,14 @@ func _ready() -> void:
 	tick.volume_db = vol_db
 	clack.volume_db = vol_db
 	whoosh.volume_db = vol_db - 2.0
+	# Play an iconic retro-console harmonic power-on chime at t = 0.0 alongside chainsaw.ogg.
+	if volume > 0.001:
+		var boot_chime := AudioStreamPlayer.new()
+		boot_chime.stream = _boot_chime()
+		boot_chime.volume_db = vol_db - 3.0
+		add_child(boot_chime)
+		boot_chime.play()
+		boot_chime.finished.connect(boot_chime.queue_free)
 
 	timeline = create_tween().set_parallel()
 	timeline.tween_method(_animate, 0.0, Cfg.TOTAL_DURATION_SEC, Cfg.TOTAL_DURATION_SEC)
@@ -72,8 +80,9 @@ func _ready() -> void:
 	_animate(0.0)
 
 func _input(event: InputEvent) -> void:
+	# Always swallow input during console boot; only allow skipping if Cfg.SKIPPABLE is enabled.
 	get_viewport().set_input_as_handled()
-	if not event.is_pressed() or event.is_echo():
+	if not Cfg.SKIPPABLE or not event.is_pressed() or event.is_echo():
 		return
 	if event is InputEventKey and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 		_finish()
@@ -217,6 +226,28 @@ static func _speech_box() -> Texture2D:
 		for j in range(11):
 			img.fill_rect(Rect2i(2 * i + j, 26 - j, 2, 1 + 2 * j), color)
 	return ImageTexture.create_from_image(img)
+
+# Procedural crisp retro-console crystal power-on chord (Dmaj9 shimmer at boot t = 0.0).
+static func _boot_chime() -> AudioStreamWAV:
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = 24000
+	var frames: int = 21600 # 0.90s shimmering chord
+	var pcm := PackedByteArray()
+	pcm.resize(frames * 2)
+	var freqs: Array[float] = [293.66, 440.0, 554.37, 659.25, 880.0]
+	for i in frames:
+		var sec: float = float(i) / 24000.0
+		var attack: float = minf(1.0, sec / 0.025)
+		var decay: float = exp(-sec * 3.4)
+		var acc: float = 0.0
+		for k in freqs.size():
+			var stagger: float = maxf(0.0, sec - float(k) * 0.022)
+			if stagger > 0.0:
+				acc += sin(TAU * freqs[k] * stagger) * (0.28 if k < 3 else 0.14)
+		pcm.encode_s16(i * 2, int(clampf(acc * attack * decay, -1.0, 1.0) * 14500.0))
+	wav.data = pcm
+	return wav
 
 # Procedural crisp mechanical key-tick for token streaming.
 static func _blip() -> AudioStreamWAV:

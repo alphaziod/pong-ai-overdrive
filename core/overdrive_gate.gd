@@ -1,6 +1,8 @@
 class_name OverdriveGate
 extends RefCounted
 
+const UI = preload("res://core/renderer/console_ui.gd")
+
 # Pre-Overdrive / Full Cheat Terminal Launch Page:
 # - Distinct terminal screen (separate from the story AI Chat) with a big crackling OVERDRIVE button right in the middle.
 # - 99% of the time: Claude's avatar taunts you with 10 rage-bait quotes before you click.
@@ -147,13 +149,10 @@ func on_space() -> void:
 func draw(gfx: ArcadeGfx, g: Canvas2D, now: float) -> void:
 	if not open:
 		return
-	g.global_alpha = 0.88
-	gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.WW, ArcadeGfx.H, "#04060f")
-	g.global_alpha = 1.0
-
+	UI.backdrop(gfx)
 	var border_col: String = "#ff2f4f" if grok_troll else (ArcadeGfx.P["sun"] if pro else ArcadeGfx.N["cy"])
-	var win := Rect2(20.0, 14.0, 360.0, 228.0)
-	gfx.frame(win, border_col, "#070b1a")
+	var win := Rect2(20.0, 14.0, 360.0, 216.0)
+	UI.panel(gfx, win, border_col)
 
 	# Terminal header bar + traffic lights
 	gfx.rect(21.0, 15.0, 358.0, 16.0, "#14091b" if grok_troll else "#0d1633")
@@ -166,16 +165,6 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, now: float) -> void:
 	if fposmod(now * 3.0, 2.0) < 1.0:
 		gfx.rect(58.0 + gfx.raw_text_width(hdr), 20.0, 4.0, 6.0, "#ffffff")
 
-	# Subtle background terminal status lines
-	var bg_logs: Array = (
-		["> TROLL_MODE = ACTIF", "> RATIO = MAXIMUM", "> CHANCE_CLIC = 0 %"] if grok_troll else
-		(["> MODE = FULL CHEAT X2", "> CUMUL = 40-50 S", "> ANTI_CHEAT = ARME"] if pro else ["> MODE = OVERDRIVE", "> BOSS = 21 IA // 3 VIES", "> ANTI_CHEAT = ARME"])
-	)
-	g.global_alpha = 0.28
-	for i in range(bg_logs.size()):
-		gfx.draw_raw_text(gfx.tr_str(str(bg_logs[i])), 30.0, 184.0 + float(i * 9), "#ff6688" if grok_troll else "#6d88c8")
-	g.global_alpha = 1.0
-
 	# Avatar (Claude or Grok!) + Rage-bait speech bubble
 	var who_id: String = "grok" if grok_troll else "claude"
 	var who_info: Dictionary = CheatRegistry.ai_info(who_id)
@@ -185,7 +174,7 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, now: float) -> void:
 	gfx.frame(Rect2(ax, ay, 40.0, 40.0), who_col, "#101630")
 	gfx.img(who_id, ax + 4.0, ay + 4.0, 32.0)
 
-	gfx.frame(Rect2(82.0, 42.0, 286.0, 48.0), who_col, "#0f1530")
+	UI.panel(gfx, Rect2(82, 42, 286, 48), who_col)
 	gfx.draw_raw_text(str(who_info["name"]), 90.0, 48.0, who_col)
 	var shown_q: String = gfx.tr_str(quote).replace("{N}", player_name)
 	var q_lines: Array[String] = PongArenaRenderer._wrap_lines(gfx, shown_q, 270.0, 2)
@@ -200,4 +189,4 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, now: float) -> void:
 
 	# Footer hint
 	var foot: String = "GROK A PRIS LE CONTROLE  -  ECHAP : FUIR" if grok_troll else "CLIC OU ESPACE : LANCER  -  ECHAP : RETOUR"
-	gfx.mid(foot, 200.0, 224.0, "#ff7788" if grok_troll else "#8fa0d4")
+	UI.footer(gfx, foot, "#ff7788" if grok_troll else UI.TEXT, "")

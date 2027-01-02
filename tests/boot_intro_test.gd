@@ -15,7 +15,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	# 1. Standalone keyboard skip verification (including echo rejection).
+	# 1. Console BIOS boot is unskippable: keyboard inputs are swallowed cleanly without aborting.
 	for code in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 		var intro := INTRO.instantiate()
 		intro.intro_finished.connect(func(): completions += 1)
@@ -26,16 +26,14 @@ func _run() -> void:
 		var key := InputEventKey.new()
 		key.keycode = code
 		key.pressed = true
-		key.echo = true
-		root.push_input(key, true)
-		assert(intro.visible, "Key echo must not skip intro")
 		key.echo = false
 		root.push_input(key, true)
-		assert(not intro.visible and not intro.tick.playing, "Non-echo key must skip immediately")
+		assert(intro.visible, "Console boot must not skip on key press")
+		intro.queue_free()
 		await process_frame
-	assert(completions == 3, "Expected 3 keyboard skip completions")
+	assert(completions == 0, "No premature completions expected during unskippable console boot")
 
-	# 2. Real main.tscn integration + left-click skip handoff.
+	# 2. Real main.tscn integration: left click during boot is ignored; natural finish opens menu cleanly.
 	change_scene_to_file("res://scenes/main.tscn")
 	await scene_changed
 	var game := current_scene
@@ -45,6 +43,8 @@ func _run() -> void:
 	click.position = Vector2(228, 180)
 	click.pressed = true
 	root.push_input(click, true)
+	assert(game.boot != null and game.boot.visible, "Left click must not skip console boot")
+	game.boot._finish()
 	assert(game.boot == null and game.state == "start")
 	assert(game.renderer.menu_name_modal == (not game.save.name_known))
 
@@ -107,7 +107,7 @@ func _run() -> void:
 
 	# End of sequence (t > TOTAL_DURATION_SEC): arena live content revealed, intro finished & queued for deletion.
 	scene.timeline.custom_step((Cfg.TOTAL_DURATION_SEC + 0.10) - t_cur)
-	assert(completions == 4, "Expected timeline completion signal")
+	assert(completions == 1, "Expected single natural timeline completion signal")
 	assert(scene.is_queued_for_deletion(), "Intro must free itself cleanly on finish")
 	assert(not scene.tick.playing and not scene.clack.playing)
 

@@ -11,11 +11,6 @@ const Layout = preload("../renderer/menu_layout.gd")
 ## Pixel tolerance around menu buttons so near-edge clicks still register.
 const MENU_CLICK_TOLERANCE_PX: float = 4.0
 
-## Pause menu geometry matching `PongArenaRenderer._draw_pause` hitboxes.
-const PAUSE_ROW_TOP_Y_PX: float = 90.0
-const PAUSE_ROW_HEIGHT_PX: float = 20.0
-const PAUSE_PANEL_MIN_X_PX: float = 72.0
-const PAUSE_PANEL_MAX_X_PX: float = 328.0
 ## Countdown duration in seconds when resuming from an in-match pause.
 const PAUSE_RESUME_COUNTDOWN_SEC: float = 0.9
 
@@ -485,8 +480,8 @@ func trigger_pause_item(idx: int) -> void:
 func handle_pause_motion(gx: float, gy: float) -> void:
 	if game.pause_count > 0.0:
 		return
-	var idx: int = int(floor((gy - PAUSE_ROW_TOP_Y_PX) / PAUSE_ROW_HEIGHT_PX))
-	if idx != game.pause_at and gx >= PAUSE_PANEL_MIN_X_PX and gx <= PAUSE_PANEL_MAX_X_PX and idx >= 0 and idx < game.renderer.pause_items.size():
+	var idx: int = int(floor((gy - Layout.PAUSE_ROW_TOP_Y_PX) / Layout.PAUSE_ROW_HEIGHT_PX))
+	if idx != game.pause_at and gx >= Layout.PAUSE_PANEL_MIN_X_PX and gx <= Layout.PAUSE_PANEL_MAX_X_PX and idx >= 0 and idx < game.renderer.pause_items.size():
 		game.pause_at = idx
 		game.pause_sure = "" # only on another line: a trembling mouse used to cancel the confirmation, again and again
 		sync_pause_ui()
@@ -495,8 +490,8 @@ func handle_pause_motion(gx: float, gy: float) -> void:
 func handle_pause_click(gx: float, gy: float) -> void:
 	if game.pause_count > 0.0:
 		return
-	var idx: int = int(floor((gy - PAUSE_ROW_TOP_Y_PX) / PAUSE_ROW_HEIGHT_PX))
-	if gx >= PAUSE_PANEL_MIN_X_PX and gx <= PAUSE_PANEL_MAX_X_PX and idx >= 0 and idx < game.renderer.pause_items.size():
+	var idx: int = int(floor((gy - Layout.PAUSE_ROW_TOP_Y_PX) / Layout.PAUSE_ROW_HEIGHT_PX))
+	if gx >= Layout.PAUSE_PANEL_MIN_X_PX and gx <= Layout.PAUSE_PANEL_MAX_X_PX and idx >= 0 and idx < game.renderer.pause_items.size():
 		game.pause_at = idx
 		game.sounds.play("ui_click") # V3-C03: pause click
 		trigger_pause_item(idx)

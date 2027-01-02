@@ -1,5 +1,7 @@
 extends RefCounted
 
+const UI = preload("res://core/renderer/console_ui.gd")
+
 # Modular AI Lore page ("LORE IA") rendered inside ShopOverlay.
 # Why: keeps the 22-boss lore dataset loading, pixel-accurate text wrapping, and
 # silly-AI card rendering decoupled from ShopOverlay's economy and input routing.
@@ -13,43 +15,32 @@ const LORE_PATH: String = "res://assets/data/lore.json"
 const UNLOCK_MODE: String = "always"
 
 ## Card layout geometry (virtual 400x256 canvas, aligned on ArcadeGfx's 12..388 grid).
-const CARD_X_PX: float = ArcadeGfx.LEFT
-const CARD_W_PX: float = ArcadeGfx.RIGHT - ArcadeGfx.LEFT # 376.0 px
-const CARD_PAD_X_PX: float = 6.0
-const CARD_PAD_Y_PX: float = 5.0
-const CARD_GAP_PX: float = 6.0
-const CARD_INNER_W_PX: float = CARD_W_PX - CARD_PAD_X_PX * 2.0 # 364.0 px
-const ICON_SIZE_PX: float = 18.0
-const HEADER_HEIGHT_PX: float = 21.0
-const BANNER_HEIGHT_PX: float = 22.0
-
-## Typography scales and vertical line pitches (pixel font is 5 px tall at scale 1.0).
-const TITLE_SCALE: float = 1.2
-const BODY_SCALE: float = 1.0
-const LINE_HEIGHT_PX: float = 7.0
-const SECTION_GAP_PX: float = 2.0
-
-## Viewport clip limits between ShopOverlay's top nav bar (y=29) and bottom footer (y=242).
-const CLIP_TOP_Y_PX: float = 29.0
-const CLIP_BOTTOM_Y_PX: float = 242.0
-const SCROLL_BOTTOM_PAD_PX: float = 240.0
-
-## High-contrast arcade palette (>= 4.5:1 contrast against CARD_BG #0b1028).
-const CARD_BG_COL: String = "#0b1028"
-const LOCKED_BG_COL: String = "#090d1f"
-const LOCKED_BORDER_COL: String = "#25305c"
-const LOCKED_TEXT_COL: String = "#8b97c9"
-const HEADER_NAME_COL: String = "#ffffff"
-const JOKE_COL: String = "#ffe45c"
-const WEAKNESS_COL: String = "#ff6fbb"
-const FACT_COL: String = "#d6f8ff"
-const CHEAT_COL: String = "#9de6ff"
-const QUOTE_COL: String = "#3dffb0"
-const SOURCE_COL: String = "#8b9ad0"
-const BEATEN_COL: String = "#3dffb0"
-const TAG_BG_COL: String = "#171f46"
-const BANNER_BG_COL: String = "#11183c"
-const BANNER_BORDER_COL: String = "#ffe45c"
+const CARD_X_PX := 106.0
+const CARD_W_PX := ArcadeGfx.RIGHT - CARD_X_PX
+const CARD_PAD_X_PX := 10.0
+const CARD_PAD_Y_PX := 6.0
+const CARD_INNER_W_PX := CARD_W_PX - CARD_PAD_X_PX * 2
+const ICON_SIZE_PX := 26.0
+const HEADER_HEIGHT_PX := 32.0
+const CARD_TOP := 36
+const CARD_STEP := 205
+const CARD_HEIGHT := 199
+const TITLE_SCALE := 1.5
+const BODY_SCALE := 1.0
+const LINE_HEIGHT_PX := 7.0
+const SECTION_GAP_PX := 5.0
+const HEADER_NAME_COL := "#ffffff"
+const BEATEN_COL := UI.MINT
+const CARD_BG_COL := UI.GLASS
+const LOCKED_BG_COL := UI.GLASS
+const LOCKED_BORDER_COL := UI.LINE
+const LOCKED_TEXT_COL := UI.MUTED
+const JOKE_COL := UI.GOLD
+const WEAKNESS_COL := "#ff86c1"
+const FACT_COL := "#d6f8ff"
+const CHEAT_COL := "#9de6ff"
+const QUOTE_COL := UI.MINT
+const SOURCE_COL := "#a3b2db"
 
 static var _entries: Array[Dictionary] = []
 
@@ -192,8 +183,9 @@ static func build_card(gfx: ArcadeGfx, entry: Dictionary, idx: int, total: int, 
 		rows.append({"k": "blague", "t": joke_lines[j], "c": JOKE_COL, "s": BODY_SCALE, "h": LINE_HEIGHT_PX + (SECTION_GAP_PX if j == joke_lines.size() - 1 else 0.0)})
 
 	# 2. Silly weakness line.
-	var weak_lbl: String = "WEAKNESS: " if english else "POINT FAIBLE : "
-	var weak_lines: Array[String] = wrap_text(gfx, weak_lbl + field(entry, "faiblesse", english), CARD_INNER_W_PX, BODY_SCALE)
+	var weak_lbl: String = "WEAKNESS" if english else "POINT FAIBLE"
+	rows.append({"k": "badge", "t": weak_lbl, "c": WEAKNESS_COL, "s": BODY_SCALE, "h": 10.0})
+	var weak_lines: Array[String] = wrap_text(gfx, field(entry, "faiblesse", english), CARD_INNER_W_PX, BODY_SCALE)
 	for j in range(weak_lines.size()):
 		rows.append({"k": "faiblesse", "t": weak_lines[j], "c": WEAKNESS_COL, "s": BODY_SCALE, "h": LINE_HEIGHT_PX + (SECTION_GAP_PX if j == weak_lines.size() - 1 else 0.0)})
 
@@ -206,13 +198,15 @@ static func build_card(gfx: ArcadeGfx, entry: Dictionary, idx: int, total: int, 
 		rows.append({"k": "quote", "t": quote_lines[j], "c": QUOTE_COL, "s": BODY_SCALE, "h": LINE_HEIGHT_PX + (SECTION_GAP_PX if j == quote_lines.size() - 1 else 0.0)})
 
 	# 4. Real-world AI fact + how it connects to the Pong cheat.
-	var fact_lbl: String = "REAL FACT: " if english else "VRAI FAIT : "
-	var fact_lines: Array[String] = wrap_text(gfx, fact_lbl + field(entry, "fait", english), CARD_INNER_W_PX, BODY_SCALE)
+	var fact_lbl: String = "REAL FACT" if english else "VRAI FAIT"
+	rows.append({"k": "badge", "t": fact_lbl, "c": FACT_COL, "s": BODY_SCALE, "h": 10.0})
+	var fact_lines: Array[String] = wrap_text(gfx, field(entry, "fait", english), CARD_INNER_W_PX, BODY_SCALE)
 	for j in range(fact_lines.size()):
 		rows.append({"k": "fait", "t": fact_lines[j], "c": FACT_COL, "s": BODY_SCALE, "h": LINE_HEIGHT_PX + (SECTION_GAP_PX if j == fact_lines.size() - 1 else 0.0)})
 
-	var cheat_lbl: String = "THE CHEAT: " if english else "SA TRICHE : "
-	var cheat_lines: Array[String] = wrap_text(gfx, cheat_lbl + field(entry, "triche", english), CARD_INNER_W_PX, BODY_SCALE)
+	var cheat_lbl: String = "THE CHEAT" if english else "SA TRICHE"
+	rows.append({"k": "badge", "t": cheat_lbl, "c": CHEAT_COL, "s": BODY_SCALE, "h": 10.0})
+	var cheat_lines: Array[String] = wrap_text(gfx, field(entry, "triche", english), CARD_INNER_W_PX, BODY_SCALE)
 	for j in range(cheat_lines.size()):
 		rows.append({"k": "triche", "t": cheat_lines[j], "c": CHEAT_COL, "s": BODY_SCALE, "h": LINE_HEIGHT_PX + (SECTION_GAP_PX if j == cheat_lines.size() - 1 else 0.0)})
 
@@ -237,77 +231,57 @@ static func build_card(gfx: ArcadeGfx, entry: Dictionary, idx: int, total: int, 
 		"rows": rows,
 	}
 
-## Draws the scrollable AI Lore page and returns the computed scroll_max in pixels.
+# Fixed pitch keeps the selected boss in place when a longer quote replaces a short one.
 static func draw(shop: RefCounted, gfx: ArcadeGfx, save: SaveData) -> float:
-	var english: bool = gfx.locale != null and gfx.locale.english
-	var list: Array[Dictionary] = entries()
-	var y: float = ArcadeGfx.PAGE - shop.scroll_y
+	var english := gfx.locale != null and gfx.locale.english
+	var list := entries()
+	var active := roundi(shop.visible_y / CARD_STEP)
+	for i in list.size():
+		var entry := list[i]
+		var id: String = entry.id
+		var unlocked := is_unlocked(id, save, UNLOCK_MODE)
+		var beaten := is_beaten(id, save)
+		var rail := Rect2(12, CARD_TOP + i * 9, 88, 8)
+		UI.row(gfx, rail, UI.VIOLET, i == active)
+		gfx.draw_text("%02d" % (i + 1), 18, rail.position.y + 2, UI.MINT if beaten else UI.MUTED)
+		gfx.draw_raw_text(sanitize_arcade(entry.nom) if unlocked else "???", 31, rail.position.y + 2, "#ffffff" if active == i else UI.TEXT)
+		shop._add_zone(12, rail.position.y, 88, 8, "lore_jump", i * CARD_STEP)
+		var y: float = CARD_TOP + i * CARD_STEP - shop.visible_y
+		if y + CARD_HEIGHT <= UI.CONTENT or y >= UI.FOOT:
+			continue
+		var card := build_card(gfx, entry, i, list.size(), unlocked, beaten, english, shop.lore_quotes.get(id, 0))
+		var box := Rect2(CARD_X_PX, y, CARD_W_PX, CARD_HEIGHT)
+		UI.panel(gfx, box, card.accent)
+		if card.locked:
+			gfx.mid(card.rows[0].t, box.get_center().x, y + 96, LOCKED_TEXT_COL)
+			continue
+		_draw_dossier(gfx, card, y)
+		var visible := box.intersection(Rect2(12, UI.CONTENT, 376, UI.FOOT - UI.CONTENT))
+		shop._add_zone(CARD_X_PX, visible.position.y, CARD_W_PX, visible.size.y, "lore_quote", id)
+	return maxf(0, (list.size() - 1) * CARD_STEP)
 
-	# Humorous intro banner at the top of the scroll list.
-	if y + BANNER_HEIGHT_PX >= CLIP_TOP_Y_PX and y <= CLIP_BOTTOM_Y_PX:
-		var brect := Rect2(CARD_X_PX, y, CARD_W_PX, BANNER_HEIGHT_PX)
-		gfx.frame(brect, BANNER_BORDER_COL, BANNER_BG_COL)
-		var b_title: String = "TOP SECRET FILES (NOT REALLY) - 22 CHEATING AIS" if english else "DOSSIERS ULTRA-SECRETS (PAS VRAIMENT) - 22 IA TRICHEUSES"
-		var b_sub: String = "ALL TRUE... EXCEPT THE DUMB PARTS. CLICK A BOSS FOR A NEW QUOTE!" if english else "TOUT EST VRAI... SAUF LE BETE. CLIQUE UN BOSS POUR UNE AUTRE VANNE !"
-		gfx.draw_raw_text(b_title, 200.0 - gfx.raw_text_width(b_title, BODY_SCALE) * 0.5, y + 4.0, BANNER_BORDER_COL, BODY_SCALE)
-		gfx.draw_raw_text(b_sub, 200.0 - gfx.raw_text_width(b_sub, BODY_SCALE) * 0.5, y + 13.0, FACT_COL, BODY_SCALE)
-	y += BANNER_HEIGHT_PX + CARD_GAP_PX
-
-	for i in range(list.size()):
-		var entry: Dictionary = list[i]
-		var id: String = str(entry.get("id", ""))
-		var unlocked: bool = is_unlocked(id, save, UNLOCK_MODE)
-		var beaten: bool = is_beaten(id, save)
-		var q_idx: int = int(shop.lore_quotes.get(id, 0))
-		var card: Dictionary = build_card(gfx, entry, i, list.size(), unlocked, beaten, english, q_idx)
-		var card_h: float = float(card["h"])
-
-		if y + card_h >= CLIP_TOP_Y_PX and y <= CLIP_BOTTOM_Y_PX:
-			if bool(card["locked"]):
-				gfx.frame(Rect2(CARD_X_PX, y, CARD_W_PX, card_h), LOCKED_BORDER_COL, LOCKED_BG_COL)
-				var lrow: Dictionary = card["rows"][0]
-				gfx.draw_raw_text(str(lrow["t"]), CARD_X_PX + CARD_PAD_X_PX, y + CARD_PAD_Y_PX + 1.0, str(lrow["c"]), float(lrow["s"]))
-			else:
-				var accent: String = str(card["accent"])
-				gfx.frame(Rect2(CARD_X_PX, y, CARD_W_PX, card_h), accent, CARD_BG_COL)
-				# Top signature stripe makes each AI boss immediately recognizable while scrolling.
-				gfx.rect(CARD_X_PX + 1.0, y + 1.0, CARD_W_PX - 2.0, 2.0, accent)
-
-				# Boss portrait in a crisp mini-frame on the top left.
-				var ix: float = CARD_X_PX + CARD_PAD_X_PX
-				var iy: float = y + CARD_PAD_Y_PX + 1.0
-				gfx.frame(Rect2(ix - 1.0, iy - 1.0, ICON_SIZE_PX + 2.0, ICON_SIZE_PX + 2.0), accent, "#060918")
-				gfx.img(id, ix, iy, ICON_SIZE_PX)
-
-				# Boss index + name + company next to the portrait.
-				var hx: float = ix + ICON_SIZE_PX + 6.0
-				gfx.draw_raw_text(str(card["head"]), hx, iy + 1.0, HEADER_NAME_COL, TITLE_SCALE)
-				gfx.draw_raw_text(str(card["sub"]), hx, iy + 11.0, accent, BODY_SCALE)
-
-				# Right-aligned goofy tag pill + optional BEATEN badge.
-				var tag_txt: String = str(card["tag"])
-				var tag_w: float = gfx.raw_text_width(tag_txt, BODY_SCALE) + 6.0
-				var tag_x: float = CARD_X_PX + CARD_W_PX - CARD_PAD_X_PX - tag_w
-				gfx.frame(Rect2(tag_x, iy, tag_w, 9.0), accent, TAG_BG_COL)
-				gfx.draw_raw_text(tag_txt, tag_x + 3.0, iy + 2.0, JOKE_COL, BODY_SCALE)
-				if beaten:
-					var b_lbl: String = "BEATEN" if english else "VAINCU"
-					gfx.draw_raw_text(b_lbl, CARD_X_PX + CARD_W_PX - CARD_PAD_X_PX - gfx.raw_text_width(b_lbl, BODY_SCALE), iy + 11.0, BEATEN_COL, BODY_SCALE)
-
-				# Subtle divider separating header and dossier body.
-				var ry: float = y + CARD_PAD_Y_PX + HEADER_HEIGHT_PX
-				gfx.rect(CARD_X_PX + CARD_PAD_X_PX, ry - 1.0, CARD_INNER_W_PX, 1.0, "#1c2654")
-				ry += 2.0
-				for row in card["rows"]:
-					gfx.draw_raw_text(str(row["t"]), CARD_X_PX + CARD_PAD_X_PX, ry, str(row["c"]), float(row["s"]))
-					ry += float(row["h"])
-
-				# Clip the clickable card zone strictly to the visible viewport so header/footer clicks never leak through.
-				var vis_top: float = maxf(y, CLIP_TOP_Y_PX)
-				var vis_bot: float = minf(y + card_h, CLIP_BOTTOM_Y_PX)
-				if vis_bot > vis_top:
-					shop._add_zone(CARD_X_PX, vis_top, CARD_W_PX, vis_bot - vis_top, "lore_quote", id)
-
-		y += card_h + CARD_GAP_PX
-
-	return maxf(0.0, y + shop.scroll_y - SCROLL_BOTTOM_PAD_PX)
+static func _draw_dossier(gfx: ArcadeGfx, card: Dictionary, y: float) -> void:
+	var x := CARD_X_PX + CARD_PAD_X_PX
+	var top := y + CARD_PAD_Y_PX
+	var hx := x + ICON_SIZE_PX + 6
+	gfx.img(card.id, x, top, ICON_SIZE_PX)
+	gfx.draw_raw_text(card.head, hx, top + 3, HEADER_NAME_COL, TITLE_SCALE)
+	gfx.draw_raw_text(card.sub, hx, top + 17, card.accent)
+	var tag_x := x + CARD_INNER_W_PX - gfx.raw_text_width(card.tag)
+	gfx.draw_raw_text(card.tag, tag_x, top + 4, JOKE_COL)
+	if card.beaten:
+		UI.button(gfx, Rect2(334, top + 14, 44, 10), "VAINCU", BEATEN_COL, true)
+	var ry := top + HEADER_HEIGHT_PX
+	gfx.rect(x, ry - 4, CARD_INNER_W_PX, 1, UI.LINE)
+	gfx.right("CLIC   AUTRE CITATION", 378, y + CARD_HEIGHT - 13, UI.MINT)
+	for row in card.rows:
+		if row.k == "badge":
+			var width := gfx.raw_text_width(row.t) + 6
+			gfx.rect(x, ry - 1, width, 8, row.c)
+			gfx.draw_raw_text(row.t, x + 3, ry + 1, UI.NAVY)
+		else:
+			if row.k == "quote":
+				gfx.rect(x - 4, ry - 2, CARD_INNER_W_PX + 8, LINE_HEIGHT_PX + 2, "#113345")
+				gfx.rect(x - 5, ry - 2, 2, LINE_HEIGHT_PX + 2, UI.MINT)
+			gfx.draw_raw_text(row.t, x, ry, row.c)
+		ry += row.h

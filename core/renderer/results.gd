@@ -1,5 +1,7 @@
 extends RefCounted
 
+const UI = preload("res://core/renderer/console_ui.gd")
+
 const Outcome = preload("../fight/round_outcome.gd")
 const FADE_PER_SEC: float = 0.9
 const RESULT_MIN_SEC: float = 1.2
@@ -88,18 +90,26 @@ static func draw_ladder(view: PongArenaRenderer, y: float) -> void:
 				view.gfx.rect(x + float(q), y + float(q), 2.0, 1.0, ArcadeGfx.P["ok"])
 				view.gfx.rect(x + 13.0 - float(q), y + float(q), 2.0, 1.0, ArcadeGfx.P["ok"])
 
+# A fully expanded run includes two paid bosses. The entrance uses the original full width.
+static func _result_ladder(view: PongArenaRenderer, y: float) -> void:
+	var scale := minf(1, 360.0 / maxi(1, view.fight.order_ids.size() * 18))
+	view.canvas.save()
+	view.canvas.translateXY(200, y)
+	view.canvas.scaleXY(scale, scale)
+	view.canvas.translateXY(-200, -y)
+	view._draw_ladder(y)
+	view.canvas.restore()
+
 static func draw_verdict(view: PongArenaRenderer, t: String, c: String, k: float) -> void:
-	var g: Canvas2D = view.canvas
-	g.global_alpha = 0.86 * k
-	view.gfx.rect(0.0, 46.0, ArcadeGfx.W, 200.0, "#030308")
-	g.global_alpha = k
-	for i in range(14):
-		g.global_alpha = k * 0.07 * float(14 - i) / 14.0
-		view.gfx.rect(0.0, 118.0 - float(i) * 2.0, ArcadeGfx.W, 2.0, c)
-		view.gfx.rect(0.0, 120.0 + float(i) * 2.0, ArcadeGfx.W, 2.0, c)
-	g.global_alpha = k
-	view.gfx.mid(t, 200.0, 109.0, c, 5.0, "#000000")
-	g.global_alpha = 1.0
+	var gfx := view.gfx
+	UI.backdrop(gfx, 0.93 * k)
+	view.canvas.global_alpha = k
+	UI.panel(gfx, Rect2(12, 45, 376, 179), c)
+	UI.Icons.draw(view.canvas, "over" if view.fight.falling else "wins", Vector2(200, 76), 3)
+	var size := minf(5, 350 / maxf(1, gfx.text_width(t)))
+	gfx.mid(t, 200, 109, c, size, UI.NAVY)
+	UI.horizon(gfx, 139)
+	view.canvas.global_alpha = 1.0
 
 # ---------- Death screen (V2-B03): cause of the last PV, almost summary, rematch prompt ----------
 
@@ -219,7 +229,7 @@ static func draw_death_screen(view: PongArenaRenderer) -> void:
 	if not prompt.is_empty():
 		view.gfx.mid(prompt, 200.0, PongArenaRenderer.DEATH_PROMPT_Y, PongArenaRenderer.DEATH_PROMPT_COL, PongArenaRenderer.DEATH_PROMPT_SCALE, "#000000")
 	view.gfx.mid(death_meta_line(view), 200.0, PongArenaRenderer.DEATH_META_Y, PongArenaRenderer.DEATH_META_COL, PongArenaRenderer.DEATH_META_SCALE)
-	view._draw_ladder(PongArenaRenderer.DEATH_LADDER_Y)
+	_result_ladder(view, PongArenaRenderer.DEATH_LADDER_Y)
 
 static func draw_extra_fail_menu(view: PongArenaRenderer) -> void:
 	var g: Canvas2D = view.canvas
@@ -415,15 +425,11 @@ static func _draw_extra_loss(view: PongArenaRenderer, g: Canvas2D, k: float) -> 
 static func draw_overdrive_gameover(view: PongArenaRenderer, ai_name: String, ai_col: String) -> void:
 	var g: Canvas2D = view.canvas
 	var k: float = _result_alpha(view.fight.end_t)
-	g.global_alpha = 0.88 * k
-	view.gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.WW, ArcadeGfx.H, "#09030a")
+	UI.backdrop(view.gfx)
 	g.global_alpha = k
-	MapSelect._lean(g, 24.0, 26.0, 352.0, 206.0, "#150713", 10.0)
-	MapSelect._lean(g, 24.0, 26.0, 352.0, 3.0, "#ff2f4f", 10.0)
-	MapSelect._lean(g, 24.0, 229.0, 352.0, 3.0, ai_col, 10.0)
-	view.gfx.rect(32.0, 36.0, 3.0, 28.0, ai_col)
-
-	view.gfx.draw_text("GAME OVER", 44.0, 36.0, "#ff2f4f", 3.0)
+	UI.panel(view.gfx, Rect2(12, 24, 376, 208), UI.PINK)
+	UI.Icons.draw(g, "over", Vector2(52, 45), 1.5)
+	view.gfx.draw_text("GAME OVER", 72, 38, UI.PINK, 3)
 	var mode_lbl: String = "REFONTES" if view.fight.refit != null else "MODE TEST" if view.fight.beta else ("OVERDRIVE FULL CHEAT" if view.fight.pro else "OVERDRIVE")
 	view.gfx.right(mode_lbl, 358.0, 42.0, ArcadeGfx.P["sun"] if view.fight.pro else ai_col, 1.3)
 
@@ -444,7 +450,7 @@ static func draw_overdrive_gameover(view: PongArenaRenderer, ai_name: String, ai
 
 	# Boss roast bubble (5 custom roasts per AI!)
 	view.gfx.draw_text(ai_name, 122.0, 74.0, ai_col, 1.5)
-	view.gfx.frame(Rect2(120.0, 90.0, 242.0, 42.0), ai_col, "#1e0a1a")
+	UI.panel(view.gfx, Rect2(120, 90, 242, 42), ai_col)
 	var q_lines: Array[String] = PongArenaRenderer._wrap_lines(view.gfx, "\"" + view.fight.last_quote + "\"", 226.0, 2)
 	for li in range(q_lines.size()):
 		view.gfx.draw_raw_text(q_lines[li], 128.0, 99.0 + float(li) * 14.0, "#ffffff")
@@ -455,17 +461,17 @@ static func draw_overdrive_gameover(view: PongArenaRenderer, ai_name: String, ai
 	var tricks_go: int = int(view.fight.death_summary().get("tricks_survived", 0))
 	view.gfx.draw_text("BOSS %d / %d  -  PV BOSS : %d  -  MORT N %d" % [view.fight.boss_round + 1, view.fight.order_ids.size(), boss_hp_left, view.fight.deaths], 122.0, 138.0, ArcadeGfx.P["text"])
 	view.gfx.draw_text("CAUSE : %s  -  1 PV" % death_cause_label(view, is_en_go), 122.0, 150.0, PongArenaRenderer.DEATH_CAUSE_COL)
-	view._draw_ladder(164.0)
+	_result_ladder(view, 164.0)
 	var tricks_lbl: String = ("TU AS SURVECU A %d TRICHE (RECORD : %d)" if tricks_go == 1 else "TU AS SURVECU A %d TRICHES (RECORD : %d)") % [tricks_go, death_record_tricks(view)]
 	view.gfx.mid(tricks_lbl, 200.0, 184.0, PongArenaRenderer.DEATH_LINE_COL)
 
 	var eboxes: Dictionary = view.end_boxes()
 	if eboxes.has("retry"):
-		view.gfx.button(eboxes["retry"], "REJOUER", "#3dffb0", view.end_hot == "retry", 1.3, "#0b2e22")
+		UI.button(view.gfx, eboxes["retry"], "REJOUER", "#3dffb0", view.end_hot == "retry", 1.3)
 	if eboxes.has("other_map"):
-		view.gfx.button(eboxes["other_map"], "AUTRE MAP", "#ff66ab", view.end_hot == "other_map", 1.3, "#2b0d24")
+		UI.button(view.gfx, eboxes["other_map"], "AUTRE MAP", "#ff66ab", view.end_hot == "other_map", 1.3)
 	if eboxes.has("menu"):
-		view.gfx.button(eboxes["menu"], "MENU", "#ff5263", view.end_hot == "menu", 1.3, "#2b0c15")
+		UI.button(view.gfx, eboxes["menu"], "MENU", "#ff5263", view.end_hot == "menu", 1.3)
 	g.global_alpha = 1.0
 
 static func draw_normal(view: PongArenaRenderer, ai_name: String, ai_col: String) -> void:
@@ -492,13 +498,29 @@ static func draw_normal(view: PongArenaRenderer, ai_name: String, ai_col: String
 	if view.fight.over:
 		var won_n: bool = view.fight.outcome == "win"
 		var sub_n: String = "ESPACE : MESSAGES SECRETS DEBLOQUES !" if (view.fight.save_data != null and view.fight.save_data.waiting_overdrive()) else ("ESPACE : ENCORE UN  -  NIVEAU %d : %s" % [view.fight.level_idx + 1, view.fight.level_name])
-		view.gfx.banner("TU GAGNES !" if won_n else (ai_name + " GAGNE !"), sub_n, ArcadeGfx.P["ok"] if won_n else ai_col)
-		var lw: float = view.gfx.text_width(view.fight.last_quote) + 40.0
-		view.gfx.rect(200.0 - lw * 0.5, 164.0, lw, 28.0, ArcadeGfx.P["text"])
-		view.gfx.rect(202.0 - lw * 0.5, 166.0, 24.0, 24.0, ArcadeGfx.P["bg"])
-		view.gfx.img(view.fight.ai_id, 204.0 - lw * 0.5, 168.0, 20.0)
-		view.gfx.draw_text(view.fight.last_quote, 230.0 - lw * 0.5, 176.0, ArcadeGfx.P["dark"])
-		view.gfx.plate(view.fight.nix_quote, ArcadeGfx.W * 0.5, 206.0, ArcadeGfx.P["ok"] if won_n else ArcadeGfx.N["mg"])
+		var gfx := view.gfx
+		var tint := UI.MINT if won_n else UI.PINK
+		UI.backdrop(gfx, 0.9)
+		UI.header(gfx, "play", "PONG", tint)
+		gfx.right(view.fight.level_name, 388, 6, view.fight.level_col)
+		UI.panel(gfx, Rect2(36, 34, 328, 184), tint)
+		var title := "TU GAGNES !" if won_n else ai_name + gfx.tr_str(" GAGNE !")
+		gfx.mid(title, 200, 52, tint, minf(4, 300 / gfx.text_width(title)))
+		gfx.img(view.game.save.equipped_face, 77, 89, 42)
+		gfx.img(view.fight.ai_id, 281, 89, 42)
+		gfx.mid("%d - %d" % [view.fight.score[0], view.fight.score[1]], 200, 100, "#ffffff", 4)
+		gfx.draw_raw_text(view.player_name, 98 - gfx.raw_text_width(view.player_name) * 0.5, 137, UI.CYAN)
+		gfx.mid(ai_name, 302, 137, ai_col)
+		gfx.rect(50, 153, 300, 1, UI.LINE)
+		_quote(gfx, view.fight.last_quote, 165, ai_col)
+		_quote(gfx, view.fight.nix_quote, 191, UI.TEXT)
+		UI.footer(gfx, sub_n, UI.TEXT, "ECHAP   MENU")
+
+static func _quote(gfx: ArcadeGfx, text: String, y: float, col: String) -> void:
+	var lines := wrap_lines(gfx, gfx.tr_str(text), 300, 3)
+	for line in lines:
+		gfx.draw_raw_text(line, 200 - gfx.raw_text_width(line) * 0.5, y, col)
+		y += 8
 
 static func draw_outcome(view: PongArenaRenderer, ai_name: String, ai_col: String) -> void:
 	# End / Fallen / Revival / KO-Next screens (overdrive.js:311-315)
@@ -512,25 +534,26 @@ static func draw_outcome(view: PongArenaRenderer, ai_name: String, ai_col: Strin
 		if k >= 1.0:
 			view._draw_death_screen()
 	elif view.fight.rising and view.fight.pause_left < 1.7:
-		view.gfx.rect(0.0, 46.0, ArcadeGfx.W, 200.0, "#1a0206")
+		UI.backdrop(view.gfx)
+		UI.panel(view.gfx, Rect2(12, 44, 376, 185), UI.PINK)
 		var z: float = float(5 + int(floor(fposmod(view.now * 9.0, 2.0))))
 		view.gfx.mid("HAHAHA", 200.0 + float(view.fx_rng.next_int(5) - 2), 66.0 + float(view.fx_rng.next_int(3)), "#ff2f4f", z, "#000000")
 		view.gfx.mid("CHEH !", 200.0 + float(view.fx_rng.next_int(5) - 2), 112.0 + float(view.fx_rng.next_int(3)), "#ffffff", z + 1.0, "#000000")
 		view.gfx.img(view.fight.ai_id, 180.0 + float(view.fx_rng.next_int(5) - 2), 158.0 + absf(sin(view.now * 16.0)) * -7.0, 40.0)
-		view.gfx.mid(ai_name + " A RELANCE SA SESSION", 200.0, 210.0, ArcadeGfx.P["sun"])
+		view.gfx.mid(ai_name + view.gfx.tr_str(" A RELANCE SA SESSION"), 200.0, 210.0, ArcadeGfx.P["sun"])
 	elif (view.fight.ko_next or view.fight.rising) and view.fight.pause_left > 0.0: # Intentional (owner): a boss about to get up shows the same victory first
 		view._draw_verdict("IA VAINCUE", ArcadeGfx.P["sun"], clampf((Outcome.KNOCKOUT_SEC - view.fight.pause_left) * 1.6, 0.0, 1.0))
-		view.gfx.mid(ai_name + " : \"" + view.fight.last_quote + "\"", 200.0, 150.0, ArcadeGfx.P["text"])
+		_quote(view.gfx, ai_name + " : \"" + view.fight.last_quote + "\"", 145, UI.TEXT)
 		if view.fight.ko_next:
-			view._draw_ladder(172.0)
+			_result_ladder(view, 176.0)
 		if view.fight.ko_next and view.fight.stage_saved_banner > 0 and not view.fight.pro:
 			view.gfx.plate("PALIER %d SAUVE  -  %d VIES" % [view.fight.stage_saved_banner, OverdriveFight.LIVES], 200.0, 204.0, ArcadeGfx.P["ok"])
 	elif view.fight.outcome == "win":
 		var k: float = _result_alpha(view.fight.end_t)
 		var win_title: String = ("FULL CHEAT VAINCU" if view.fight.pro else "ANTI-CHEAT VAINCU") if view.fight.run_mode else "IA VAINCUE"
 		view._draw_verdict(win_title, ArcadeGfx.P["sun"], k)
-		view.gfx.mid(ai_name + " : \"" + view.fight.last_quote + "\"", 200.0, 150.0, ArcadeGfx.P["text"])
-		view._draw_ladder(172.0)
+		_quote(view.gfx, ai_name + " : \"" + view.fight.last_quote + "\"", 145, UI.TEXT)
+		_result_ladder(view, 176.0)
+		UI.footer(view.gfx, "ESPACE   CONTINUER", UI.TEXT, "ECHAP   MENU")
 	elif view.fight.outcome == "lose":
-		# Keep the v1.3.0 Overdrive Game Over card (mocking boss roast + clickable end_boxes buttons), enriched with death cause & tricks record.
 		view._draw_overdrive_gameover(ai_name, ai_col)

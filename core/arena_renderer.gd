@@ -740,7 +740,7 @@ func render_frame() -> void:
 	elif game.maps.veil > 0.0 and not game.result.open:
 		game.maps.draw_picture(canvas, gfx, MapSelect._ease(game.maps.veil))
 	if game.shop != null and game.shop.open:
-		game.shop.draw(hud_gfx, hud_canvas, barres, game.save, game.trophies, now, fight)
+		game.shop.draw(hud_gfx, hud_canvas, barres, game.save, game.trophies, now, fight, lamp)
 	if game.trophies != null and not on_stage():
 		# Keep notifications away from the top controls and the shop tabs.
 		var toast_y := 210.0 if game.shop != null and game.shop.open else 4.0

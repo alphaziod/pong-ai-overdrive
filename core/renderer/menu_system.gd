@@ -1,5 +1,7 @@
 extends RefCounted
 
+const UI = preload("res://core/renderer/console_ui.gd")
+
 const Layout = preload("menu_layout.gd")
 const Icons = preload("menu_icons.gd")
 
@@ -28,9 +30,7 @@ static func draw(view: PongArenaRenderer, boxes: Dictionary, reveal: float) -> v
 	var shade := Color(0.08, 0.63, 1.0, 0.22 + 0.14 * sin(view.now * 2.4))
 	gfx.nick_draw(name, profile.position.x + 24, 14 - 2.5 * size, size, view.now, shade)
 	var coin_x := Layout.TOKENS.position.x + 8
-	gfx.stamp(coin_x, 14, 5, "#ffd23f")
-	gfx.stamp(coin_x, 14, 3, "#e07c20")
-	gfx.rect(coin_x - 1, 12, 2, 5, "#fff29e")
+	UI.coin(gfx, coin_x, 14)
 	var coins := str(view.menu_coins)
 	gfx.draw_text(coins, coin_x + 10, 6, "#ffd23f", minf(1.5, 46.0 / gfx.raw_text_width(coins)))
 	gfx.draw_text("TOKENS", coin_x + 10, 16, "#c8ac72")

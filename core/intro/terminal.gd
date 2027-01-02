@@ -71,18 +71,26 @@ func stream(time_sec: float) -> bool:
 	return before_total != after_total
 
 func _draw() -> void:
-	# Hard pixel drop shadow + crisp neon frame matching the game's arcade UI boxes.
-	draw_rect(Rect2(8, 8, 536, 236), Color("070618"))
+	# Retro parody console BIOS boot card ("SLOPBOX OS // VIBE-CODE 4.8") matching the dashboard DA.
+	draw_rect(Rect2(8, 8, 536, 236), Color("050614"))
 	draw_rect(Rect2(0, 0, 536, 236), COLOR_CYAN)
 	draw_rect(Rect2(4, 4, 528, 228), COLOR_BG)
-	draw_rect(Rect2(4, 4, 528, 36), COLOR_HEADER)
-	draw_rect(Rect2(4, 38, 528, 2), Color("2b4376"))
+	draw_rect(Rect2(4, 4, 528, 40), COLOR_HEADER)
+	# Rainbow console horizon strip under the BIOS header.
+	draw_rect(Rect2(4, 42, 176, 2), COLOR_CYAN)
+	draw_rect(Rect2(180, 42, 176, 2), Color("9a6bff"))
+	draw_rect(Rect2(356, 42, 176, 2), COLOR_PINK)
 	draw_rect(Rect2(4, 184, 528, 48), COLOR_ASIDE_BAR)
-	# Corner neon accent ticks.
-	draw_rect(Rect2(0, 0, 52, 4), COLOR_MINT)
-	draw_rect(Rect2(484, 232, 52, 4), COLOR_PINK)
+	# Sleek corner console accents.
+	draw_rect(Rect2(0, 0, 64, 4), COLOR_MINT)
+	draw_rect(Rect2(472, 232, 64, 4), COLOR_PINK)
 
 	var cursor_str: String = "_" if _cursor_on else " "
-	draw_string(typeface, Vector2(20, 30), "> CLAUDE CLI // " + status_label + cursor_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, COLOR_MINT)
-	for i in 3:
-		draw_rect(Rect2(472 + 18 * i, 16, 10, 10), [COLOR_MINT, COLOR_ORANGE, COLOR_PINK][i])
+	draw_string(typeface, Vector2(18, 32), "SLOPBOX OS // " + status_label + cursor_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, COLOR_MINT)
+	# Original arcade-console status glyphs (paddle, ball, AI chip, boost) — zero Sony IP.
+	draw_rect(Rect2(442, 14, 6, 18), COLOR_MINT)
+	draw_rect(Rect2(458, 18, 10, 10), COLOR_CYAN)
+	draw_rect(Rect2(478, 14, 14, 18), Color("ffd23f"), false, 2.0)
+	draw_rect(Rect2(483, 19, 4, 8), Color("ffd23f"))
+	draw_rect(Rect2(502, 14, 14, 18), COLOR_PINK)
+	draw_rect(Rect2(506, 18, 6, 10), COLOR_BG)

@@ -1,10 +1,13 @@
 class_name SettingsMenu
 extends RefCounted
 
+const UI = preload("res://core/renderer/console_ui.gd")
+
 # One settings screen, shared by the main menu and the pause.
 
 const TOP: float = 32.0
-const ROW: float = 12.0
+const RHYTHM_ROW := 12.0
+const ROW: float = 15.0
 const LEFT: float = 72.0 # inside ArcadeGfx.WINDOW
 const RIGHT: float = 328.0
 # The value sits here: a click on its left half lowers it, on its right half raises it.
@@ -136,46 +139,25 @@ func items(save: SaveData, fullscreen: bool, debug_all: bool = false) -> Array[D
 func row_at(gx: float, gy: float, count: int) -> int:
 	if gx < LEFT or gx > RIGHT:
 		return -1
-	var i: int = int(floor((gy - TOP) / ROW))
+	var i: int = int(floor((gy - TOP) / (RHYTHM_ROW if osu_page else ROW)))
 	return i if i >= 0 and i < count else -1
 
 func draw(gfx: ArcadeGfx, g: Canvas2D, save: SaveData, fullscreen: bool, now: float, debug_all: bool = false) -> void:
 	var list: Array[Dictionary] = items(save, fullscreen, debug_all)
 	if not list.is_empty():
 		at = clampi(at, 0, list.size() - 1)
-	var bottom: float = TOP + float(list.size()) * ROW
-	g.global_alpha = 0.0 if gfx.on_wall else 0.97
-	gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.W + ArcadeGfx.SIDE * 2.0, ArcadeGfx.H, "#05060f")
-	g.global_alpha = 1.0
-	gfx.frame(Rect2(LEFT - 8.0, 10.0, RIGHT - LEFT + 16.0, bottom - 4.0), ArcadeGfx.N["vi"], "#0a0f26")
-	gfx.rect(LEFT - 7.0, 11.0, RIGHT - LEFT + 14.0, 2.0, ArcadeGfx.N["cy"])
-	var title_s: String = "REPLAY CHATS" if chats else ("OSU!" if osu_page else ("COMMANDES" if controls else ("GRAPHISMES" if effects else "REGLAGES")))
-	gfx.mid(title_s, 200.0, 16.0, ArcadeGfx.N["cy"], 2.5, "#000000")
-	gfx.rect(LEFT, TOP - 3.0, RIGHT - LEFT, 1.0, "#26305f")
-	for i in range(list.size()):
-		var it: Dictionary = list[i]
-		var it_id: String = str(it["id"])
-		var y: float = TOP + float(i) * ROW
-		var on: bool = i == at
-		var is_back: bool = it_id.ends_with("back")
-		var col: String = ("#ff6fbb" if is_back else "#ffffff") if on else ("#c77dff" if is_back else "#a9b6e0")
-		if on:
-			gfx.rect(LEFT, y, RIGHT - LEFT, ROW - 2.0, "#2b163c" if is_back else "#231a56")
-			gfx.rect(LEFT, y, 2.0, ROW - 2.0, "#ff3fa4" if is_back else ArcadeGfx.N["mg"])
-			gfx.draw_text(">", LEFT + 5.0, y + 3.0, "#ff3fa4" if is_back else ArcadeGfx.N["mg"])
-		if str(it["value"]).is_empty():
-			gfx.mid(it["label"], 200.0, y + 3.0, col)
-			continue
-		gfx.draw_text(it["label"], LEFT + 13.0, y + 3.0, col)
-		var val_s: String = str(it["value"])
-		var val_col: String = ArcadeGfx.P["sun"] if on else ("#3dffb0" if val_s == "OUI" else ("#ff6b8a" if val_s == "NON" else ArcadeGfx.N["cy"]))
-		if bool(it.get("raw", false)):
-			gfx.draw_raw_text(val_s, VALUE_X - gfx.raw_text_width(val_s) * 0.5, y + 3.0, val_col)
-		else:
-			gfx.mid(val_s, VALUE_X, y + 3.0, val_col)
-		if it.has("adjust"):
-			gfx.draw_text("-", VALUE_X - 40.0, y + 3.0, ArcadeGfx.P["sun"] if on else col)
-			gfx.draw_text("+", VALUE_X + 36.0, y + 3.0, ArcadeGfx.P["sun"] if on else col)
+	var bottom := TOP + list.size() * (RHYTHM_ROW if osu_page else ROW)
+	if osu_page:
+		_draw_rhythm_page(gfx, g, list, bottom)
+	else:
+		var title := "REPLAY CHATS" if chats else ("COMMANDES" if controls else ("GRAPHISMES" if effects else "REGLAGES"))
+		UI.backdrop(gfx, 0.88)
+		UI.header(gfx, "settings", title, UI.CYAN)
+		gfx.right("%02d / %02d" % [at + 1, list.size()], 388, 7, UI.CYAN)
+		UI.panel(gfx, Rect2(64, TOP - 7, 272, bottom - TOP + 12), UI.CYAN)
+		for i in list.size():
+			_draw_row(gfx, list[i], TOP + i * ROW, i == at)
+		UI.footer(gfx, "HAUT/BAS   CHOISIR     GAUCHE/DROITE   REGLER     ENTREE   VALIDER")
 	gfx.mid("SOURIS : BOUGER  -  ESPACE OU CLIC : SMASH" if save.click_smash else "SOURIS : BOUGER  -  ESPACE : SMASH", 200.0, bottom + 10.0, "#7f8fc0")
 	var cur_item: Dictionary = list[at] if not list.is_empty() else {}
 	var cur_id: String = str(cur_item.get("id", ""))
@@ -190,7 +172,72 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, save: SaveData, fullscreen: bool, now: fl
 		gfx.mid("MODE 2 TOUCHES UNIQUEMENT (ZERO CONFLIT)", 200.0, bottom + 19.0, ArcadeGfx.N["cy"])
 	elif cur_id == "offset":
 		gfx.mid("AJUSTE LA SYNCHRO MUSIQUE / NOTES", 200.0, bottom + 19.0, ArcadeGfx.N["cy"])
+	elif not osu_page:
+		gfx.mid("M   SON     F   PLEIN ECRAN", 200, bottom + 19, UI.MUTED)
 	elif cur_item.has("adjust"):
 		gfx.mid("GAUCHE / DROITE : REGLER  -  ECHAP : RETOUR", 200.0, bottom + 19.0, ArcadeGfx.N["cy"])
 	else:
 		gfx.mid("ECHAP : RETOUR  -  M : SON  -  F : PLEIN ECRAN", 200.0, bottom + 19.0, "#7f8fc0")
+
+func _draw_row(gfx: ArcadeGfx, item: Dictionary, y: float, hot: bool) -> void:
+	var accent := UI.PINK if item.id.ends_with("back") else UI.CYAN
+	UI.row(gfx, Rect2(LEFT, y, RIGHT - LEFT, ROW - 2), accent, hot)
+	gfx.draw_text(item.label, LEFT + 10, y + 4, "#ffffff" if hot else UI.TEXT)
+	var value: String = item.value
+	if not item.get("raw", false) and value in ["OUI", "NON"]:
+		var enabled := value == "OUI"
+		var tint := UI.MINT if enabled else UI.MUTED
+		gfx.right(value, VALUE_X + 8, y + 4, tint)
+		gfx.rect(VALUE_X + 16, y + 2, 22, 9, tint)
+		gfx.rect(VALUE_X + (29 if enabled else 17), y + 3, 8, 7, UI.BAR)
+	elif item.has("adjust"):
+		if value.ends_with("%"):
+			for n in 10:
+				gfx.rect(VALUE_X - 37 + n * 5, y + 4, 4, 5, UI.CYAN if n * 10 < value.to_int() else UI.LINE)
+			gfx.right(value, VALUE_X + 38, y + 4, "#ffffff")
+		else:
+			gfx.mid(value, VALUE_X, y + 4, UI.CYAN)
+		gfx.draw_text("-", VALUE_X - 48, y + 4, UI.GOLD)
+		gfx.draw_text("+", VALUE_X + 44, y + 4, UI.GOLD)
+	else:
+		if item.get("raw", false) and item.id not in ["controls", "key_pong"]:
+			var scale := minf(1, 84.0 / maxf(1, gfx.raw_text_width(value)))
+			gfx.draw_raw_text(value, VALUE_X - gfx.raw_text_width(value, scale) * 0.5, y + 4, UI.CYAN, scale)
+		else:
+			gfx.mid(value, VALUE_X, y + 4, UI.CYAN)
+		gfx.draw_text(">", RIGHT - 11, y + 4, accent)
+
+# Rhythm settings retain their original presentation and hit pitch.
+func _draw_rhythm_page(gfx: ArcadeGfx, g: Canvas2D, list: Array[Dictionary], bottom: float) -> void:
+	g.global_alpha = 0.0 if gfx.on_wall else 0.97
+	gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.W + ArcadeGfx.SIDE * 2.0, ArcadeGfx.H, "#05060f")
+	g.global_alpha = 1.0
+	gfx.frame(Rect2(LEFT - 8.0, 10.0, RIGHT - LEFT + 16.0, bottom - 4.0), ArcadeGfx.N["vi"], "#0a0f26")
+	gfx.rect(LEFT - 7.0, 11.0, RIGHT - LEFT + 14.0, 2.0, ArcadeGfx.N["cy"])
+	var title_s := "OSU!"
+	gfx.mid(title_s, 200.0, 16.0, ArcadeGfx.N["cy"], 2.5, "#000000")
+	gfx.rect(LEFT, TOP - 3.0, RIGHT - LEFT, 1.0, "#26305f")
+	for i in range(list.size()):
+		var it: Dictionary = list[i]
+		var it_id: String = str(it["id"])
+		var y: float = TOP + float(i) * RHYTHM_ROW
+		var on: bool = i == at
+		var is_back: bool = it_id.ends_with("back")
+		var col: String = ("#ff6fbb" if is_back else "#ffffff") if on else ("#c77dff" if is_back else "#a9b6e0")
+		if on:
+			gfx.rect(LEFT, y, RIGHT - LEFT, 10.0, "#2b163c" if is_back else "#231a56")
+			gfx.rect(LEFT, y, 2.0, 10.0, "#ff3fa4" if is_back else ArcadeGfx.N["mg"])
+			gfx.draw_text(">", LEFT + 5.0, y + 3.0, "#ff3fa4" if is_back else ArcadeGfx.N["mg"])
+		if str(it["value"]).is_empty():
+			gfx.mid(it["label"], 200.0, y + 3.0, col)
+			continue
+		gfx.draw_text(it["label"], LEFT + 13.0, y + 3.0, col)
+		var val_s: String = str(it["value"])
+		var val_col: String = ArcadeGfx.P["sun"] if on else ("#3dffb0" if val_s == "OUI" else ("#ff6b8a" if val_s == "NON" else ArcadeGfx.N["cy"]))
+		if bool(it.get("raw", false)):
+			gfx.draw_raw_text(val_s, VALUE_X - gfx.raw_text_width(val_s) * 0.5, y + 3.0, val_col)
+		else:
+			gfx.mid(val_s, VALUE_X, y + 3.0, val_col)
+		if it.has("adjust"):
+			gfx.draw_text("-", VALUE_X - 40.0, y + 3.0, ArcadeGfx.P["sun"] if on else col)
+			gfx.draw_text("+", VALUE_X + 36.0, y + 3.0, ArcadeGfx.P["sun"] if on else col)

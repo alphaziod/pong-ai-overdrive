@@ -2,6 +2,12 @@ extends RefCounted
 
 # ArcadeGfx coordinates exclude the 28px side margins. Keep hit regions fixed
 # while the art lifts so a stationary pointer cannot change its own selection.
+# Keep pause geometry here to avoid a renderer dependency on MenuRouter.
+const PAUSE_ROW_TOP_Y_PX: float = 90.0
+const PAUSE_ROW_HEIGHT_PX: float = 20.0
+const PAUSE_PANEL_MIN_X_PX: float = 72.0
+const PAUSE_PANEL_MAX_X_PX: float = 328.0
+
 const TITLE_Y := 65
 const LETTER_X := [28, 62, 100, 134]
 const SUBTITLE := Vector2(80, 98)

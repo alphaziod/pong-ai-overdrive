@@ -1,0 +1,8 @@
+artboard("logo_p", w=128, h=144, bg="none")
+sh_outer = polyline([(22, 16), (92, 16), (112, 34), (112, 74), (92, 92), (50, 92), (50, 134), (22, 134)], closed=true) | hide()
+sh_hole = polyline([(50, 38), (82, 38), (88, 44), (88, 64), (82, 70), (50, 70)], closed=true) | hide()
+extrude = sh_outer | show() | diff(sh_hole) | move(7, 8) | fill("#0b1d45") | stroke("#050918", width=4)
+face = sh_outer | show() | diff(sh_hole) | fill(linear((22, 16), (112, 134), "#9efffe", "#1ec8ff")) | stroke("#07142b", width=3)
+sheen_top = polyline([(26, 20), (90, 20), (107, 36), (107, 46), (26, 46)], closed=true) | diff(sh_hole) | fill("#ebffff") | no_stroke() | opacity(0.42)
+rim = polyline([(26, 22), (26, 128)], closed=false) | no_fill() | stroke("#ffffff", width=2.5) | opacity(0.65)
+slash = polyline([(24, 96), (52, 86), (52, 94), (24, 104)], closed=true) | fill("#ffffff") | no_stroke() | opacity(0.32)

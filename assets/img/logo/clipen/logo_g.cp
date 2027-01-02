@@ -1,0 +1,6 @@
+artboard("logo_g", w=128, h=144, bg="none")
+sh_g = polyline([(34, 16), (108, 16), (108, 42), (48, 42), (42, 48), (42, 104), (48, 110), (84, 110), (84, 86), (62, 86), (62, 64), (112, 64), (112, 116), (94, 134), (34, 134), (16, 116), (16, 34)], closed=true) | hide()
+extrude = sh_g | show() | move(7, 8) | fill("#420832") | stroke("#050918", width=4)
+face = sh_g | show() | fill(linear((16, 16), (112, 134), "#ff75cd", "#ff2684")) | stroke("#1f0418", width=3)
+sheen = polyline([(36, 20), (104, 20), (104, 36), (20, 36), (20, 34)], closed=true) | fill("#ffe8f6") | no_stroke() | opacity(0.38)
+bar_accent = rect(44, 7, r=2, at=(65, 67)) | fill("#ffffff") | no_stroke() | opacity(0.36)

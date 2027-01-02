@@ -1,45 +1,52 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-// Pixel-art synthwave intro backdrop composited over the real menu cityscape.
-// Fades cleanly out as Claude begins building the live menu, then flashes subtle
-// speed-streaks along the Z-exit axis when Claude rockets away.
+// Retro arcade-console BIOS boot wave composited over the live dashboard.
+// Flowing neon cyan-to-magenta silk ribbons + floating console dust motes,
+// fading smoothly as Claude assembles the dashboard, then radial exit streaks.
 uniform vec2 exit_origin;
 uniform float exit_burst : hint_range(0.0, 1.0) = 0.0;
 uniform float veil_alpha : hint_range(0.0, 1.0) = 1.0;
 
 void fragment() {
 	vec2 p = floor(UV * vec2(456.0, 256.0));
-	vec3 pink = vec3(1.0, 0.16, 0.50);
-	vec3 violet = vec3(0.45, 0.20, 1.0);
-	vec3 cyan = vec3(0.18, 0.88, 0.98);
+	vec3 pink = vec3(1.0, 0.20, 0.56);
+	vec3 violet = vec3(0.42, 0.22, 0.96);
+	vec3 cyan = vec3(0.18, 0.88, 1.0);
+	vec3 mint = vec3(0.24, 1.0, 0.72);
 
-	// Deep arcade midnight base with soft synthwave glow around the sun & top rail.
-	vec3 col = vec3(0.024, 0.020, 0.085);
-	vec2 sun_center = vec2(96.0, 118.0);
-	float d = length(p - sun_center);
-	col += mix(pink, violet, UV.x) * exp(-abs(d - 60.0) * 0.026) * 0.26;
-	col += mix(cyan, pink, UV.x) * exp(-abs(p.y - 42.0) * 0.05) * 0.18
-		* (1.0 - smoothstep(0.0, 110.0, abs(p.x - 228.0)));
+	// Deep console midnight gradient (darker corners, luminous center horizon).
+	float vig = 1.0 - 0.42 * length((UV - vec2(0.5)) * vec2(1.15, 1.05));
+	vec3 col = mix(vec3(0.020, 0.028, 0.088), vec3(0.042, 0.056, 0.165), clamp(vig, 0.0, 1.0));
 
-	// Retro striped sun disc.
-	float stripe_gap = 1.0 + floor(smoothstep(86.0, 178.0, p.y) * 5.0);
-	if (d < 62.0 && mod(p.y, 8.0) >= stripe_gap) {
-		col = mix(vec3(1.0, 0.42, 0.52), violet, smoothstep(58.0, 168.0, p.y)) * 0.58;
-	}
+	// Three flowing console-boot silk ribbons drifting smoothly across the screen.
+	float x = UV.x * 6.28318;
+	float w1 = 0.50 + 0.11 * sin(x * 0.95 + TIME * 1.15) + 0.04 * cos(x * 2.1 - TIME * 0.75);
+	float w2 = 0.56 + 0.13 * sin(x * 0.75 - TIME * 0.95 + 1.4) + 0.03 * sin(x * 2.6 + TIME * 1.3);
+	float w3 = 0.42 + 0.09 * cos(x * 1.15 + TIME * 0.85 + 2.6);
+	float r1 = exp(-abs(UV.y - w1) * 20.0);
+	float r2 = exp(-abs(UV.y - w2) * 16.0);
+	float r3 = exp(-abs(UV.y - w3) * 24.0);
+	col += mix(cyan, violet, UV.x) * r1 * 0.42;
+	col += mix(violet, pink, UV.x) * r2 * 0.36;
+	col += mix(mint, cyan, UV.x) * r3 * 0.22;
+	// Subtle bright silk crest highlights along the ribbon spines.
+	col += vec3(0.85, 0.96, 1.0) * (exp(-abs(UV.y - w1) * 85.0) * 0.22 + exp(-abs(UV.y - w2) * 75.0) * 0.16);
 
-	// Twinkling pixel plus-stars across upper sky.
-	vec2 sky = p / 20.0;
-	vec2 cell = floor(sky);
+	// Subtle retro CRT scanlines for crisp console identity.
+	col *= 0.94 + 0.06 * mod(p.y, 2.0);
+
+	// Floating luminous console dust motes.
+	vec2 dust = p / 22.0 + vec2(-TIME * 0.14, TIME * 0.08);
+	vec2 cell = floor(dust);
 	float seed = fract(sin(dot(cell, vec2(47.3, 82.1))) * 3137.9);
-	vec2 delta = abs(fract(sky) - vec2(fract(seed * 8.0), fract(seed * 3.0)));
-	float pulse = 0.5 + 0.5 * sin(TIME * 4.5 + seed * 20.0);
-	if (p.y < 195.0 && seed > 0.64 && min(delta.x, delta.y) < 0.026 && max(delta.x, delta.y) < 0.036 + pulse * pulse * 0.085) {
-		col += mix(cyan, pink, seed * 2.0 - 1.0) * (0.28 + 0.68 * pulse);
+	vec2 delta = abs(fract(dust) - vec2(fract(seed * 8.0), fract(seed * 3.0)));
+	float pulse = 0.5 + 0.5 * sin(TIME * 3.8 + seed * 20.0);
+	if (seed > 0.68 && length(delta) < 0.075) {
+		col += mix(cyan, pink, fract(seed * 5.7)) * (0.30 + 0.60 * pulse);
 	}
 
-	// Subtle translucent horizon veil so the menu's real cityscape peeks through at the bottom.
-	float base_a = veil_alpha * (0.82 - 0.56 * smoothstep(155.0, 224.0, p.y));
+	float base_a = veil_alpha * (0.90 - 0.34 * smoothstep(185.0, 250.0, p.y));
 
 	// Crisp thin radial speed streaks when Claude rockets toward the camera on exit.
 	vec3 streak_col = vec3(0.0);
