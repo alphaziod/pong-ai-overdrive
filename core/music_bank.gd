@@ -122,6 +122,10 @@ const BEATS: Dictionary = {
 const AMBIENCE_PATH: String = "res://assets/sfx/ambience/%s.wav"
 const AMBIENCE_DB: float = -30.0
 const AMBIENCE_OFF_DB: float = -80.0
+# Perceptual S-curve fade-in floor (dB) and curve exponent for pro-grade smooth music entrances.
+# Starting at -48 dB avoids the abrupt -80 -> -20 dB jump caused by linear amplitude ramps.
+const SMOOTH_FADE_FLOOR_DB: float = -48.0
+const SMOOTH_FADE_EXP: float = 0.72
 
 var player: AudioStreamPlayer
 var clock: SongClock
@@ -140,6 +144,7 @@ var _old: AudioStreamPlayer
 var _old_gain: float = 0.0
 var _growl: AudioStreamPlayer # the scream over a silent song, until its drop
 var _fade_time: float = 0.7
+var _fade_smooth: bool = false # true for perceptual dB S-curve fade-ins (e.g. boot intro build)
 var _brake: float = -1.0
 var _rate: float = 1.0
 var _muffle: float = 18000.0
@@ -367,6 +372,7 @@ func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = f
 		if _filter != null:
 			_filter.cutoff_hz = _muffle
 	fade = 0.0
+	_fade_smooth = false
 	_brake = -1.0
 	_rate = 1.0
 	rate_target = 1.0
@@ -377,6 +383,16 @@ func play_song(song_name: String, from_sec: float = 0.0, force_restart: bool = f
 	player.volume_db = -80.0
 	clock = SongClock.new(player, current_loop_start, current_loop_end, offset_ms)
 	player.play(from_sec)
+
+# Starts a track silently and glides it up to exact target menu/game dB using a perceptual S-curve,
+# preventing any sudden loudness slam or level jump when an intro hands off to gameplay/menus.
+func play_song_fade_in(song_name: String, from_sec: float, fade_sec: float, force_restart: bool = true, extra_db: float = 0.0) -> void:
+	play_song(song_name, from_sec, force_restart, extra_db)
+	_fade_time = maxf(0.05, fade_sec)
+	_fade_smooth = true
+	fade = 0.0
+	if player != null:
+		player.volume_db = -80.0
 
 # The song runs silent under the growl, so its drop falls exactly where the growl ends.
 func play_opening(song_name: String, from_sec: float) -> void:
@@ -525,6 +541,14 @@ func beat(delta: float) -> float:
 	return clampf((v - _bass) * 5.0, 0.0, 1.0)
 
 func fade_db() -> float:
+	var loader_db: float = linear_to_db(maxf(0.0001, loader_fade))
+	if _fade_smooth and fade < 1.0:
+		if fade <= 0.0001:
+			return -80.0
+		# Smoothstep S-curve mapped in perceptual dB: zero sudden onset, zero corner at 0.0 dB arrival.
+		var u: float = clampf(fade, 0.0, 1.0)
+		var s: float = u * u * (3.0 - 2.0 * u)
+		return lerpf(SMOOTH_FADE_FLOOR_DB, 0.0, pow(s, SMOOTH_FADE_EXP)) + loader_db
 	return linear_to_db(maxf(0.0001, fade * loader_fade))
 
 func _process(delta: float) -> void:
@@ -557,6 +581,8 @@ func _process(delta: float) -> void:
 			_brake = -1.0
 	else:
 		fade = minf(1.0, fade + delta / _fade_time)
+		if fade >= 1.0:
+			_fade_smooth = false
 		_rate = lerpf(_rate, rate_target, 1.0 - exp(-delta / 0.2))
 		player.pitch_scale = _rate * transition_rate
 	var target_muffle: float = 1500.0 if muffled else lerpf(1600.0, 18000.0, loader_fade)

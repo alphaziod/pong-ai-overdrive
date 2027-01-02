@@ -33,20 +33,63 @@ func _run() -> void:
 		await process_frame
 	assert(completions == 0, "No premature completions expected during unskippable console boot")
 
-	# 2. Real main.tscn integration: left click during boot is ignored; natural finish opens menu cleanly.
+	# 2. Real main.tscn integration: left click during boot is ignored; music stays silent before
+	#    BUILD_START_SEC, fades in smoothly to exact menu dB as Claude starts building, and hands off
+	#    to the menu with zero restart and 0.00 dB jump.
 	change_scene_to_file("res://scenes/main.tscn")
 	await scene_changed
 	var game := current_scene
+	game.music_bank.muted = false
+	game.music_bank.master_vol = 0.6
 	assert(game.boot != null and not game.renderer.menu_name_modal)
+	assert(not game.music_bank.player.playing, "Music must stay silent during SLOPBOX splash before Claude builds")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.position = Vector2(228, 180)
 	click.pressed = true
 	root.push_input(click, true)
 	assert(game.boot != null and game.boot.visible, "Left click must not skip console boot")
+
+	# Advance real boot timeline to just before BUILD_START_SEC: still silent.
+	game.boot.timeline.custom_step(Cfg.BUILD_START_SEC - 0.15)
+	assert(not game.music_bank.player.playing, "Music must not start before BUILD_START_SEC")
+
+	# Cross BUILD_START_SEC: chainsaw.ogg starts silently with smooth S-curve fade-in.
+	game.boot.timeline.custom_step(0.20)
+	assert(game.music_bank.current_song == "chainsaw" and game.music_bank.player.playing, "chainsaw.ogg must start at BUILD_START_SEC")
+	assert(game.music_bank._fade_smooth and game.music_bank.fade <= 0.05, "Boot music must start in smooth fade-in mode from silence")
+	var target_db: float = game.music_bank.base_db_for("chainsaw")
+	assert(game.music_bank.player.volume_db <= -60.0, "Initial boot music volume must be silent, got %.2f dB" % game.music_bank.player.volume_db)
+
+	# Step MusicBank + PongSoundBoard across the entire fade-in window and verify smooth monotonic rise to exact menu dB.
+	var prev_db: float = game.music_bank.player.volume_db
+	var max_step_db: float = 0.0
+	var dt: float = 0.10
+	var steps: int = int(ceilf((Cfg.INTRO_MUSIC_FADE_SEC + 0.50) / dt))
+	for s_i in range(steps):
+		game.music_bank._process(dt)
+		game.sounds._process(dt)
+		var cur_db: float = game.music_bank.player.volume_db
+		assert(cur_db >= prev_db - 0.001, "Fade-in volume must rise monotonically (%.2f -> %.2f)" % [prev_db, cur_db])
+		if prev_db > -45.0:
+			max_step_db = maxf(max_step_db, cur_db - prev_db)
+		prev_db = cur_db
+	assert(is_equal_approx(game.music_bank.fade, 1.0) and not game.music_bank._fade_smooth, "Fade-in must complete cleanly before menu handoff")
+	assert(absf(game.music_bank.player.volume_db - target_db) < 0.05, "Fade-in must settle at exact menu target dB (got %.2f vs %.2f)" % [game.music_bank.player.volume_db, target_db])
+	assert(max_step_db < 3.0, "Fade-in must never jump abruptly per 100ms step (max jump %.2f dB)" % max_step_db)
+
+	# Finish boot intro: _open_menu() must hand off seamlessly with zero dB jump and zero track restart.
+	var db_before_menu: float = game.music_bank.player.volume_db
+	var pos_before_menu: float = game.music_bank.player.get_playback_position()
 	game.boot._finish()
+	game.music_bank._process(0.016)
+	game.sounds._process(0.016)
 	assert(game.boot == null and game.state == "start")
+	assert(game.music_bank.current_song == "chainsaw" and game.music_bank.player.playing, "Menu handoff must keep chainsaw.ogg playing")
+	assert(absf(game.music_bank.player.volume_db - db_before_menu) < 0.01, "Menu handoff must have 0.00 dB jump (%.2f -> %.2f)" % [db_before_menu, game.music_bank.player.volume_db])
+	assert(game.music_bank.player.get_playback_position() >= pos_before_menu, "Menu handoff must not restart chainsaw.ogg")
 	assert(game.renderer.menu_name_modal == (not game.save.name_known))
+	print("BOOT_MUSIC_FADE_OK target_db=%.2f max_100ms_step=%.2f dB handoff_delta=%.4f dB" % [target_db, max_step_db, absf(game.music_bank.player.volume_db - db_before_menu)])
 
 	# 3. Full timeline playback + frame-by-frame carry hand-to-grip precision check.
 	var scene := INTRO.instantiate()

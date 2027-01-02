@@ -128,11 +128,14 @@ func _ready() -> void:
 		_set_fullscreen(true)
 	# Embedded game instances already have a host screen.
 	if get_tree().current_scene == self:
+		# Preload the menu track up front so starting the fade-in at BUILD_START_SEC never stutters.
+		music_bank.preload_song("chainsaw")
 		boot = preload("res://scenes/boot_intro.tscn").instantiate()
 		boot.avatar = preload("res://assets/img/claude.png")
 		boot.glyphs = renderer.gfx.font_map
 		boot.volume = 0.0 if save.sound_off else save.sound_vol * save.sound_vol
 		boot.shake = 0.0 if light_mode else save.fx_shake / 100.0
+		boot.build_started.connect(_start_boot_music, CONNECT_ONE_SHOT)
 		boot.intro_finished.connect(_open_menu, CONNECT_ONE_SHOT)
 		add_child(boot)
 	else:
@@ -156,11 +159,19 @@ func _ready() -> void:
 	if renderer.menu_map_update:
 		_note("NOUVEAU .ZIP DISPO : RETELECHARGE-LE")
 
+func _start_boot_music() -> void:
+	# Start chainsaw.ogg right on its steady menu loop section and fade in smoothly to exact menu dB
+	# as soon as Claude begins assembling the dashboard (no sudden slam on menu reveal).
+	var drop_sec: float = float(MusicBank.LOOPS["chainsaw"][0])
+	music_bank.play_song_fade_in("chainsaw", drop_sec, BootIntro.Cfg.INTRO_MUSIC_FADE_SEC)
+
 func _open_menu() -> void:
 	boot = null
-	# Brutal cold drop straight onto chainsaw.ogg's 14.39s drop the instant console boot finishes!
 	var drop_sec: float = float(MusicBank.LOOPS["chainsaw"][0])
-	music_bank.play_song("chainsaw", drop_sec, true)
+	# Keep chainsaw.ogg playing seamlessly at the exact same dB if it already faded in during boot;
+	# otherwise (e.g. embedded launch or forced finish before BUILD_START_SEC), still fade in gently.
+	if music_bank.current_song != "chainsaw" or not music_bank.player.playing:
+		music_bank.play_song_fade_in("chainsaw", drop_sec, BootIntro.Cfg.INTRO_MUSIC_FADE_SEC)
 	if not save.name_known:
 		ask_name()
 

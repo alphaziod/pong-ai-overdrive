@@ -3,6 +3,7 @@ extends CanvasLayer
 # Standalone 2.5D Boot Intro sequence for Pong AI Overdrive.
 # Skippable cleanly from frame 1 (Space / Enter / Left Click), zero external asset
 # requirements (all pixel fonts, shaders, voxels, and SFX have built-in fallbacks).
+signal build_started
 signal intro_finished
 
 const Cfg = preload("intro_config.gd")
@@ -28,6 +29,7 @@ var field_scale: float = 0.0
 
 var timeline: Tween
 var _whoosh_played: bool = false
+var _build_started_emitted: bool = false
 
 @onready var panel: Sprite3D = $Stage/Rig/Panel
 @onready var assembly: AssemblyPlan = $Stage/Rig/Assembly
@@ -159,6 +161,9 @@ func _animate(t: float) -> void:
 
 	# Claude is present from second 0 admiring the SLOPBOX console boot from the corner,
 	# then leaps in at BUILD_START_SEC to assemble the dashboard live.
+	if t >= Cfg.BUILD_START_SEC and not _build_started_emitted:
+		_build_started_emitted = true
+		build_started.emit()
 	claude.visible = true
 	var placed_before: int = assembly.built
 	assembly.step(t, claude)

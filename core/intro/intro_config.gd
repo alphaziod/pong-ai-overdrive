@@ -17,10 +17,13 @@ const CAMERA_DISTANCE_Z: float = 333.33
 
 # Master sequence duration (seconds) — genuine 3-act console boot sequence:
 #   Act 1 (0.00 -> 3.00s): Pure centered SLOPBOX console logo splash + nostalgic startup chord.
-#   Act 2 (3.05 -> 6.40s): Clean centered borderless console warning screen while Claude sneaks in to build.
-#   Act 3 (6.40 -> 11.60s): Claude finishes dashboard, delivers punchline in box -> chainsaw.ogg drops brutally!
+#   Act 2 (3.05 -> 5.65s): Clean centered borderless console warning screen while Claude watches.
+#   Act 3 (5.65 -> 11.95s): Claude builds dashboard live as chainsaw.ogg fades in smoothly to menu dB.
 const SKIPPABLE: bool = false
 const MENU_DROP_SEC: float = 14.39
+# Duration (seconds) of the perceptual S-curve music fade-in triggered at BUILD_START_SEC.
+# Finishes smoothly at 0.0 dB relative to the menu target before TOTAL_DURATION_SEC (zero jump at handoff).
+const INTRO_MUSIC_FADE_SEC: float = 4.5
 const TOTAL_DURATION_SEC: float = 11.95
 
 # Act 1: Centered SLOPBOX console logo splash while Claude watches proudly from the lower-left corner.
