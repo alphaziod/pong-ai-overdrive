@@ -44,17 +44,42 @@ static func write_bytes(bytes: PackedByteArray, to: String) -> bool:
 
 # Validates and installs a pack .zip; returns {"error": String, "installed_keys": Array[String]}.
 static func install(path: String, cfg: Dictionary) -> Dictionary:
-	if path.get_extension().to_lower() != "zip":
+	var is_content_uri: bool = path.begins_with("content://")
+	if not is_content_uri and path.get_extension().to_lower() != "zip":
 		return {"error": "IL FAUT LE .ZIP DU JEU", "installed_keys": []}
 	var file := FileAccess.open(path, FileAccess.READ)
 	var size: int = file.get_length() if file != null else 0
-	file = null
+	var open_path: String = path
+	var staged_src: String = ""
+	if is_content_uri:
+		# Android Storage Access Framework returns content:// URIs that ZIPReader cannot open directly;
+		# verify size & ZIP magic header (PK) first, then stage into a fixed internal file under user://.
+		if file == null or size < 4:
+			file = null
+			return {"error": "CE FICHIER EST ABIME", "installed_keys": []}
+		if size > int(cfg["most_bytes"]):
+			file = null
+			return {"error": "CE N'EST PAS LE .ZIP DU JEU", "installed_keys": []}
+		var raw_bytes: PackedByteArray = file.get_buffer(size)
+		file = null
+		if raw_bytes.size() < 4 or raw_bytes[0] != 0x50 or raw_bytes[1] != 0x4B:
+			return {"error": "IL FAUT LE .ZIP DU JEU", "installed_keys": []}
+		staged_src = "user://import_src.zip"
+		if not write_bytes(raw_bytes, staged_src):
+			return {"error": "IMPOSSIBLE D'ECRIRE LA MAP", "installed_keys": []}
+		open_path = staged_src
+	else:
+		file = null
 	var zip := ZIPReader.new()
-	if size == 0 or zip.open(path) != OK:
+	if size == 0 or zip.open(open_path) != OK:
+		if not staged_src.is_empty():
+			DirAccess.remove_absolute(staged_src)
 		return {"error": "CE FICHIER EST ABIME", "installed_keys": []}
 	var names: PackedStringArray = zip.get_files()
 	if size > int(cfg["most_bytes"]) or names.size() > MAX_ZIP_ENTRIES:
 		zip.close()
+		if not staged_src.is_empty():
+			DirAccess.remove_absolute(staged_src)
 		return {"error": "CE N'EST PAS LE .ZIP DU JEU", "installed_keys": []}
 	var tmp: String = "user://import.tmp" # Always use a fixed internal name, never an archive-supplied filename.
 	var fp: String = fingerprint(zip)
@@ -71,14 +96,21 @@ static func install(path: String, cfg: Dictionary) -> Dictionary:
 						zip.close()
 						var res: Dictionary = add_all(inner, cfg)
 						DirAccess.remove_absolute(tmp)
+						if not staged_src.is_empty():
+							DirAccess.remove_absolute(staged_src)
 						return res
 					if old_zips.has(ifp):
 						saw_old = true
 					inner.close()
 		zip.close()
 		DirAccess.remove_absolute(tmp)
+		if not staged_src.is_empty():
+			DirAccess.remove_absolute(staged_src)
 		return {"error": "ANCIEN .ZIP : RETELECHARGE-LE" if saw_old else "CE N'EST PAS LE .ZIP DU JEU", "installed_keys": []}
-	return add_all(zip, cfg)
+	var result: Dictionary = add_all(zip, cfg)
+	if not staged_src.is_empty():
+		DirAccess.remove_absolute(staged_src)
+	return result
 
 static func add_all(zip: ZIPReader, cfg: Dictionary) -> Dictionary:
 	var tmp: String = "user://import.osz"

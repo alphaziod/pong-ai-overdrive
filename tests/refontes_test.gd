@@ -54,7 +54,8 @@ func _init() -> void:
 		for ev in f.take_events():
 			if ev.data.get("cue")=="hiss": ray=tick
 			if ev.data.get("cue")=="blast":
-				check(tick-ray==104 and f.balls.has(b) and b.vx<=-640,"400 ms release")
+				check(tick - ray >= 60 and tick - ray <= 74 and f.balls.has(b) and b.vx <= -840.0, "260 ms flash-step -> 840+ px/s eruption (ticks=%d vx=%.1f)" % [tick - ray, b.vx])
+				check(f.shake >= 0.40 and f.refit.get("jet_live") == b, "heavy detonation shake and live blood comet tracking")
 				check(absf(b.y + b.vy * (b.x-24)/absf(b.vx) - f.refit.get("target"))<.01,"locked aim")
 	check(ray>=0 and not f.ball_hidden(),"jet completed")
 	_pressure(dt)

@@ -220,16 +220,21 @@ static func draw_trails(view: PongArenaRenderer, g: Canvas2D, own_ball: bool) ->
 			pts.append(view.at(p.x, p.y))
 		var stops: Array = ["#ffffff", ArcadeGfx.P["sun"], "#ff7a3d", ArcadeGfx.N["mg"]] if b.fire != 0 else ([ArcadeGfx.N["ice"], ArcadeGfx.N["mg"], "#ff7a3d", ArcadeGfx.N["vi"]] if view.fight.rally > 13 else [ArcadeGfx.N["ice"], ArcadeGfx.N["cy"], ArcadeGfx.N["vi"], ArcadeGfx.N["mg"]])
 		var is_real_ball: bool = view._is_real(b)
-		if is_real_ball:
+		var is_blood_jet: bool = bool(b.meta.get("blood_jet", false))
+		if is_blood_jet:
+			# MiniMax arterial blood eruption: pure dark-crimson ribbon, zero yellow/white fire laser.
+			stops = ["#e81430", "#9c0218", "#52000b", "#180003"]
+		elif is_real_ball:
 			stops = ["#ff8f9c", "#ff2038", "#ff2038", "#3a0a14"]
 		elif b.meta.has("tint"):
 			stops = ["#ffd9dd", b.meta["tint"], b.meta["tint"], "#3a0a14"]
-		var base_alpha: float = 0.85 if b.fire != 0 else 0.6
-		var base_width: float = 10.0 if b.fire != 0 else 7.0
+		var base_alpha: float = 0.92 if is_blood_jet else (0.85 if b.fire != 0 else 0.6)
+		var base_width: float = 12.0 if is_blood_jet else (10.0 if b.fire != 0 else 7.0)
 		# Ribbon trail (V2-D01): per-vertex taper, clipped joins, no double alpha.
 		BallFx.draw_trail(g, view.gfx, pts, stops, base_alpha, base_width, n_tr)
-		# Additive laser core on fire/smash balls or fast rallies (> 13), keeping real-ball red unmistakable.
-		BallFx.draw_laser_core(g, view.gfx, pts, base_width, n_tr, b.fire != 0, view.fight.rally, is_real_ball, false)
+		# Additive laser core on fire/smash balls or fast rallies (> 13), disabled on MiniMax pure-blood jet.
+		if not is_blood_jet:
+			BallFx.draw_laser_core(g, view.gfx, pts, base_width, n_tr, b.fire != 0, view.fight.rally, is_real_ball, false)
 	g.global_alpha = 1.0
 
 static func draw_guard(view: PongArenaRenderer, g: Canvas2D) -> void:
@@ -306,7 +311,8 @@ static func draw_players(view: PongArenaRenderer, g: Canvas2D, ai_col: String, g
 		for b in view.fight.balls:
 			var pos: Vector2 = view.ball_draw_pos(b)
 			var is_laser: bool = bool(b.meta.get("openai_laser", false)) and b.vx < 0.0
-			var c: String = "#ffffff" if is_laser else ("#ff2038" if view._is_real(b) else str(b.meta.get("tint", ArcadeGfx.P["sun"] if b.fire != 0 else ArcadeGfx.N["cy"])))
+			var is_blood_jet: bool = bool(b.meta.get("blood_jet", false))
+			var c: String = "#ffffff" if is_laser else ("#c80822" if is_blood_jet else ("#ff2038" if view._is_real(b) else str(b.meta.get("tint", ArcadeGfx.P["sun"] if b.fire != 0 else ArcadeGfx.N["cy"]))))
 			var z: float = float(b.meta.get("size", 1.0))
 			var k: float = 0.55 if is_laser else clampf(Vector2(b.vx, b.vy).length() / 1500.0, 0.0, 0.42)
 			var boost: float = view.squash_fx.stretch_for(b, view.game != null and view.game.light_mode)

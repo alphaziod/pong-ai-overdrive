@@ -21,41 +21,43 @@ const CAMERA_DISTANCE_Z: float = 333.33
 #   Act 3 (6.40 -> 11.60s): Claude finishes dashboard, delivers punchline in box -> chainsaw.ogg drops brutally!
 const SKIPPABLE: bool = false
 const MENU_DROP_SEC: float = 14.39
-const TOTAL_DURATION_SEC: float = 11.60
+const TOTAL_DURATION_SEC: float = 11.95
 
-# Act 1: Centered SLOPBOX console logo splash (pure console boot — zero PC window, zero Claude yet).
+# Act 1: Centered SLOPBOX console logo splash while Claude watches proudly from the lower-left corner.
 const LOGO_IN_END_SEC: float = 0.75
 const LOGO_OUT_START_SEC: float = 2.45
 const LOGO_OUT_END_SEC: float = 3.00
 
-# Act 2: Centered borderless console health/parody warning screen.
+# Act 2: Centered borderless console health/parody warning screen (cleanly read before build starts).
 const WARNING_START_SEC: float = 3.05
-const WARNING_IN_END_SEC: float = 3.55
-const WARNING_OUT_START_SEC: float = 6.00
-const WARNING_OUT_END_SEC: float = 6.40
+const WARNING_IN_END_SEC: float = 3.50
+const WARNING_OUT_START_SEC: float = 5.45
+const WARNING_OUT_END_SEC: float = 5.85
 
-# Simultaneous dashboard assembly: Claude sneaks in at 4.35s while the console warning is still fading
-# through, assembling PONG + Top Bar + Arena + 4 console tile groups before hopping into the box.
+# Simultaneous dashboard assembly: Claude watches from second 0 in the corner, then leaps in right as
+# the warning fades out to assemble PONG + Top Bar + Arena + 4 console tile groups cleanly.
+const WATCHING_POS_PX := Vector2(64.0, 206.0)
+const WATCHING_SCALE: float = 0.54
 const THINKING_END_SEC: float = WARNING_START_SEC
 const BODY_CHARS_PER_STEP: int = 8
 const BODY_STEP_INTERVAL_SEC: float = 0.01
 const ASIDE_START_SEC: float = WARNING_START_SEC
 const ASIDE_STEP_INTERVAL_SEC: float = 0.01
 const TYPING_END_SEC: float = WARNING_START_SEC
-const BUILD_START_SEC: float = 4.35
+const BUILD_START_SEC: float = 5.65
 const TERMINAL_DOCK_START_SEC: float = WARNING_OUT_START_SEC
 const TERMINAL_DOCK_END_SEC: float = WARNING_OUT_END_SEC
-const HORIZON_FADE_START_SEC: float = 4.45
-const HORIZON_FADE_END_SEC: float = 6.85
+const HORIZON_FADE_START_SEC: float = 5.55
+const HORIZON_FADE_END_SEC: float = 7.40
 
 # Exact snap timestamps (seconds) for the 10 live dashboard build steps.
 # Indices: 0..3 = P, O, N, G | 4 = AI OVERDRIVE + stamp + top HUD
 #          5 = Preview arena frame | 6..9 = Ribbon groups (JOUER -> LORE IA)
 const DROP_TIMES_SEC: Array[float] = [
-	4.75, 5.15, 5.55, 5.95, # P, O, N, G placed live while warning finishes
-	6.38,                   # Subtitle, stamp & top HUD sweep
-	6.80,                   # Preview arena frame deployment
-	7.15, 7.45, 7.75, 8.05, # Ribbon groups 0..3 rhythmic combo
+	5.95, 6.25, 6.55, 6.85, # P, O, N, G placed live right after warning clears
+	7.20,                   # Subtitle, stamp & top HUD sweep
+	7.55,                   # Preview arena frame deployment
+	7.85, 8.10, 8.35, 8.60, # Ribbon groups 0..3 rhythmic combo
 ]
 
 # 3D overlays cover the entire window. The cabinet underneath is inset.
@@ -97,10 +99,10 @@ const PRESENTER_SCREEN_POS_PX := Vector2(218.0, 86.0)
 const BUBBLE_SCREEN_POS_PX := Vector2(336.0, 96.0)
 const BUBBLE_SCALE := 0.78
 const PRESENTER_SCALE := 0.48
-const PRESENTER_SETTLE_SEC: float = 8.35
-const BUBBLE_IN_START_SEC: float = 8.30
-const BUBBLE_IN_END_SEC: float = 8.52
-const BUBBLE_READ_HOLD_SEC: float = 2.40
+const PRESENTER_SETTLE_SEC: float = 8.90
+const BUBBLE_IN_START_SEC: float = 8.85
+const BUBBLE_IN_END_SEC: float = 9.07
+const BUBBLE_READ_HOLD_SEC: float = 2.35
 const BUBBLE_OUT_START_SEC: float = BUBBLE_IN_END_SEC + BUBBLE_READ_HOLD_SEC
 const BUBBLE_OUT_END_SEC: float = BUBBLE_OUT_START_SEC + 0.20
 const ARENA_CONTENT_IN_START_SEC: float = BUBBLE_OUT_START_SEC + 0.05

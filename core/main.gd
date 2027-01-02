@@ -5,6 +5,7 @@ const BootIntro = preload("res://core/intro/boot_intro.gd")
 const TransitionOverlayScript = preload("res://core/routing/transition_overlay.gd")
 const MenuRouterScript = preload("res://core/routing/menu_router.gd")
 const ModeLauncherScript = preload("res://core/routing/mode_launcher.gd")
+const MobileInputScript = preload("res://core/input_mobile.gd")
 const REFERENCE: String = ModeLauncherScript.REFERENCE
 
 var bonus: Bonus
@@ -52,6 +53,7 @@ var transition := TransitionOverlayScript.new()
 var menu_router: MenuRouterScript
 var reworks := ReworkRoster.new()
 var mode_launcher: ModeLauncherScript
+var mobile_input: MobileInputScript = MobileInputScript.new()
 
 # Routing & session state shared with MenuRouter / ModeLauncher (preserved on main.gd for test/caller parity).
 var _end_pick_mode: String = "" # "extra" or "mapper" when choosing another map from Game Over
@@ -361,6 +363,9 @@ func _apply_pixels() -> void:
 	PixelScale.apply(get_window(), save.pixels_nets)
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		mobile_input.handle_back_request(self)
+		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and bonus != null and not bonus.paused:
 		bonus.pause(self)
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and fight != null and fight._s20_active():
@@ -405,6 +410,7 @@ func pointer_hidden() -> bool:
 # --- Main Loop ---
 
 func _process(delta: float) -> void:
+	mobile_input.step(self, delta)
 	_sync_music()
 	updater.on_menu = state == "start"
 	var hand: bool = not maps.hot.is_empty() if maps.open else state == "start" and not renderer.menu_hot.is_empty() and not shop.open and not settings.open
@@ -708,6 +714,8 @@ func _sync_live_fight_clock() -> void:
 		fight.song_heard_time = maxf(fight.song_heard_time, now_h) if (now_h - fight.song_heard_time > -0.08) else now_h
 
 func _unhandled_input(event: InputEvent) -> void:
+	if mobile_input.handle_input(self, event):
+		return
 	if bonus != null:
 		if debug_mode and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
 			if shop.open:

@@ -1,10 +1,20 @@
 extends ReworkRule
 
-const BURN := 0.4
+# Single-variable configurable timings & velocities for MiniMax's Butcher kit.
+# Short coil (80ms) -> 260ms light-speed blood flash-step afterimage -> violent 840-1040 px/s eruption.
+const FLASH_GRAB_SEC: float = 0.08
+const BURN: float = 0.26
+const JET_MIN_SPEED_PX_SEC: float = 840.0
+const JET_HARDNESS_BONUS_PX_SEC: float = 200.0
+const JET_SNAP_SHAKE: float = 0.16
+const JET_LAUNCH_SHAKE: float = 0.44
 const CENTER := 200.0
 const EDGE := 12.0
+
 var inside: Array[Dictionary] = []
 var jet: PongBall
+var jet_live: PongBall
+var jet_origin := Vector2.ZERO
 var charge := 0.0
 var burn := 0.0
 var target := 0.0
@@ -22,7 +32,7 @@ func attacks() -> Array[String]:
 	return ["jet", "coupe", "mur"]
 
 func hack() -> Array:
-	return [{"jet": "+ POSTCOMBUSTION 400 MS", "coupe": "+ DOUBLE DECOUPE", "mur": "+ TRANSFERT INVERSE"}[attack]]
+	return [{"jet": "+ SILLAGE SANG 260 MS", "coupe": "+ DOUBLE DECOUPE", "mur": "+ TRANSFERT INVERSE"}[attack]]
 
 func holds_ball() -> bool:
 	return jet != null or not inside.is_empty()
@@ -41,7 +51,11 @@ func stop(f: OverdriveFight) -> void:
 
 func clear(f: OverdriveFight) -> void:
 	stop(f)
+	if jet_live != null:
+		jet_live.meta.erase("blood_jet")
+		jet_live.meta.erase("tint")
 	jet = null
+	jet_live = null
 	inside.clear()
 	pinned = false
 	burn = 0
@@ -77,9 +91,10 @@ func step(f: OverdriveFight, dt: float) -> void:
 		else:
 			take(f, b)
 			jet = b
+			jet_live = null
 			turn = 1
 			pinned = true
-			charge = 0.24 - 0.09 * hardness(f)
+			charge = FLASH_GRAB_SEC
 			cue(f, "pump", b.x, b.y)
 		break
 
@@ -95,6 +110,10 @@ func _wall(f: OverdriveFight, dt: float) -> void:
 
 # Finish in-flight transfers even when a phase change ends the attack.
 func always(f: OverdriveFight, dt: float) -> void:
+	if jet_live != null and (not f.balls.has(jet_live) or jet_live.vx > 0.0):
+		jet_live.meta.erase("blood_jet")
+		jet_live.meta.erase("tint")
+		jet_live = null
 	for i in range(inside.size() - 1, -1, -1):
 		var entry := inside[i]
 		entry.left -= dt
@@ -114,12 +133,19 @@ func always(f: OverdriveFight, dt: float) -> void:
 		if charge <= 0:
 			target = aim(f, 24, 58, 68, 115)
 			burn = BURN
-			cue(f, "hiss", jet.x, jet.y)
+			f.shake = maxf(f.shake, JET_SNAP_SHAKE)
+			cue(f, "hiss", jet.x, jet.y, true)
 		return
 	burn = maxf(0, burn - dt)
 	if burn <= 0.00001:
-		shoot(f, jet, jet.x, jet.y, maxf(absf(jet.vx), 640 + 160 * hardness(f)), target)
+		var spd: float = maxf(absf(jet.vx), JET_MIN_SPEED_PX_SEC + JET_HARDNESS_BONUS_PX_SEC * hardness(f))
+		jet_origin = Vector2(jet.x, jet.y)
+		shoot(f, jet, jet.x, jet.y, spd, target)
+		jet.meta["blood_jet"] = true
+		jet.meta["tint"] = "#b8041c"
+		jet_live = jet
 		release(f, jet)
+		f.shake = maxf(f.shake, JET_LAUNCH_SHAKE)
 		cue(f, "blast", jet.x, jet.y, true)
 		jet = null
 		pinned = false

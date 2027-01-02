@@ -4,9 +4,9 @@ extends RefCounted
 const EVENTS := {
 	"motor": {"rotor": -22, "steel": -7},
 	"slice": {"steel": -6, "liquid": -8},
-	"pump": {"valve": -11, "liquid": -11},
-	"hiss": {"hydraulic": -10, "valve": -14},
-	"blast": {"steel": -9, "slam": -9, "liquid": -12},
+	"pump": {"valve": -10, "liquid": -9},
+	"hiss": {"steel": -5, "liquid": -6, "hydraulic": -9},
+	"blast": {"slam": -3, "liquid": -3, "steel": -5, "valve": -8},
 	"flood": {"liquid": -7, "valve": -12},
 	"sink": {"liquid": -9, "valve": -14},
 	"spray": {"valve": -11, "liquid": -8},

@@ -9,6 +9,7 @@ uniform vec2 ball;
 uniform vec2 second;
 uniform float wall;
 uniform float burn;
+uniform float burst = 0.0;
 uniform float rage = 0.0;
 uniform float alarm = 0.0;
 uniform vec2 nozzle;
@@ -69,20 +70,20 @@ void fragment(){
 		float steam = smoothstep(154.0, 198.0, p.y) * noise(vec2(p.x * 0.08, p.y * 0.06 + clock * 1.9));
 		c += vec3(0.16, 0.04, 0.05) * steam * rage * 0.35;
 	}
-	// MiniMax 'jet' pure arterial blood flash-step corridor (ZERO fire, ZERO orange flames):
-	// Leaves a crimson mist & glistening wet-blood specular wake along the afterimage path.
+	// MiniMax 'jet': ZERO bright laser light line before the ball!
+	// During burn, only deepen the dark tension vignette so the opaque blood afterimages pop starkly;
+	// during burst (after detonation), tear a dark soaked arterial blood gouge across the tiles.
 	if (burn > 0.0) {
+		c *= mix(1.0, 0.78, smoothstep(0.0, 0.25, burn));
+	}
+	if (burst > 0.01) {
 		vec2 ray = target - nozzle;
 		float u = clamp(dot(p - nozzle, ray) / max(1.0, dot(ray, ray)), 0.0, 1.0);
 		float dist_ray = length(p - nozzle - ray * u);
-		// Fast light-speed phantom sweep in first 25% of burn, followed by darkening crimson mist.
-		float progress = 1.0 - burn;
-		float dash_head = clamp(progress * 4.5, 0.0, 1.0);
-		float visible_mask = smoothstep(dash_head + 0.04, dash_head - 0.06, u);
-		float wake_mist = exp(-dist_ray * 0.11) * visible_mask * (0.35 + 0.45 * noise(p * 0.18 - vec2(clock * 6.0, 0.0)));
-		float ripple_head = exp(-abs(u - dash_head) * 26.0) * exp(-dist_ray * 0.14);
-		c += vec3(0.68, 0.012, 0.036) * wake_mist * (0.65 + 0.55 * wet + 0.4 * metal);
-		c += vec3(0.92, 0.08, 0.16) * ripple_head * (1.0 - progress * 0.5);
+		float splat_n = noise(p * 0.16 - vec2(clock * 8.0, 0.0));
+		float gouge = exp(-dist_ray * (0.065 + 0.04 * splat_n)) * burst;
+		c = mix(c, vec3(0.32, 0.005, 0.018), clamp(gouge * 0.85, 0.0, 0.85));
+		c += vec3(0.54, 0.01, 0.03) * smoothstep(0.55, 0.85, splat_n) * gouge * (0.7 + 0.5 * wet);
 	}
 	if(wall>0. && abs(p.x-228.)<15.) {
 		float y=p.y*.088-clock*6.;

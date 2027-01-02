@@ -106,9 +106,9 @@ func pose(
 	var exit_u: float = smoothstep(Cfg.EXIT_START_SEC, Cfg.EXIT_END_SEC, t)
 	var exit_crouch: float = sin(PI * clampf((t - (Cfg.EXIT_START_SEC - 0.10)) / 0.16, 0.0, 1.0))
 
-	# Overall scale: heroic size while typing (0.96), nimble builder size (0.58),
-	# comfortable presenter size beside the speech bubble (0.44).
-	var base_scale: float = lerpf(0.94, 0.56, cli_lift)
+	# Compact corner size while admiring the console boot from second 0 (0.54),
+	# nimble builder size (0.56), and presenter size beside the speech bubble (0.48).
+	var base_scale: float = lerpf(Cfg.WATCHING_SCALE, 0.56, cli_lift)
 	base_scale = lerpf(base_scale, Cfg.PRESENTER_SCALE, presenter_weight)
 	var z_depth: float = -140.0 * (1.0 - enter) + 255.0 * exit_u * exit_u
 

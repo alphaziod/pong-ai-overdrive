@@ -9,6 +9,8 @@ const WW: int = 456
 const H: int = 256
 const BW: int = 114
 const BH: int = 64
+# Cap internal 2D scene scale on mobile GPUs (Android phones & Switchroot Tegra X1) to stay locked at 60+ FPS.
+const MOBILE_MAX_SCENE_SCALE: int = 3
 
 const FLOOR: String = "res://core/arenes/%s.gdshader"
 
@@ -256,7 +258,8 @@ func to_game(at: Vector2) -> Vector2:
 	return (at - view.position) / view.size * Vector2(WW, H)
 
 func sync_scene_resolution(win_size: Vector2i, part: float = 1.0) -> void:
-	var scale_k: int = clampi(int(ceilf(part * minf(float(win_size.x) / float(WW), float(win_size.y) / float(H)) - 0.01)), 2, 6)
+	var max_scale: int = MOBILE_MAX_SCENE_SCALE if (OS.has_feature("android") or OS.has_feature("mobile")) else 6
+	var scale_k: int = clampi(int(ceilf(part * minf(float(win_size.x) / float(WW), float(win_size.y) / float(H)) - 0.01)), 2, max_scale)
 	var target := Vector2i(WW * scale_k, H * scale_k)
 	if scene_vp.size != target:
 		scene_vp.size = target

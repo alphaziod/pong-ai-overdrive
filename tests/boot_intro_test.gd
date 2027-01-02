@@ -68,11 +68,11 @@ func _run() -> void:
 	root.add_child(scene)
 	terminal = scene.get_node("Screen/Terminal")
 
-	# Act 1: Centered SLOPBOX console logo splash; Claude and menu stay hidden.
+	# Act 1: Centered SLOPBOX console logo splash; Claude watches proudly from second 0 while menu stays hidden.
 	var t_cur: float = 1.20
 	scene.timeline.custom_step(t_cur)
 	assert(terminal.logo_alpha > 0.9 and terminal.warn_alpha == 0.0, "Act 1 must display SLOPBOX console logo splash")
-	assert(not scene.claude.visible, "Claude must stay hidden during pure console logo splash")
+	assert(scene.claude.visible, "Claude must be present from the very beginning watching his console boot")
 	assert(scene.letter_scale(0) == 0.0 and scene.hud_scale == 0.0 and scene.arena_scale == 0.0 and scene.row_scale(0) == 0.0)
 
 	# Act 2: Centered borderless console health/parody warning screen cleanly visible before building starts.

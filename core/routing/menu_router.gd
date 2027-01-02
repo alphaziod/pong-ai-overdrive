@@ -319,6 +319,8 @@ func ask_name() -> void:
 	r.menu_name_first = not game.save.name_known
 	r.menu_name_draft = game.save.player_name if game.save.name_known else ""
 	r.menu_name_modal = true
+	if game.mobile_input != null:
+		game.mobile_input.show_virtual_keyboard(game)
 
 func accept_name() -> void:
 	var r: PongArenaRenderer = game.renderer
@@ -327,6 +329,8 @@ func accept_name() -> void:
 	game.save.name_known = true
 	game.save.write_save()
 	r.menu_name_modal = false
+	if game.mobile_input != null:
+		game.mobile_input.hide_virtual_keyboard()
 	sync_menu_ui()
 	game.sounds.play("start")
 
@@ -335,6 +339,8 @@ func name_key(event: InputEventKey) -> void:
 	if event.keycode == KEY_ESCAPE:
 		if not r.menu_name_first:
 			r.menu_name_modal = false
+			if game.mobile_input != null:
+				game.mobile_input.hide_virtual_keyboard()
 	elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 		if not event.echo:
 			accept_name()
@@ -409,7 +415,7 @@ func close_map_help() -> void:
 		MapPack.try_as_player(false)
 
 func ask_map() -> void:
-	note("GLISSE LE .ZIP SUR LE JEU")
+	note("CHOISIS LE .ZIP DU JEU" if (OS.has_feature("android") or OS.has_feature("mobile")) else "GLISSE LE .ZIP SUR LE JEU")
 	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
 		DisplayServer.file_dialog_show("Pong Overdrive (.zip)", OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE, ["*.zip"],
 			func(ok: bool, paths: PackedStringArray, _filter: int) -> void:

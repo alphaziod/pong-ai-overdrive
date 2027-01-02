@@ -1,11 +1,9 @@
-; Godot 4.8
+; Godot 4.8 project. Local assets are not cleared for publication.
 config_version=5
 
 [application]
 config/name="Pong AI Overdrive"
 config/version="1.3.0"
-config/use_custom_user_dir=true
-config/custom_user_dir_name="Pong AI Overdrive Public"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/main_scene="res://scenes/main.tscn"
 config/icon="res://assets/icon.png"
@@ -18,9 +16,15 @@ window/size/window_width_override=912
 window/size/window_height_override=512
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
+window/handheld/orientation=0
+
+[input_devices]
+pointing/emulate_mouse_from_touch=false
+pointing/emulate_touch_from_mouse=false
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
+textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.02, 0.024, 0.06, 1)

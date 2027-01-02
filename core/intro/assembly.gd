@@ -126,7 +126,7 @@ func step(t: float, claude: Node3D) -> void:
 	var u: float = clampf((t - step_start) / maxf(0.001, step_end - step_start), 0.0, 1.0)
 
 	# Compute Claude's smooth screen-space flight path across all three phases.
-	var typing_pos := Vector2(92.0, 132.0)
+	var typing_pos: Vector2 = Cfg.WATCHING_POS_PX
 	var station_px: Vector2
 	if t < Cfg.BUILD_START_SEC:
 		station_px = typing_pos

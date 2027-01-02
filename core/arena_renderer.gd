@@ -753,6 +753,8 @@ func render_frame() -> void:
 		gfx.plate("CLIQUE POUR LE SON", 200.0, 52.0 if game.state == "fight" else 194.0, ArcadeGfx.P["sun"])
 	if game.transition != null and game.transition.active:
 		game.transition.draw(hud_gfx, hud_canvas, game.light_mode)
+	if game.mobile_input != null:
+		game.mobile_input.draw_overlay(hud_gfx, hud_canvas, game)
 
 func _draw_credits() -> void:
 	preload("renderer/overlays.gd").draw_credits(self)

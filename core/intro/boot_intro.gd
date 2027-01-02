@@ -157,9 +157,9 @@ func _animate(t: float) -> void:
 		panel.scale = Vector3.ONE
 		$Stage/Rig/Panel/Hint.modulate.a = smoothstep(0.40, 1.00, t) * (1.0 - fade_out) * 0.78
 
-	# Keep Claude hidden during Act 1's pure SLOPBOX console logo splash and clean Act 2 read;
-	# he pops in right at BUILD_START_SEC to scramble-build the dashboard live.
-	claude.visible = t >= Cfg.BUILD_START_SEC
+	# Claude is present from second 0 admiring the SLOPBOX console boot from the corner,
+	# then leaps in at BUILD_START_SEC to assemble the dashboard live.
+	claude.visible = true
 	var placed_before: int = assembly.built
 	assembly.step(t, claude)
 	$Screen/Terminal.stream(t)
