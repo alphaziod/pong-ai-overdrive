@@ -63,7 +63,9 @@ func note(text: String) -> void:
 
 func _focus(zone: String) -> void:
 	var r: PongArenaRenderer = game.renderer
-	if zone in Layout.SYSTEM:
+	if zone == "hero":
+		r.menu_focus = r.menu_tile
+	elif zone in Layout.SYSTEM:
 		r.menu_focus = zone
 	elif zone in Layout.ribbon(r):
 		r.menu_tile = zone
@@ -172,6 +174,8 @@ func handle_menu_click(z: String) -> void:
 		if z.begins_with("show-"):
 			launcher.start_show(z.trim_prefix("show-"))
 		return
+	if z == "hero":
+		z = r.menu_tile
 	_focus(z)
 	if z == "profile":
 		ask_name()
@@ -200,6 +204,7 @@ func handle_menu_click(z: String) -> void:
 		game.updater.click()
 	elif z == "extra":
 		r.menu_extra_modal = true
+		r.menu_hot = "extra-mapper"
 		game.sounds.play("move")
 	elif z == "wins":
 		game.shop.show("succes", game.save, game.trophies)
@@ -213,7 +218,7 @@ func handle_menu_click(z: String) -> void:
 
 func _open_mapper_extra() -> void:
 	# Single unified Mapperatorinator entry point (used by both LANCER button and Mode Extra hub):
-	# opens the PC-terminal rules/confirmation page asking if the player wants to launch the real Extra mode.
+	# show the rules after the first chat.
 	var r: PongArenaRenderer = game.renderer
 	if not MapPack.ready():
 		r.menu_extra_modal = false
@@ -236,9 +241,25 @@ func handle_menu_key(keycode: int) -> void:
 		elif keycode == KEY_E:
 			r.menu_extra_rules = false
 		return
-	if r.menu_extra_modal or r.menu_show_modal or r.menu_map_modal:
-		if r.menu_extra_modal and keycode == KEY_E:
+	if r.menu_show_modal or r.menu_map_modal:
+		return
+	if r.menu_extra_modal:
+		var cards := r.extra_boxes().keys()
+		var index := maxi(0, cards.find(r.menu_hot))
+		if keycode == KEY_E:
 			handle_menu_click("extra-back")
+		elif keycode in [KEY_ENTER, KEY_KP_ENTER]:
+			handle_menu_click(cards[index])
+		elif keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+			if index == 4:
+				index = 2 if keycode == KEY_UP else 0
+			elif keycode == KEY_DOWN:
+				index = mini(4, index + 2)
+			elif keycode == KEY_UP:
+				index = index - 2 if index >= 2 else 4
+			else:
+				index ^= 1
+			set_hot(cards[index])
 		return
 	if keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
 		var boxes := r.menu_boxes()
@@ -255,10 +276,10 @@ func handle_menu_key(keycode: int) -> void:
 		if target != r.menu_focus:
 			_focus(target)
 			game.sounds.play("ui_hover")
-	elif keycode == KEY_A or keycode == KEY_Q:
+	elif r.menu_tile == "play" and keycode in [KEY_A, KEY_Q]:
 		s.set_level(s.pong_level - 1)
 		sync_menu_ui()
-	elif keycode == KEY_D:
+	elif r.menu_tile == "play" and keycode == KEY_D:
 		s.set_level(s.pong_level + 1)
 		sync_menu_ui()
 	elif keycode == KEY_O and (s.secret["seen"] or s.secret["ready"]):

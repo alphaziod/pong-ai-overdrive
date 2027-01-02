@@ -14,11 +14,11 @@ static func show_boxes() -> Dictionary:
 
 static func extra_boxes() -> Dictionary:
 	return {
-		"extra-mapper": Rect2(22.0, 62.0, 174.0, 68.0),
-		"extra-ultime": Rect2(204.0, 62.0, 174.0, 68.0),
-		"extra-b01": Rect2(22.0, 136.0, 174.0, 56.0),
-		"extra-soon2": Rect2(204.0, 136.0, 174.0, 56.0),
-		"extra-back": Rect2(140.0, 200.0, 120.0, 18.0),
+		"extra-mapper": Rect2(12, 39, 184, 76),
+		"extra-ultime": Rect2(204, 39, 184, 76),
+		"extra-b01": Rect2(12, 123, 184, 76),
+		"extra-soon2": Rect2(204, 123, 184, 76),
+		"extra-back": Rect2(132, 209, 136, 19),
 	}
 
 static func extra_rules_boxes() -> Dictionary:
@@ -28,102 +28,64 @@ static func extra_rules_boxes() -> Dictionary:
 	}
 
 static func draw_extra_modal(view: PongArenaRenderer) -> void:
-	var g: Canvas2D = view.canvas
-	g.global_alpha = 0.93
-	view.gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.WW, ArcadeGfx.H, "#05040e")
-	g.global_alpha = 1.0
-	view.gfx.frame(Rect2(12.0, 28.0, 376.0, 198.0), "#ff2a9d", "#0b0718", 2.0)
-	view.gfx.rect(14.0, 30.0, 372.0, 2.0, "#00eeff")
-	view.gfx.mid("MODE EXTRA  -  BOSS SPECIAUX", 200.0, 39.0, "#00eeff", 1.8)
-	var eboxes: Dictionary = view.extra_boxes()
-
-	# Card 1: Mapperatorinator Boss Rush (100 PV / map, up to 2000 PV, MAX SPEED)
-	var bm: Rect2 = eboxes["extra-mapper"]
-	var hot_m: bool = view.menu_hot == "extra-mapper"
-	var need_up: bool = MapPack.needs_update()
-	var n_maps: int = clampi(MapPack.list().size(), 1, OverdriveFight.EXTRA_MAX_HP / OverdriveFight.EXTRA_STAGE_HP)
-	var tot_hp: int = n_maps * OverdriveFight.EXTRA_STAGE_HP
-	var m_col: String = "#00eeff" if hot_m else ("#ffe45c" if need_up else "#ff2a9d")
-	view.gfx.frame(bm, m_col, "#2b0d2c" if hot_m else "#180a22", 2.0 if hot_m else 1.0)
-	view.gfx.rect(bm.position.x + 2.0, bm.position.y + 2.0, 2.0, bm.size.y - 4.0, "#00eeff")
-	view.gfx.img("mapper", bm.position.x + 9.0, bm.position.y + 8.0, 26.0)
-	view.gfx.img("arch-hype", bm.position.x + 25.0, bm.position.y + 24.0, 14.0)
-	view.gfx.draw_text("MAPPERATORINATOR", bm.position.x + 42.0, bm.position.y + 8.0, "#ffffff")
-	view.gfx.draw_text("BOSS RUSH  -  VITESSE MAX", bm.position.x + 42.0, bm.position.y + 19.0, "#ff66ab")
-	var eb: Dictionary = view.game.save.extra_best if (view.game != null and view.game.save != null) else {}
-	var best_sc: int = int(eb.get("score", 0))
-	if best_sc > 0:
-		var bg: String = str(eb.get("grade", ""))
-		var bacc: float = float(eb.get("acc", 0.0)) * 100.0
-		view.gfx.draw_text("RECORD %s [%s] %.1f%%" % [ExtraScore.fmt_score(best_sc), bg if not bg.is_empty() else "?", bacc], bm.position.x + 42.0, bm.position.y + 30.0, ArcadeGfx.P["sun"])
-	else:
-		view.gfx.draw_text("%d PV  -  %d PV / MAP" % [tot_hp, OverdriveFight.EXTRA_STAGE_HP], bm.position.x + 42.0, bm.position.y + 30.0, "#00eeff")
-	var m_stat: String = "VAINCU !  -  REJOUER" if view.menu_won_extra else ("MAJ .ZIP DISPO" if need_up else ("DEBLOQUER .ZIP" if not MapPack.ready() else "CLIC : LANCER"))
-	var m_scol: String = ArcadeGfx.P["sun"] if (view.menu_won_extra or need_up) else ("#3dffb0" if MapPack.ready() else "#ff8a3d")
-	view.gfx.mid(m_stat, bm.get_center().x, bm.position.y + 52.0, "#080a18" if hot_m else m_scol)
-
-	# Card 2: Mode Ultime (unlocked after beating Mapperatorinator Boss Rush, coming soon)
-	var bu: Rect2 = eboxes["extra-ultime"]
-	var hot_u: bool = view.menu_hot == "extra-ultime"
-	var u_col: String = (ArcadeGfx.P["sun"] if fposmod(view.now * 2.5, 2.0) < 1.0 else "#ff66ab") if view.menu_won_extra else "#3a2e55"
-	view.gfx.frame(bu, u_col, "#2c1130" if (hot_u and view.menu_won_extra) else "#110a1e", 2.0 if view.menu_won_extra else 1.0)
-	view.gfx.draw_text("MODE ULTIME", bu.position.x + 10.0, bu.position.y + 10.0, ArcadeGfx.P["sun"] if view.menu_won_extra else "#6a5f88", 1.5)
-	if view.menu_won_extra:
-		view.gfx.draw_text("POUR LES HARD GAMERS", bu.position.x + 10.0, bu.position.y + 28.0, "#ff77cc")
-		view.gfx.mid("DEBLOQUE  -  BIENTOT", bu.get_center().x, bu.position.y + 50.0, "#00eeff")
-	else:
-		view.gfx.draw_text("VERROUILLE", bu.position.x + 10.0, bu.position.y + 28.0, "#6a5f88")
-		view.gfx.draw_text("BATS MAPPERATORINATOR", bu.position.x + 10.0, bu.position.y + 42.0, "#8579a6")
-		view.gfx.draw_text("EN MODE EXTRA", bu.position.x + 10.0, bu.position.y + 52.0, "#8579a6")
-
-	var bonus_card: Rect2 = eboxes["extra-b01"]
-	var unlocked: bool = view.game != null and view.game.Bonus.unlocked(view.game.save)
-	var focus := view.menu_hot == "extra-b01" and unlocked
-	var accent := "#ff3266" if unlocked else "#746684"
-	view.gfx.frame(bonus_card,accent,"#23323c" if focus else "#111422",2 if focus else 1)
-	view.gfx.draw_text(preload("res://core/bonus/partition.gd").ALIAS if unlocked else "???",32,145,accent,1.5)
-	view.gfx.draw_text("???  //  ???" if unlocked else ("CLEAR SYS_404" if view.game != null and view.game.locale.english else "FINIR SYS_404"),32,163,"#e8e6e9" if unlocked else "#867997")
-	view.gfx.draw_text(("2 KEYS" if view.game.locale.english else "2 TOUCHES") if unlocked else "VERROUILLE",32,177,accent)
-	var bs: Rect2 = eboxes["extra-soon2"]
-	view.gfx.frame(bs,"#4f4470" if view.menu_hot == "extra-soon2" else "#282040","#140e24" if view.menu_hot == "extra-soon2" else "#0d0918")
-	view.gfx.mid("BOSS EXTRA #3",bs.get_center().x,bs.position.y+16,"#7c709e")
-	view.gfx.mid("???  -  BIENTOT",bs.get_center().x,bs.position.y+32,"#50466e")
-
-	# Back button
-	var bb: Rect2 = eboxes["extra-back"]
-	view.gfx.button(bb, "RETOUR", "#00eeff", view.menu_hot == "extra-back", 1.0, "#0a1628")
+	var gfx := view.gfx
+	UI.backdrop(gfx, 1)
+	UI.header(gfx, "extra", "MODE EXTRA", UI.PINK)
+	gfx.right("BOSS SPECIAUX", 388, 6, UI.PINK, 1.5)
+	var boxes := view.extra_boxes()
+	var focus := view.menu_hot if boxes.has(view.menu_hot) else "extra-mapper"
+	var bonus: bool = view.game.Bonus.unlocked(view.game.save)
+	var best: Dictionary = view.game.save.extra_best
+	var hp := mini(MapPack.list().size() * OverdriveFight.EXTRA_STAGE_HP, OverdriveFight.EXTRA_MAX_HP)
+	var stats := "%d PV  -  %d PV / MAP" % [hp, OverdriveFight.EXTRA_STAGE_HP] if view.menu_map_ready else ""
+	if best.get("score", 0) > 0:
+		stats = "RECORD %s [%s] %.1f%%" % [ExtraScore.fmt_score(best.score), best.get("grade", "?"), best.get("acc", 0.0) * 100.0]
+	var status := "VAINCU !  -  REJOUER" if view.menu_won_extra else "CLIC : LANCER"
+	if view.menu_map_update or not view.menu_map_ready:
+		status = "MAJ .ZIP DISPO" if view.menu_map_update else "DEBLOQUER .ZIP"
+	var cards := [
+		["extra-mapper", "mapper", UI.PINK, "MAPPERATORINATOR", "BOSS RUSH  -  VITESSE MAX", stats, status],
+		["extra-ultime", "wins", UI.GOLD, "MODE ULTIME", "POUR LES HARD GAMERS" if view.menu_won_extra else "BATS MAPPERATORINATOR", "" if view.menu_won_extra else "EN MODE EXTRA", "DEBLOQUE  -  BIENTOT" if view.menu_won_extra else "VERROUILLE"],
+		["extra-b01", "over" if bonus else "locked", UI.CYAN, preload("res://core/bonus/partition.gd").ALIAS if bonus else "???", "???  //  ???" if bonus else "FINIR SYS_404", "", "2 TOUCHES" if bonus else "VERROUILLE"],
+		["extra-soon2", "locked", UI.VIOLET, "BOSS EXTRA #3", "???", "", "BIENTOT"],
+	]
+	for i in cards.size():
+		var card: Array = cards[i]
+		var box: Rect2 = boxes[card[0]]
+		var x := box.position.x
+		var y := box.position.y
+		var hot: bool = focus == card[0]
+		var accent: String = card[2]
+		UI.panel(gfx, box, accent, hot)
+		gfx.rect(x + 5, y + 5, 43, 46, Color(accent, 0.14))
+		for j in 5:
+			gfx.rect(x + 5, y + 5 + j * 5, 40 - j * 8, 4, Color(accent, 0.09))
+		var lift := roundf(2 * sin(view.now * 4)) if hot else 0.0
+		if i == 0:
+			gfx.img("mapper", x + 7, y + 9 + lift, 39)
+		else:
+			UI.Icons.draw(view.canvas, card[1], Vector2(x + 26, y + 28 + lift), 2)
+		gfx.draw_text(card[3], x + 54, y + 10, "#ffffff", 1.5)
+		gfx.draw_text(card[4], x + 54, y + 27, accent)
+		gfx.draw_text(card[5], x + 54, y + 39, UI.TEXT, minf(1, 125 / maxf(1, gfx.text_width(card[5]))))
+		UI.button(gfx, Rect2(x + 5, y + 56, 174, 15), card[6], accent, hot)
+	UI.button(gfx, boxes["extra-back"], "RETOUR", UI.CYAN, focus == "extra-back")
+	UI.footer(gfx, "FLECHES   CHOISIR     ENTREE / CLIC   VALIDER", UI.TEXT, "ECHAP : RETOUR")
 
 static func draw_extra_rules(view: PongArenaRenderer) -> void:
-	# PC-terminal confirmation gate matching OverdriveGate's window language (traffic lights, command prompt,
-	# Mapperatorinator avatar + prompt asking if you really want to launch Mode Extra, full rules card, OVERDRIVE/REFUSER).
-	var g: Canvas2D = view.canvas
-	g.global_alpha = 0.92
-	view.gfx.rect(-ArcadeGfx.SIDE, 0.0, ArcadeGfx.WW, ArcadeGfx.H, "#04060f")
-	g.global_alpha = 1.0
-
-	var win := Rect2(14.0, 10.0, 372.0, 236.0)
-	view.gfx.frame(win, "#ff2a9d", "#070b1a")
-	# Terminal title bar + traffic lights + blinking prompt cursor.
-	view.gfx.rect(15.0, 11.0, 370.0, 15.0, "#190a24")
-	view.gfx.rect(15.0, 26.0, 370.0, 1.0, "#ff2a9d")
-	view.gfx.rect(22.0, 16.0, 5.0, 5.0, "#ff2f4f")
-	view.gfx.rect(30.0, 16.0, 5.0, 5.0, "#ffd23f")
-	view.gfx.rect(38.0, 16.0, 5.0, 5.0, "#3dffb0")
-	var hdr: String = "ROOT@MAPPER:~# ./MAPPERATORINATOR.SH"
-	view.gfx.draw_raw_text(hdr, 50.0, 16.0, "#00eeff")
-	if fposmod(view.now * 3.0, 2.0) < 1.0:
-		view.gfx.rect(52.0 + view.gfx.raw_text_width(hdr), 16.0, 4.0, 5.0, "#ffffff")
-
-	# Mapperatorinator avatar + PC-terminal confirmation bubble (same rhythm as Claude's OverdriveGate).
-	view.gfx.frame(Rect2(24.0, 31.0, 32.0, 32.0), "#ff66ab", "#120924")
+	var g := view.canvas
+	UI.backdrop(view.gfx, 1)
+	UI.header(view.gfx, "extra", "SLOPBOX DEVKIT", UI.PINK)
+	view.gfx.right("PAYLOAD_MAPPER", 388, 6, UI.PINK, 1.5)
+	UI.panel(view.gfx, Rect2(24, 31, 32, 32), UI.PINK)
 	view.gfx.img("mapper", 27.0, 34.0, 26.0)
-	view.gfx.frame(Rect2(62.0, 31.0, 314.0, 32.0), "#ff66ab", "#110922")
+	UI.panel(view.gfx, Rect2(62, 31, 314, 32), UI.PINK)
 	view.gfx.draw_text("MAPPERATORINATOR  -  MODE EXTRA  -  OD %.1f" % MapperCheat.STD_OD, 70.0, 35.0, "#ff66ab")
 	view.gfx.draw_text("PRET A LANCER LE VRAI MODE EXTRA BOSS RUSH ?", 70.0, 45.0, "#ffffff")
 	view.gfx.draw_text("CONFIRME CI-DESSOUS POUR DEMARRER OU REFUSE.", 70.0, 54.0, "#00eeff")
 
 	# Simple, direct rules card (no noisy raw stats dump — communicates core win/loss mechanics at a glance).
-	view.gfx.frame(Rect2(24.0, 69.0, 352.0, 114.0), "#00eeff", "#0e0a22")
+	UI.panel(view.gfx, Rect2(24, 69, 352, 114), UI.CYAN)
 	var rules: Array = [
 		["FULL COMBO : MARQUE PLUS FACILEMENT SUR LE BOSS", "#00eeff"],
 		["FULL 300 : REMONTE TA BARRE DE PV TRES VITE", "#3dffb0"],
@@ -140,8 +102,8 @@ static func draw_extra_rules(view: PongArenaRenderer) -> void:
 
 	var rboxes: Dictionary = view.extra_rules_boxes()
 	ChatScene.draw_overdrive_button(view.gfx, g, rboxes["extra-accept"], view.now, view.menu_hot == "extra-accept", "", true)
-	view.gfx.button(rboxes["extra-refuse"], "REFUSER", "#ff4f6d", view.menu_hot == "extra-refuse", 1.5, "#2e0c18")
-	view.gfx.mid("CLIC OU ENTREE : LANCER LE VRAI MODE  -  ECHAP : RETOUR", 200.0, 229.0, "#8fa0d4")
+	UI.button(view.gfx, rboxes["extra-refuse"], "REFUSER", "#ff4f6d", view.menu_hot == "extra-refuse", 1.5)
+	UI.footer(view.gfx, "ENTREE / CLIC   LANCER")
 
 static func draw_credits(view: PongArenaRenderer) -> void:
 	UI.backdrop(view.gfx)

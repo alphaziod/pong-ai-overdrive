@@ -126,5 +126,5 @@ static func _details(view: PongArenaRenderer) -> void:
 	gfx.right(_description(view, id), 388, y, tint, 1.5)
 	gfx.rect(12, 236, 376, 1, "#293866")
 	gfx.draw_text("VERROUILLE" if id == "locked" else "ENTREE   CHOISIR", 12, 243, "#d2defc")
-	gfx.mid("Q / D   NIVEAU", 200, 243, "#a9b6e0")
+	gfx.mid("Q / D   NIVEAU" if view.menu_tile == "play" else "GAUCHE / DROITE", 200, 243, "#a9b6e0")
 	gfx.right("F2 : DEBUG" if view.game.debug_mode else "ECHAP   MENU", 388, 243, "#a9b6e0")

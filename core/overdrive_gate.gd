@@ -149,37 +149,44 @@ func on_space() -> void:
 func draw(gfx: ArcadeGfx, g: Canvas2D, now: float) -> void:
 	if not open:
 		return
-	UI.backdrop(gfx)
-	var border_col: String = "#ff2f4f" if grok_troll else (ArcadeGfx.P["sun"] if pro else ArcadeGfx.N["cy"])
-	var win := Rect2(20.0, 14.0, 360.0, 216.0)
-	UI.panel(gfx, win, border_col)
-
-	# Terminal header bar + traffic lights
-	gfx.rect(21.0, 15.0, 358.0, 16.0, "#14091b" if grok_troll else "#0d1633")
-	gfx.rect(21.0, 31.0, 358.0, 1.0, border_col)
-	gfx.rect(28.0, 20.0, 5.0, 5.0, "#ff2f4f")
-	gfx.rect(36.0, 20.0, 5.0, 5.0, "#ffd23f")
-	gfx.rect(44.0, 20.0, 5.0, 5.0, "#3dffb0")
-	var hdr: String = ("root@troll:~# ./nope.sh" if grok_troll else ("root@overdrive:~# ./full_cheat.sh" if pro else "root@overdrive:~# ./overdrive.sh")).to_upper()
-	gfx.draw_raw_text(hdr, 56.0, 20.0, "#ff5577" if grok_troll else ArcadeGfx.N["cy"])
-	if fposmod(now * 3.0, 2.0) < 1.0:
-		gfx.rect(58.0 + gfx.raw_text_width(hdr), 20.0, 4.0, 6.0, "#ffffff")
+	UI.backdrop(gfx, 1)
+	var accent := "#ff5263" if grok_troll else (UI.GOLD if pro else UI.MINT)
+	UI.header(gfx, "over", "SLOPBOX DEVKIT", accent)
+	var payload := "PAYLOAD_GROK" if grok_troll else ("PAYLOAD_FULL_CHEAT" if pro else "PAYLOAD_OVERDRIVE")
+	gfx.right(payload, 388, 6, accent, 1.5)
+	UI.memory_strip(gfx, 24, accent, now)
+	for i in 23:
+		var x := 12 + i * 16
+		gfx.rect(x, 105, 1, 103, UI.GLASS)
+		gfx.rect(x, 147, 8, 1, UI.LINE)
+	for i in 7:
+		gfx.rect(12, 105 + i * 17, 376, 1, UI.GLASS)
+	for i in 47:
+		var h := 3 + floorf(3 * (1 + sin(now * 5 - i * 0.4)))
+		gfx.rect(12 + i * 8, 99 - h, 6, h, Color(accent, 0.5))
+	gfx.rect(12, 99, 376, 1, accent)
+	gfx.rect(12, 214, 376, 16, Color(accent, 0.14))
+	gfx.draw_text("EXPLOIT // GROK" if grok_troll else "EXPLOIT // OK", 18, 220, accent)
+	for i in 32:
+		var lit := (i < 32 - grok_dodges * 6)
+		var pulse := 0.76 + 0.24 * sin(now * 5 - i * 0.4)
+		gfx.rect(128 + i * 8, 218, 6, 8, Color(accent, pulse) if lit else UI.LINE)
 
 	# Avatar (Claude or Grok!) + Rage-bait speech bubble
 	var who_id: String = "grok" if grok_troll else "claude"
 	var who_info: Dictionary = CheatRegistry.ai_info(who_id)
 	var who_col: String = str(who_info["col"])
-	var ax: float = 34.0
+	var ax: float = 17.0
 	var ay: float = 44.0 + (sin(now * 14.0) * 2.0 if grok_troll else 0.0)
-	gfx.frame(Rect2(ax, ay, 40.0, 40.0), who_col, "#101630")
+	UI.panel(gfx, Rect2(ax, ay, 40, 40), who_col)
 	gfx.img(who_id, ax + 4.0, ay + 4.0, 32.0)
 
-	UI.panel(gfx, Rect2(82, 42, 286, 48), who_col)
-	gfx.draw_raw_text(str(who_info["name"]), 90.0, 48.0, who_col)
+	UI.panel(gfx, Rect2(68, 42, 320, 44), who_col)
+	gfx.draw_raw_text(str(who_info["name"]), 78, 48, who_col)
 	var shown_q: String = gfx.tr_str(quote).replace("{N}", player_name)
-	var q_lines: Array[String] = PongArenaRenderer._wrap_lines(gfx, shown_q, 270.0, 2)
+	var q_lines: Array[String] = PongArenaRenderer._wrap_lines(gfx, shown_q, 300, 2)
 	for li in range(q_lines.size()):
-		gfx.draw_raw_text(q_lines[li], 90.0, 61.0 + float(li * 11), "#ffffff")
+		gfx.draw_raw_text(q_lines[li], 78, 61.0 + float(li * 11), "#ffffff")
 
 	# Big centered crackling OVERDRIVE button (dodges during Grok troll, disappears after 5th dodge!)
 	if not (grok_troll and grok_dodges >= 5):
@@ -187,6 +194,7 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, now: float) -> void:
 	else:
 		gfx.mid("SESSION FERMEE PAR GROK", 200.0, 140.0, "#ff2f4f", 2.0)
 
-	# Footer hint
-	var foot: String = "GROK A PRIS LE CONTROLE  -  ECHAP : FUIR" if grok_troll else "CLIC OU ESPACE : LANCER  -  ECHAP : RETOUR"
-	UI.footer(gfx, foot, "#ff7788" if grok_troll else UI.TEXT, "")
+	if grok_troll:
+		UI.footer(gfx, "GROK A PRIS LE CONTROLE", accent, "ECHAP : FUIR")
+	else:
+		UI.footer(gfx, "CLIC OU ESPACE : LANCER")

@@ -76,3 +76,13 @@ static func scrollbar(gfx: ArcadeGfx, top: float, pos: float, limit: float) -> v
 	var thumb := maxf(10, roundf(height * height / (limit + height)))
 	gfx.rect(392, top + 2, 2, height, LINE)
 	gfx.rect(392, top + 2 + roundf((height - thumb) * pos / limit), 2, thumb, CYAN)
+
+static func memory_strip(gfx: ArcadeGfx, y: float, accent: String, now: float) -> void:
+	gfx.rect(12, y, 376, 12, GLASS)
+	gfx.draw_raw_text("0X00FF", 17, y + 3, accent)
+	var cursor := floori(now * 8) % 16
+	for i in 16:
+		var x := 56 + i * 21
+		if i == cursor:
+			gfx.rect(x - 4, y, 16, 12, accent)
+		gfx.draw_raw_text("%02X" % ((i * 43 + 0xAD) % 256), x, y + 3, NAVY if i == cursor else MUTED)

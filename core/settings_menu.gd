@@ -152,7 +152,19 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, save: SaveData, fullscreen: bool, now: fl
 	else:
 		var title := "REPLAY CHATS" if chats else ("COMMANDES" if controls else ("GRAPHISMES" if effects else "REGLAGES"))
 		UI.backdrop(gfx, 0.88)
-		UI.header(gfx, "settings", title, UI.CYAN)
+		if controls:
+			UI.header(gfx, "settings", "SLOPBOX DEVKIT", UI.MINT)
+			gfx.draw_text(title, 178, 6, UI.MINT, 1.5)
+			UI.memory_strip(gfx, bottom + 36, UI.MINT, now)
+			var key := SaveData.key_label(save.osu_key_pong)
+			UI.panel(gfx, Rect2(102, 143, 94, 58), UI.MINT, at == 0)
+			gfx.mid("TOUCHE ACTION", 149, 151, UI.MUTED)
+			UI.button(gfx, Rect2(114, 165, 70, 24), "..." if binding_slot else key, UI.MINT, true, 2)
+			UI.panel(gfx, Rect2(204, 143, 94, 58), UI.CYAN, at == 1)
+			gfx.mid("CLIC SOURIS", 251, 151, UI.MUTED)
+			gfx.mid("OUI" if save.click_smash else "NON", 251, 172, UI.CYAN, 2)
+		else:
+			UI.header(gfx, "settings", title, UI.CYAN)
 		gfx.right("%02d / %02d" % [at + 1, list.size()], 388, 7, UI.CYAN)
 		UI.panel(gfx, Rect2(64, TOP - 7, 272, bottom - TOP + 12), UI.CYAN)
 		for i in list.size():

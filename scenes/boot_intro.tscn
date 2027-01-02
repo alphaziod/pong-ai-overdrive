@@ -32,22 +32,24 @@ render_target_update_mode = 4
 script = ExtResource("2")
 
 [node name="Body" type="Label" parent="Screen/Terminal"]
-offset_left = 22.0
-offset_top = 46.0
-offset_right = 522.0
-offset_bottom = 186.0
-theme_override_colors/font_color = Color(0.91, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 32
+offset_left = 18.0
+offset_top = 64.0
+offset_right = 526.0
+offset_bottom = 166.0
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
 autowrap_mode = 3
 visible_characters_behavior = 1
 
 [node name="Aside" type="Label" parent="Screen/Terminal"]
-offset_left = 22.0
-offset_top = 192.0
-offset_right = 528.0
-offset_bottom = 236.0
+offset_left = 18.0
+offset_top = 178.0
+offset_right = 526.0
+offset_bottom = 222.0
 theme_override_colors/font_color = Color(1, 0.68, 0.36, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
 
 [node name="Stage" type="SubViewport" parent="."]
 own_world_3d = true
@@ -62,18 +64,18 @@ position = Vector3(0, 0, 333.33)
 fov = 42.013
 
 [node name="Panel" type="Sprite3D" parent="Stage/Rig"]
-position = Vector3(68, -4, 0)
+position = Vector3(0, 6, 0)
 pixel_size = 0.5
-texture_filter = 0
+texture_filter = 1
 
 [node name="Hint" type="Label3D" parent="Stage/Rig/Panel"]
-position = Vector3(0, -76, 0)
+position = Vector3(0, -104, 0)
 pixel_size = 0.5
 font_size = 16
 texture_filter = 0
 outline_size = 0
 modulate = Color(0.65, 0.76, 0.9, 1)
-text = "PASSER   /   ESPACE   ·   CLIC   ·   ENTREE"
+text = "SLOPBOX OS  ·  DEMARRAGE CONSOLE  ·  NE PAS ETEINDRE"
 
 [node name="Claude" type="Node3D" parent="Stage/Rig"]
 script = ExtResource("4")

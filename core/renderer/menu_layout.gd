@@ -53,8 +53,11 @@ static func boxes(view: PongArenaRenderer) -> Dictionary:
 		out.show = AUX
 	elif view.menu_seen_overdrive or view.menu_won_overdrive or view.menu_been or view.menu_map_update:
 		out.getmap = AUX
-	for i in ArcadeGfx.LEVELS.size():
-		out["level%d" % i] = ArcadeGfx.cell(i, ArcadeGfx.LEVELS.size(), ARENA.end.y - 17, 13, 1, 2, ARENA.position.x + 5, ARENA.end.x - 5)
+	if view.menu_tile == "play":
+		for i in ArcadeGfx.LEVELS.size():
+			out["level%d" % i] = ArcadeGfx.cell(i, ArcadeGfx.LEVELS.size(), ARENA.end.y - 17, 13, 1, 2, ARENA.position.x + 5, ARENA.end.x - 5)
+	elif view.menu_tile != "locked":
+		out.hero = ARENA
 	var modes := ribbon(view)
 	for i in modes.size():
 		var x := tile_x(i, modes.size())

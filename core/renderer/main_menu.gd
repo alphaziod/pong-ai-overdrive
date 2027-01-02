@@ -148,18 +148,89 @@ static func _preview(view: PongArenaRenderer, g: Canvas2D, boxes: Dictionary, in
 		gfx.rect(x + i * 12 + 2, y + 16, 1, 58, "#112042")
 	for i in 5:
 		gfx.rect(x + 2, y + 16 + i * 12, w - 4, 1, "#112042")
-	for i in 8:
-		gfx.rect(mid.x - 1, y + 17 + i * 7, 2, 4, "#554793")
+	if view.menu_tile == "play":
+		for i in 8:
+			gfx.rect(mid.x - 1, y + 17 + i * 7, 2, 4, "#554793")
 	for edge in [y, field.end.y - 2]:
 		gfx.rect(x, edge, 34, 2, "#35e0ff")
 		gfx.rect(field.end.x - 34, edge, 34, 2, "#ff3fa4")
 	var content: float = intro.field_scale if intro != null else 1.0
 	if content > 0.0:
 		g.global_alpha = content
-		_duel(view, field, tint)
-		g.global_alpha = content
-		_levels(view, boxes)
+		if view.menu_tile == "play":
+			_duel(view, field, tint)
+			g.global_alpha = content
+			_levels(view, boxes)
+		else:
+			_showcase(view, field)
 	g.restore()
+
+static func _showcase(view: PongArenaRenderer, field: Rect2) -> void:
+	var gfx := view.gfx
+	var id := view.menu_tile
+	var tint: String = Ribbon.TINT[id]
+	var x := field.position.x
+	var y := field.position.y
+	var tick := floori(view.now / PREVIEW_PERIOD_SEC)
+	var lift := roundf(2 * sin(view.now * 3))
+	var save: SaveData = view.game.save
+	var title: String = Ribbon.LABEL[id]
+	var headline := ""
+	var detail := ""
+	var portrait := ""
+	if id == "refit":
+		for i in view.menu_refits.size():
+			var boss: String = view.menu_refits[i]
+			var left := x + 4 + i * 107
+			var accent := "#ff5263" if boss == "minimax" else UI.CYAN
+			view.canvas.draw_image(ReworkRoster.COVERS[boss], left, y + 4, 105, 55)
+			if boss == "deepseek":
+				view.canvas.draw_image(preload("res://bosses/deepseek/arena/fish.png"), left + 3, y + 6 + lift, 99, 50)
+			else:
+				view.canvas.draw_image_region(preload("res://bosses/minimax/arena/parts.png"), 44, 12, 578, 576, left + 28, y + 6 - lift, 50, 50)
+			gfx.rect(left, y + 59, 105, 1, accent)
+			gfx.mid(ReworkRoster.ROOMS[boss], left + 52, y + 64, accent, 1.5)
+		UI.button(gfx, Rect2(x + 6, y + 6, 32, 11), "BETA", UI.GOLD, true)
+	else:
+		match id:
+			"over", "pro", "locked":
+				var crew := save.crew().filter(func(a): return a.id != "mapper")
+				var resume := id == "over" and save.course_at > 0 and not save.course_order.is_empty()
+				var total := save.course_order.size() if resume else crew.size()
+				var beaten := mini(save.course_at, total - 1) if resume else 0
+				portrait = save.course_order[beaten] if resume else crew[tick % crew.size()].id
+				headline = "%d / %d BOSS" % [beaten, total]
+				var won := view.menu_pro_won if id == "pro" else view.menu_won_overdrive
+				detail = "REPRENDRE" if resume else ("VAINCU !  -  REJOUER" if won else "BOSS RUSH")
+				if id == "locked":
+					detail = "BATS LE NIVEAU MAX X20..."
+			"extra":
+				portrait = "mapper"
+				headline = "MAPPERATORINATOR"
+				detail = "MAJ .ZIP DISPO" if view.menu_map_update else ("DEBLOQUER .ZIP" if not view.menu_map_ready else ("VAINCU !  -  REJOUER" if view.menu_won_extra else "MODE EXTRA : PRET"))
+			"shop":
+				UI.Icons.draw(view.canvas, "shop", Vector2(x + 39, y + 40 + lift), 3.5)
+				headline = "BOOSTERS  X%d" % (view.menu_coins / ShopOverlay.BOOSTER_COST)
+				detail = "%d / %d TOKENS" % [view.menu_coins, ShopOverlay.BOOSTER_COST]
+			"album":
+				var cards := ShopOverlay.cartes()
+				var card := cards[tick % cards.size()]
+				ShopOverlay.AlbumView.CardFx.draw_card_art(gfx, card.id, card.rarete, x + 17, y + 8 + lift, 45, 62, view.now)
+				headline = "%d / %d CARTES" % [view.menu_cards, cards.size()]
+				detail = str(card.nom).to_upper()
+			"lore":
+				portrait = ArcadeGfx.AIS[tick % ArcadeGfx.AIS.size()].id
+				headline = "%d DOSSIERS IA" % ShopOverlay.LoreView.entries().size()
+				detail = "BOSS VAINCUS : %d" % ShopOverlay.LoreView.beaten_count(save)
+		if not portrait.is_empty():
+			gfx.img(portrait, x + 14, y + 8 + lift, 50)
+			gfx.mid(CheatRegistry.ai_info(portrait).name, x + 39, y + 65, tint)
+		gfx.draw_text(title, x + 80, y + 12, tint, 1.5)
+		gfx.rect(x + 80, y + 25, 130, 1, Color(tint, 0.6))
+		gfx.draw_text(headline, x + 80, y + 33, "#ffffff", minf(2, 130 / gfx.text_width(headline)))
+		gfx.draw_text(detail, x + 80, y + 55, UI.TEXT, minf(1.25, 130 / maxf(1, gfx.text_width(detail))))
+	var launch := "VERROUILLE" if id == "locked" else "ENTREE / CLIC   LANCER"
+	UI.button(gfx, Rect2(x + 5, y + 77, 210, 14), launch, "#ffffff" if view.menu_hot == "hero" else tint, id != "locked")
 
 static func _duel(view: PongArenaRenderer, field: Rect2, tint: Color) -> void:
 	var gfx := view.gfx
@@ -170,14 +241,6 @@ static func _duel(view: PongArenaRenderer, field: Rect2, tint: Color) -> void:
 	var cy := y + 44
 	var tick := floori(view.now / PREVIEW_PERIOD_SEC)
 	var ai := ArcadeGfx.AIS[tick % PREVIEW_COUNT]
-	if view.menu_tile == "extra":
-		ai = ArcadeGfx.AIS[PREVIEW_COUNT]
-	elif view.menu_tile == "refit" and not view.menu_refits.is_empty():
-		var ids := view.menu_refits
-		for boss in ArcadeGfx.AIS:
-			if boss.id == ids[tick % ids.size()]:
-				ai = boss
-				break
 	gfx.draw_text("ARCH-CHAN", x + 7, y + 7, "#35e0ff")
 	gfx.stamp(middle - 13, y + 9, 1.7 + 0.4 * sin(view.now * 4), tint)
 	gfx.mid("LIVE", middle + 2, y + 7, tint)

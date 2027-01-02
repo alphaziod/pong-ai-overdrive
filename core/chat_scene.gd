@@ -1,6 +1,8 @@
 class_name ChatScene
 extends RefCounted
 
+const UI = preload("res://core/renderer/console_ui.gd")
+
 # Direct port of PLOT, AFTER, and Chat from reference-2/maquette-arcade/overdrive.js:15-100.
 
 # Intentional (owner, 2026-12-26): kept short. One word on the arenas (unlimited budget), two reactions, and on to the red button.
@@ -218,7 +220,7 @@ var key_1: int = KEY_W
 var key_2: int = KEY_X
 var key_hot: String = "" # "k1", "k2", "confirm"
 var _save_ref: SaveData = null
-const KEY_BOX := Rect2(250.0, 122.0, 146.0, 124.0)
+const KEY_BOX := Rect2(250.0, 122.0, 146.0, 114.0)
 const KEY_K1 := Rect2(258.0, 152.0, 62.0, 28.0)
 const KEY_K2 := Rect2(326.0, 152.0, 62.0, 28.0)
 const KEY_OK := Rect2(288.0, 206.0, 70.0, 28.0)
@@ -601,53 +603,61 @@ func step(dt: float) -> void:
 			next_line()
 
 func draw(gfx: ArcadeGfx, g: Canvas2D, now: float, _fx_rng: PongRNG) -> void:
-	g.global_alpha = 0.45 if gfx.on_wall else 1.0
-	gfx.rect(-ArcadeGfx.SIDE if gfx.on_wall else 0.0, 0.0, ArcadeGfx.WW if gfx.on_wall else ArcadeGfx.W, ArcadeGfx.H, "#070a1c")
-	g.global_alpha = 1.0
-	gfx.rect(0.0, 0.0, 246.0, 22.0, "#0f1638")
-	gfx.rect(0.0, 22.0, ArcadeGfx.W, 1.0, ArcadeGfx.N["vi"])
+	UI.backdrop(gfx, 0.89 if gfx.on_wall else 1.0)
+	var accent := "#ff5263" if mode == "final_boss" else (UI.PINK if mode == "mapper" else UI.CYAN)
+	UI.header(gfx, "icones", "SLOPBOX PARTY CHAT", accent)
+	var online := "%d IA EN LIGNE" % crew_count
+	gfx.stamp(381 - gfx.text_width(online), 9, 2, UI.MINT)
+	gfx.right(online, 388, 7, UI.MINT)
 	var hdr: String = "GROUPE : JOKER FINAL" if mode == "final_boss" else ("GROUPE : INTRUSION" if mode == "mapper" else ("GROUPE : ON N'EN PARLE PLUS" if is_end else ("GROUPE PRIVE : SANS " + player_name)))
-	gfx.draw_text(hdr, 24.0, 5.0, "#ff2f4f" if mode == "final_boss" else ("#ff66ab" if mode == "mapper" else ArcadeGfx.P["text"]))
-	gfx.draw_text("%d MEMBRES, TOUS DES BOTS" % crew_count, 24.0, 13.0, ArcadeGfx.P["muted"])
-	gfx.rect(7.0, 5.0, 12.0, 12.0, ArcadeGfx.P["red"])
-	gfx.rect(9.0, 7.0, 8.0, 8.0, "#0f1638")
-	gfx.mid("?", 13.0, 9.0, ArcadeGfx.P["red"])
+	gfx.draw_text(hdr, 12, 26, accent, 1.25)
+	gfx.rect(12, 37, 228, 1, UI.LINE)
+	var hint := "LECTURE EN COURS..." if locked else "CLIC / ESPACE : SUITE"
+	var back := "" if locked else "ECHAP : PASSER"
+	if awaiting_keys:
+		hint = "CHOISIS K1 ET K2 PUIS VALIDE [V]"
+		back = ""
+	elif is_full():
+		hint = "ESPACE : RETOUR AU MENU" if is_end else "CLIC OU ESPACE : LANCER"
+		back = "ECHAP : RETOUR"
+	UI.footer(gfx, hint, UI.TEXT, back)
 
-	var rows: Array = []
-	var ad_h: float = 22.0 if stadia_ad else 0.0
-	var y: float = (240.0 if is_full() else 226.0) - ad_h
+	var y := (236 if is_full() else 220) - (24 if stadia_ad else 0)
 	for i in range(shown_n - 1, -1, -1):
 		var l: Dictionary = lines[i]
-		var h: float = float(l["t"].size() * 8 + 17)
-		y -= h + 3.0
-		if y < 26.0:
+		var h: int = l.t.size() * 8 + 17
+		y -= h + 4
+		if y < 42:
 			break
-		rows.append([l, y, h, i == shown_n - 1])
-	for item in rows:
-		var l: Dictionary = item[0]
-		var ry: float = item[1]
-		var rh: float = item[2]
-		var fresh: bool = item[3]
-		var ai: Dictionary = l["ai"]
-		var bw: float = gfx.raw_text_width(str(ai["name"]))
-		for row_s in l["t"]:
-			bw = maxf(bw, gfx.raw_text_width(str(row_s)))
-		bw += 14.0
-		var is_cmd: bool = not l["t"].is_empty() and (str(l["t"][0]).begins_with("$ ") or str(l["t"][0]).begins_with("PS> "))
-		gfx.rect(4.0, ry, 22.0, 22.0, "#141b40")
-		gfx.img(str(ai["id"]), 6.0, ry + 2.0, 18.0)
-		gfx.rect(30.0, ry, bw, rh, "#081426" if is_cmd else ("#1b2454" if fresh else "#121938"))
-		gfx.rect(30.0, ry, 2.0, rh, ArcadeGfx.N["cy"] if is_cmd else str(ai["col"]))
-		gfx.draw_raw_text(str(ai["name"]), 36.0, ry + 4.0, str(ai["col"]))
-		for j in range(l["t"].size()):
-			gfx.draw_raw_text(str(l["t"][j]), 36.0, ry + 13.0 + float(j * 8), ArcadeGfx.N["cy"] if is_cmd else ArcadeGfx.P["text"])
+		var ai: Dictionary = l.ai
+		var tint: String = ai.col
+		var fresh := i == shown_n - 1
+		var command: bool = not l.t.is_empty() and (l.t[0].begins_with("$ ") or l.t[0].begins_with("PS> "))
+		var width := gfx.raw_text_width(ai.name) + 10
+		for row in l.t:
+			width = maxf(width, gfx.raw_text_width(row))
+		width = clampf(width + 16, 86, 198)
+		UI.panel(gfx, Rect2(12, y, 24, 24), tint)
+		gfx.img(ai.id, 14, y + 2, 20)
+		gfx.stamp(34, y + 22, 3, UI.NAVY)
+		gfx.stamp(34, y + 22, 2, UI.MINT)
+		var fill := Color(UI.TILE).lerp(Color(tint), 0.18 if fresh else 0.04)
+		gfx.rect(42, y + 2, width, h - 4, fill)
+		gfx.rect(44, y, width - 4, h, fill)
+		gfx.rect(39, y + 8, 3, 3, tint)
+		gfx.rect(42, y + 2, 2, h - 4, tint)
+		gfx.rect(49, y + 3, gfx.raw_text_width(ai.name) + 8, 9, tint)
+		gfx.draw_raw_text(ai.name, 53, y + 5, UI.NAVY)
+		for j in l.t.size():
+			var row: String = l.t[j]
+			gfx.draw_raw_text(row, 50, y + 15 + j * 8, UI.CYAN if command else ("#ffffff" if fresh else UI.TEXT), minf(1, (width - 16) / maxf(1, gfx.raw_text_width(row))))
 
 	if stadia_ad:
 		# Sponsored Google Stadia banner stuck at the bottom of the chat!
-		var slide_s: float = 1.0 - pow(1.0 - clampf(stadia_age / 0.25, 0.0, 1.0), 3.0)
-		var ay: float = (232.0 if is_full() else 206.0) + (1.0 - slide_s) * 28.0
-		var ax: float = 4.0
-		var aw: float = 238.0
+		var slide_s := 1.0 - pow(1.0 - clampf(stadia_age / 0.25, 0.0, 1.0), 3.0)
+		var ay: float = 214.0 if is_full() else 198.0
+		var ax: float = 12.0 - (1 - slide_s) * 242
+		var aw: float = 228.0
 		var ah: float = 20.0
 		var flash_s: bool = fposmod(now * 3.0, 2.0) < 1.0
 		gfx.rect(ax, ay, aw, ah, "#24080d")
@@ -658,47 +668,34 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, now: float, _fx_rng: PongRNG) -> void:
 		gfx.rect(ax + 5.0, ay + 5.0, 22.0, 10.0, "#ffd23f")
 		gfx.mid("PUB", ax + 16.0, ay + 7.0, "#000000")
 		gfx.draw_raw_text("GOOGLE STADIA", ax + 31.0, ay + 3.0, "#ff6b4a")
-		gfx.draw_raw_text("ACHETE LE CLOUD GAMING (FERME 2023)", ax + 31.0, ay + 12.0, "#d8a8a0")
-		gfx.rect(ax + aw - 11.0, ay + 3.0, 8.0, 8.0, "#3a1218")
-		gfx.mid("X", ax + aw - 7.0, ay + 4.0, "#ff8a75")
+		gfx.draw_text("ACHETE LE CLOUD GAMING (FERME 2023)", ax + 31.0, ay + 12.0, "#d8a8a0")
 
 	if not is_full():
 		if awaiting_keys:
-			gfx.draw_text("CLAUDE ATTEND TES 2 TOUCHES...", 30.0, 230.0, "#ff8b4a")
-			gfx.draw_text("CHOISIS K1 ET K2 PUIS VALIDE [V]", 30.0, 243.0, ArcadeGfx.P["sun"])
+			gfx.draw_text("CLAUDE ATTEND TES 2 TOUCHES...", 42, 225, UI.GOLD)
 		else:
-			var nxt: Dictionary = lines[shown_n]
-			var dots_n: int = 1 + int(floor(fposmod(now * 4.0, 3.0)))
-			gfx.draw_raw_text(str(nxt["ai"]["name"]) + " " + gfx.tr_str("ECRIT") + ".".repeat(dots_n), 30.0, 230.0, ArcadeGfx.P["muted"])
-			gfx.draw_text("LECTURE EN COURS..." if locked else "ESPACE : PLUS VITE", 30.0, 243.0, "#46548c")
-	elif is_end:
-		gfx.draw_text("ESPACE : RETOUR AU MENU", 30.0, 246.0, ArcadeGfx.P["sun"])
+			var nxt: Dictionary = lines[shown_n].ai
+			for i in 3:
+				gfx.stamp(16 + i * 6, 228 - roundf(1.5 * sin(now * 7 - i)), 1.5, nxt.col)
+			gfx.draw_raw_text(nxt.name + " " + gfx.tr_str("ECRIT") + "...", 42, 225, UI.TEXT)
 
-	# Right live code diff panel
-	gfx.rect(246.0, 0.0, 1.0, ArcadeGfx.H, ArcadeGfx.N["vi"])
-	gfx.rect(247.0, 0.0, 153.0, 22.0, "#0a0f26")
-	gfx.draw_raw_text("PONG.JS", 254.0, 5.0, ArcadeGfx.N["cy"])
-	gfx.draw_text("MODIFIE EN DIRECT", 254.0, 13.0, ArcadeGfx.P["muted"])
-	var start_c: int = maxi(0, code_lines.size() - 13)
+	var quota := openai_toast_t > 0.0 and not is_full()
+	var rows := 7 if awaiting_keys else (10 if quota else 11)
+	UI.panel(gfx, Rect2(250, 25, 146, 23 + rows * 9), accent)
+	gfx.draw_text("PONG.JS", 256, 32, accent)
+	gfx.right("MODIFIE EN DIRECT", 390, 32, UI.MUTED)
+	gfx.rect(256, 41, 134, 1, UI.LINE)
+	var start_c := maxi(0, code_lines.size() - rows)
 	for i in range(start_c, code_lines.size()):
-		var ci: int = i - start_c
+		var ci := i - start_c
 		var c: String = code_lines[i]
 		var col: String = ArcadeGfx.P["ok"] if c.begins_with("+") else (ArcadeGfx.P["red"] if (c.begins_with("-") or c.begins_with("!")) else (ArcadeGfx.N["cy"] if (c.begins_with("$") or c.begins_with("PS>")) else ArcadeGfx.P["muted"]))
 		if not c.begins_with(" "):
-			g.global_alpha = 0.12
-			gfx.rect(248.0, 28.0 + float(ci * 9), 151.0, 8.0, col)
-			g.global_alpha = 1.0
-		gfx.draw_raw_text(c, 254.0, 30.0 + float(ci * 9), col)
-	if fposmod(now * 3.0, 2.0) < 1.0:
-		gfx.rect(254.0, 30.0 + float(mini(13, code_lines.size()) * 9), 4.0, 5.0, ArcadeGfx.P["text"])
+			gfx.rect(254, 44 + ci * 9, 138, 8, Color(col, 0.12))
+		gfx.draw_raw_text(c, 257, 46 + ci * 9, col, minf(1, 132 / maxf(1, gfx.raw_text_width(c))))
 
 	if awaiting_keys:
-		# Interactive 2-Key Selector popped by Claude's live patch command!
-		gfx.rect(KEY_BOX.position.x, KEY_BOX.position.y, KEY_BOX.size.x, KEY_BOX.size.y, "#0b132b")
-		gfx.rect(KEY_BOX.position.x, KEY_BOX.position.y, KEY_BOX.size.x, 2.0, "#ff8b4a")
-		gfx.rect(KEY_BOX.position.x, KEY_BOX.end.y - 2.0, KEY_BOX.size.x, 2.0, "#ff8b4a")
-		gfx.rect(KEY_BOX.position.x, KEY_BOX.position.y, 2.0, KEY_BOX.size.y, "#ff8b4a")
-		gfx.rect(KEY_BOX.end.x - 2.0, KEY_BOX.position.y, 2.0, KEY_BOX.size.y, "#ff8b4a")
+		UI.panel(gfx, KEY_BOX, UI.GOLD)
 		gfx.mid("PATCH CLAUDE : 2 TOUCHES", KEY_BOX.get_center().x, 129.0, "#ff8b4a")
 		gfx.mid("CLIQUE POUR CHANGER", KEY_BOX.get_center().x, 139.0, "#8fa0d4")
 		for pair in [[1, KEY_K1, key_1, "k1"], [2, KEY_K2, key_2, "k2"]]:
@@ -721,18 +718,14 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, now: float, _fx_rng: PongRNG) -> void:
 		gfx.rect(KEY_OK.position.x, KEY_OK.position.y, KEY_OK.size.x, KEY_OK.size.y, "#ffffff" if ok_hov else ("#3dffb0" if ok_pulse else "#1fa66e"))
 		gfx.rect(KEY_OK.position.x + 2.0, KEY_OK.position.y + 2.0, KEY_OK.size.x - 4.0, KEY_OK.size.y - 4.0, "#14593e" if ok_hov else "#0a3324")
 		gfx.draw_raw_text("V", KEY_OK.get_center().x - gfx.raw_text_width("V", 3.0) * 0.5, KEY_OK.position.y + 5.0, "#ffffff" if ok_hov else "#3dffb0", 3.0)
-	elif openai_toast_t > 0.0 and not is_full():
+	elif quota:
 		# OpenAI-styled quota limit toast: upgrade above Plus -> ChatGPT Pro or buy credits!
 		var slide: float = 1.0 - pow(1.0 - clampf(openai_toast_age / 0.25, 0.0, 1.0), 3.0)
 		var ox: float = 250.0 + (1.0 - slide) * 155.0
-		var oy: float = 152.0
+		var oy: float = 142.0
 		var ow: float = 146.0
 		var oh: float = 94.0
-		gfx.rect(ox, oy, ow, oh, "#0c1614")
-		gfx.rect(ox, oy, ow, 2.0, "#10a37f")
-		gfx.rect(ox, oy + oh - 1.0, ow, 1.0, "#10a37f")
-		gfx.rect(ox, oy, 1.0, oh, "#10a37f")
-		gfx.rect(ox + ow - 1.0, oy, 1.0, oh, "#10a37f")
+		UI.panel(gfx, Rect2(ox, oy, ow, oh), UI.MINT)
 		gfx.rect(ox + 6.0, oy + 7.0, 14.0, 14.0, "#122621")
 		gfx.img("openai", ox + 7.0, oy + 8.0, 12.0)
 		gfx.draw_raw_text("OPENAI", ox + 24.0, oy + 11.0, "#ffffff")
@@ -765,12 +758,12 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, now: float, _fx_rng: PongRNG) -> void:
 		gfx.mid("NE PAS CLIQUER", 323.0, 219.0, ArcadeGfx.P["muted"])
 		gfx.mid("%d IA, %d VIES" % [crew_count, OverdriveFight.LIVES], 323.0, 231.0, ArcadeGfx.P["sun"])
 	elif is_full() and is_end and ReworkRoster.ENABLED:
-		gfx.button(Rect2(258,168,130,48), "REFONTES", "#55ffec", false, 2, "#072836")
+		UI.button(gfx, Rect2(258,168,130,46), "REFONTES", UI.CYAN, true, 2)
 		gfx.mid("DUEL LIBRE", 323, 222, ArcadeGfx.P["sun"])
 	elif is_full() and is_end:
 		draw_overdrive_button(gfx, g, Rect2(258.0, 168.0, 130.0, 48.0), now, false, "FULL CHEAT", false)
 		gfx.mid("DEBLOQUE : CLIQUE", 323.0, 222.0, ArcadeGfx.P["sun"])
-		gfx.mid("3 VIES, CUMUL TOUTES LES 40-50 S", 323.0, 238.0, ArcadeGfx.P["muted"])
+		gfx.mid("3 VIES, CUMUL TOUTES LES 40-50 S", 323.0, 231.0, ArcadeGfx.P["muted"])
 	if glitch_t > 0.0:
 		# Live brief game glitch when Claude nukes the anti-cheat!
 		var gt: float = floor(now * 36.0)

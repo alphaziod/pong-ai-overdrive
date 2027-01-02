@@ -1,5 +1,7 @@
 extends RefCounted
 
+const UI = preload("res://core/renderer/console_ui.gd")
+
 # F2 Debug Menu overlay (4-tab developer panel) extracted from ShopOverlay.
 # Why: separates developer cheats, match controls, and stage testing from player-facing shop/collection logic.
 # Uses untyped `shop` parameter to prevent a cyclic preload <-> class_name reference with ShopOverlay.
@@ -31,8 +33,8 @@ const SCROLL_BOTTOM_PAD_PX: float = 238.0
 const ROW_STEP_PX: float = 15.0
 const BTN_HEIGHT_PX: float = 11.0
 const BOSS_GRID_COLS: int = 6
-const BOSS_CELL_HEIGHT_PX: float = 13.0
-const BOSS_ROW_STEP_PX: float = 16.0
+const BOSS_CELL_HEIGHT_PX: float = 18.0
+const BOSS_ROW_STEP_PX: float = 21.0
 const DEBUG_COINS_GRANT: int = 10000
 
 # Executes F2 Debug actions and returns true when the action belonged to the debug menu.
@@ -128,8 +130,10 @@ static func run_action(shop: RefCounted, act: String, arg: Variant, game: Node) 
 	return true
 
 # Draws the active F2 Debug sub-tab and returns the updated scroll_max bound.
-static func draw(shop: RefCounted, gfx: ArcadeGfx, save: SaveData, fight: OverdriveFight) -> float:
+static func draw(shop: RefCounted, gfx: ArcadeGfx, save: SaveData, fight: OverdriveFight, now := 0.0) -> float:
 	var y: float = ArcadeGfx.PAGE - shop.scroll_y
+	UI.memory_strip(gfx, y, UI.MINT, now)
+	y += 15
 	var tabs: Array = []
 	for p in PAGES:
 		var active: bool = shop.dbg_page == str(p[0])
@@ -152,8 +156,10 @@ static func draw(shop: RefCounted, gfx: ArcadeGfx, save: SaveData, fight: Overdr
 
 static func _section(gfx: ArcadeGfx, y: float, label: String, col: String) -> float:
 	if _seen(y):
-		gfx.rect(ArcadeGfx.LEFT, y + 1.0, 2.0, 7.0, col)
+		gfx.rect(12, y, 376, 8, Color(col, 0.13))
+		gfx.rect(12, y, 2, 8, col)
 		gfx.draw_text(label, ArcadeGfx.LEFT + 6.0, y + 1.0, col)
+		gfx.right("SYS // F2", 382, y + 1, col)
 	return y + 11.0
 
 static func _draw_boss(shop: RefCounted, gfx: ArcadeGfx, y: float, fight: OverdriveFight) -> float:
@@ -203,7 +209,12 @@ static func _draw_boss(shop: RefCounted, gfx: ArcadeGfx, y: float, fight: Overdr
 		var by: float = y + float(i / BOSS_GRID_COLS) * BOSS_ROW_STEP_PX
 		if _seen(by):
 			var nm: String = str(a["name"])
-			shop._cell(gfx, ArcadeGfx.cell(i % BOSS_GRID_COLS, BOSS_GRID_COLS, by, BOSS_CELL_HEIGHT_PX), nm if nm.length() < 13 else nm.substr(0, 10), str(a["col"]), "dbg_boss", str(a["id"]))
+			var box := ArcadeGfx.cell(i % BOSS_GRID_COLS, BOSS_GRID_COLS, by, BOSS_CELL_HEIGHT_PX)
+			UI.row(gfx, box, a.col, false)
+			gfx.img(a.id, box.position.x + 2, by + 2, 14)
+			gfx.draw_raw_text(nm, box.position.x + 18, by + 7, a.col, minf(1, (box.size.x - 20) / gfx.raw_text_width(nm)))
+			gfx.rect(box.position.x, box.end.y - 1, box.size.x, 1, a.col)
+			shop._add_zone(box.position.x, by, box.size.x, box.size.y, "dbg_boss", a.id)
 	y += float((ArcadeGfx.AIS.size() + 5) / BOSS_GRID_COLS) * BOSS_ROW_STEP_PX + 3.0
 	if fight != null and fight.boss and not fight.b01_mode and fight.cheats.has(fight.ai_id) and not fight.cheats[fight.ai_id].attacks().is_empty():
 		var list: Array[String] = [""]

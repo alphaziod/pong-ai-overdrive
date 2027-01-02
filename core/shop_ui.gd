@@ -314,6 +314,8 @@ func handle_click(gx: float, gy: float, game: Node) -> bool:
 	for pad in [0.0, CLICK_HITBOX_PAD_PX]: # Second pass with small padding forgives near-miss edge clicks.
 		for i in range(_zones.size() - 1, -1, -1):
 			var z: Dictionary = _zones[i]
+			if z.act.begins_with("dbg_") and not in_grid:
+				continue
 			# Forgive narrow gaps between tiles, never a click in a fixed bar.
 			if pad > 0 and not in_grid and z.act in ["zoom", "equip_face", "equip_bar", "equip_nick", "lore_quote", "lore_jump"]:
 				continue
@@ -455,7 +457,7 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, barres: Barres, save: SaveData, trophies:
 		"pseudos": _scroll_max = ShopViews.draw_pseudos(self, gfx, save, now, RANG)
 		"succes": _scroll_max = ShopViews.draw_succes(gfx, save, visible_y)
 		"lore": _scroll_max = LoreView.draw(self, gfx, save)
-		"debug": _scroll_max = DebugMenuUI.draw(self, gfx, save, fight)
+		"debug": _scroll_max = DebugMenuUI.draw(self, gfx, save, fight, now)
 
 	if scroll_y > _scroll_max:
 		_jump(_scroll_max)
@@ -472,7 +474,7 @@ func draw(gfx: ArcadeGfx, g: Canvas2D, barres: Barres, save: SaveData, trophies:
 
 	if not zoomed_card.is_empty():
 		AlbumView.draw_zoom(gfx, g, save, zoomed_card, RANG, now)
-	elif tab != "debug":
+	else:
 		for zone in _zones:
 			var box := Rect2(zone.x, zone.y, zone.w, zone.h)
 			if box.has_point(pointer) and box.size.y >= 8:
@@ -494,7 +496,7 @@ func _navigation(gfx: ArcadeGfx, save: SaveData) -> void:
 		nav.insert(1, ["bosses", "BOSS", UI.PINK, "over"])
 	if debug_on or tab == "debug":
 		nav.append(["debug", "F2", "#c8ff3d", "settings"])
-	var titles := {"album": "COLLECTION", "lore": "LORE IA", "debug": "DEBUG", "reveal": "BOOSTER"}
+	var titles := {"album": "COLLECTION", "lore": "LORE IA", "debug": "SLOPBOX DEVKIT", "reveal": "BOOSTER"}
 	# Mask the scrolled content before painting tabs last for click priority.
 	gfx.rect(0, 0, 400, UI.CONTENT, UI.BAR)
 	for i in nav.size():

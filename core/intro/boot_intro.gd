@@ -147,22 +147,22 @@ func row_flash(row: int) -> float:
 func _animate(t: float) -> void:
 	elapsed = t
 
-	# Phase 1 -> 2: Disclaimer terminal floats gently, then cleanly zips/docks into
-	# Claude's handheld CLI instead of squashing text flat on screen.
-	var panel_in: float = smoothstep(0.0, 0.42, t)
-	var dock_u: float = smoothstep(Cfg.TERMINAL_DOCK_START_SEC, Cfg.TERMINAL_DOCK_END_SEC, t)
-	panel.visible = dock_u < 1.0
+	# Centered flat console BIOS screen (Act 1: SLOPBOX logo splash, Act 2: centered health/parody warning).
+	# Never tilted, never shoved to the side like a PC monitor.
+	var fade_out: float = smoothstep(Cfg.WARNING_OUT_START_SEC, Cfg.WARNING_OUT_END_SEC, t)
+	panel.visible = fade_out < 1.0
 	if panel.visible:
-		var rest_pos := Vector3(68.0, -4.0 + 3.0 * sin(t * 2.6), -36.0 * (1.0 - panel_in))
-		var dock_pos: Vector3 = claude.position + Vector3(18.0, -4.0, 8.0)
-		panel.position = rest_pos.lerp(dock_pos, dock_u * dock_u)
-		panel.rotation = Vector3(0.02, -0.065 * (1.0 - dock_u) + 0.025 * cos(t * 1.4), -0.08 * dock_u)
-		panel.scale = Vector3.ONE * maxf(0.001, 1.0 - dock_u * dock_u)
-		$Stage/Rig/Panel/Hint.modulate.a = 1.0 - smoothstep(Cfg.TERMINAL_DOCK_START_SEC - 0.12, Cfg.TERMINAL_DOCK_START_SEC + 0.08, t)
+		panel.position = Vector3(0.0, 6.0, 0.0)
+		panel.rotation = Vector3.ZERO
+		panel.scale = Vector3.ONE
+		$Stage/Rig/Panel/Hint.modulate.a = smoothstep(0.40, 1.00, t) * (1.0 - fade_out) * 0.78
 
+	# Keep Claude hidden during Act 1's pure SLOPBOX console logo splash and clean Act 2 read;
+	# he pops in right at BUILD_START_SEC to scramble-build the dashboard live.
+	claude.visible = t >= Cfg.BUILD_START_SEC
 	var placed_before: int = assembly.built
 	assembly.step(t, claude)
-	var token_stepped: bool = $Screen/Terminal.stream(t)
+	$Screen/Terminal.stream(t)
 
 	if volume > 0.0:
 		if assembly.built > placed_before:
@@ -170,9 +170,6 @@ func _animate(t: float) -> void:
 			var combo_steps: Array[float] = [0.92, 1.00, 1.12, 1.26, 1.38, 0.86, 1.02, 1.10, 1.19, 1.32]
 			clack.pitch_scale = combo_steps[mini(assembly.built - 1, combo_steps.size() - 1)]
 			clack.play()
-		if token_stepped and panel.visible:
-			tick.pitch_scale = 0.96 + 0.08 * fposmod(t * 17.0, 1.0)
-			tick.play()
 		if t >= Cfg.EXIT_START_SEC and not _whoosh_played:
 			_whoosh_played = true
 			whoosh.play()

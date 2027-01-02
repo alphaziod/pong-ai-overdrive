@@ -68,18 +68,19 @@ func _run() -> void:
 	root.add_child(scene)
 	terminal = scene.get_node("Screen/Terminal")
 
-	# Phase 1a: Thinking state before THINKING_END_SEC; zero menu parts visible yet.
-	var t_cur: float = Cfg.THINKING_END_SEC - 0.05
+	# Act 1: Centered SLOPBOX console logo splash; Claude and menu stay hidden.
+	var t_cur: float = 1.20
 	scene.timeline.custom_step(t_cur)
-	assert(terminal.body.text == "Thinking...", "Must display Thinking... before THINKING_END_SEC")
+	assert(terminal.logo_alpha > 0.9 and terminal.warn_alpha == 0.0, "Act 1 must display SLOPBOX console logo splash")
+	assert(not scene.claude.visible, "Claude must stay hidden during pure console logo splash")
 	assert(scene.letter_scale(0) == 0.0 and scene.hud_scale == 0.0 and scene.arena_scale == 0.0 and scene.row_scale(0) == 0.0)
 
-	# Phase 1b: Full disclaimer + aside streamed and calmly held before BUILD_START_SEC; menu still hidden.
-	var t_read: float = Cfg.BUILD_START_SEC - 0.10
+	# Act 2: Centered borderless console health/parody warning screen cleanly visible before building starts.
+	var t_read: float = Cfg.BUILD_START_SEC - 0.15
 	scene.timeline.custom_step(t_read - t_cur)
 	t_cur = t_read
-	assert(terminal.body.visible_ratio == 1.0, "Disclaimer body must finish streaming")
-	assert(terminal.aside.visible_ratio == 1.0, "Orange aside must finish streaming")
+	assert(terminal.logo_alpha == 0.0 and terminal.warn_alpha > 0.9, "Act 2 must show centered console warning screen")
+	assert(terminal.body.visible and terminal.aside.visible, "Disclaimer body and aside must be cleanly visible")
 	assert(scene.letter_scale(0) == 0.0 and scene.row_scale(0) == 0.0)
 
 	# Phase 2a: Mid-PONG placement (after O, before N): P and O placed, N/G still hidden.

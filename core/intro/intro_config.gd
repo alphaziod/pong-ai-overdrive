@@ -15,38 +15,47 @@ const PLAYFIELD_LEFT_MARGIN_PX: float = 28.0
 # when Camera3D FOV is 42.013 degrees: 2 * 333.33 * tan(21.0065 deg) = 256.0.
 const CAMERA_DISTANCE_Z: float = 333.33
 
-# Master sequence duration (seconds) — synced to MusicBank.LOOPS["chainsaw"][0] (14.39s)
-# so chainsaw.ogg starts at 0.0s on boot and its main drop hits right as the menu opens.
-# Unskippable by design (SKIPPABLE = false) like a real console BIOS boot sequence.
+# Master sequence duration (seconds) — genuine 3-act console boot sequence:
+#   Act 1 (0.00 -> 3.00s): Pure centered SLOPBOX console logo splash + nostalgic startup chord.
+#   Act 2 (3.05 -> 6.40s): Clean centered borderless console warning screen while Claude sneaks in to build.
+#   Act 3 (6.40 -> 11.60s): Claude finishes dashboard, delivers punchline in box -> chainsaw.ogg drops brutally!
 const SKIPPABLE: bool = false
 const MENU_DROP_SEC: float = 14.39
-const TOTAL_DURATION_SEC: float = MENU_DROP_SEC
+const TOTAL_DURATION_SEC: float = 11.60
 
-# Phase 1 & simultaneous boot-build:
-# Disclaimer finishes typing at TYPING_END_SEC (2.74s) and stays comfortably readable
-# until TERMINAL_DOCK_START_SEC (6.86s), WHILE Claude already starts scrambling to build
-# the dashboard live around it from BUILD_START_SEC (3.10s) onward!
-const THINKING_END_SEC: float = 0.65
-const BODY_CHARS_PER_STEP: int = 4
-const BODY_STEP_INTERVAL_SEC: float = 0.048
-const ASIDE_START_SEC: float = 2.40
-const ASIDE_STEP_INTERVAL_SEC: float = 0.042
-const TYPING_END_SEC: float = 2.74
-const BUILD_START_SEC: float = 3.10
-const TERMINAL_DOCK_START_SEC: float = 6.86
-const TERMINAL_DOCK_END_SEC: float = 7.12
-const HORIZON_FADE_START_SEC: float = 3.20
-const HORIZON_FADE_END_SEC: float = 7.36
+# Act 1: Centered SLOPBOX console logo splash (pure console boot — zero PC window, zero Claude yet).
+const LOGO_IN_END_SEC: float = 0.75
+const LOGO_OUT_START_SEC: float = 2.45
+const LOGO_OUT_END_SEC: float = 3.00
 
-# Phase 2: Claude builds PONG + Top Bar while the console boot card is still on screen,
-# then slams the Live Arena right on the 7.0s chainsaw accent and finishes the 4 tile groups.
+# Act 2: Centered borderless console health/parody warning screen.
+const WARNING_START_SEC: float = 3.05
+const WARNING_IN_END_SEC: float = 3.55
+const WARNING_OUT_START_SEC: float = 6.00
+const WARNING_OUT_END_SEC: float = 6.40
+
+# Simultaneous dashboard assembly: Claude sneaks in at 4.35s while the console warning is still fading
+# through, assembling PONG + Top Bar + Arena + 4 console tile groups before hopping into the box.
+const THINKING_END_SEC: float = WARNING_START_SEC
+const BODY_CHARS_PER_STEP: int = 8
+const BODY_STEP_INTERVAL_SEC: float = 0.01
+const ASIDE_START_SEC: float = WARNING_START_SEC
+const ASIDE_STEP_INTERVAL_SEC: float = 0.01
+const TYPING_END_SEC: float = WARNING_START_SEC
+const BUILD_START_SEC: float = 4.35
+const TERMINAL_DOCK_START_SEC: float = WARNING_OUT_START_SEC
+const TERMINAL_DOCK_END_SEC: float = WARNING_OUT_END_SEC
+const HORIZON_FADE_START_SEC: float = 4.45
+const HORIZON_FADE_END_SEC: float = 6.85
+
+# Exact snap timestamps (seconds) for the 10 live dashboard build steps.
 # Indices: 0..3 = P, O, N, G | 4 = AI OVERDRIVE + stamp + top HUD
 #          5 = Preview arena frame | 6..9 = Ribbon groups (JOUER -> LORE IA)
 const DROP_TIMES_SEC: Array[float] = [
-	3.70, 4.35, 5.00, 5.65, # P, O, N, G built live during console boot
-	6.35,                   # Subtitle, stamp & top HUD sweep
-	7.05,                   # Preview arena frame right on the 7.0s mid-intro accent
-	7.65, 8.10, 8.55, 9.00, # Ribbon groups 0..3 rhythmic combo
+	4.75, 5.15, 5.55, 5.95, # P, O, N, G placed live while warning finishes
+	6.38,                   # Subtitle, stamp & top HUD sweep
+	6.80,                   # Preview arena frame deployment
+	7.15, 7.45, 7.75, 8.05, # Ribbon groups 0..3 rhythmic combo
 ]
 
 # 3D overlays cover the entire window. The cabinet underneath is inset.
@@ -82,21 +91,21 @@ const CLI_STATUS_STREAM: String = "SLOP-CHECK"
 const CLI_STATUS_PAID: String = "TOKEN-BILLING"
 const CLI_STATUS_BUILD: String = "DASHBOARD-LOAD"
 
-# Phase 3: Claude stands right inside the live preview arena box as console mascot,
+# Act 3: Claude stands right inside the live preview arena box as console mascot,
 # while his speech bubble pops crisp (0.78) right beside his face without covering the ribbon tiles.
 const PRESENTER_SCREEN_POS_PX := Vector2(218.0, 86.0)
 const BUBBLE_SCREEN_POS_PX := Vector2(336.0, 96.0)
 const BUBBLE_SCALE := 0.78
 const PRESENTER_SCALE := 0.48
-const PRESENTER_SETTLE_SEC: float = 9.52
-const BUBBLE_IN_START_SEC: float = 9.46
-const BUBBLE_IN_END_SEC: float = 9.68
-const BUBBLE_READ_HOLD_SEC: float = 3.92
+const PRESENTER_SETTLE_SEC: float = 8.35
+const BUBBLE_IN_START_SEC: float = 8.30
+const BUBBLE_IN_END_SEC: float = 8.52
+const BUBBLE_READ_HOLD_SEC: float = 2.40
 const BUBBLE_OUT_START_SEC: float = BUBBLE_IN_END_SEC + BUBBLE_READ_HOLD_SEC
-const BUBBLE_OUT_END_SEC: float = BUBBLE_OUT_START_SEC + 0.22
-const ARENA_CONTENT_IN_START_SEC: float = BUBBLE_OUT_START_SEC + 0.06
-const ARENA_CONTENT_IN_END_SEC: float = MENU_DROP_SEC - 0.14
-const EXIT_START_SEC: float = BUBBLE_OUT_START_SEC + 0.18
+const BUBBLE_OUT_END_SEC: float = BUBBLE_OUT_START_SEC + 0.20
+const ARENA_CONTENT_IN_START_SEC: float = BUBBLE_OUT_START_SEC + 0.05
+const ARENA_CONTENT_IN_END_SEC: float = TOTAL_DURATION_SEC - 0.12
+const EXIT_START_SEC: float = BUBBLE_OUT_START_SEC + 0.16
 const EXIT_END_SEC: float = TOTAL_DURATION_SEC
 
 # Camera punch & juice tuning (pixels / seconds).
